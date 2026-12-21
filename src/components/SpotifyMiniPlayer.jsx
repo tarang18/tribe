@@ -187,9 +187,10 @@ export default function SpotifyMiniPlayer({
           initial={{ opacity: 0, scale: 0.9, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={FLUTTER_SPRING}
-          className={`pointer-events-auto relative flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-[#121319]/92 backdrop-blur-xl text-white border transition-all shadow-[0_12px_30px_rgba(0,0,0,0.42)] ${
+          className={`pointer-events-auto relative flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-[#13141b]/95 backdrop-blur-xl text-white border transition-all shadow-[0_12px_30px_rgba(0,0,0,0.42)] ${
             isPlaying ? 'border-[#1DB954]/50 shadow-[0_10px_28px_rgba(29,185,84,0.22)]' : 'border-white/15'
           }`}
+          style={{ backgroundColor: 'rgba(18, 19, 27, 0.96)' }}
         >
           <motion.button
             type="button"
@@ -237,11 +238,12 @@ export default function SpotifyMiniPlayer({
         className="max-w-md mx-auto pointer-events-auto relative"
       >
         <div
-          className={`relative rounded-[22px] bg-[#13141b]/94 backdrop-blur-xl text-white border transition-all overflow-visible ${
+          className={`relative rounded-[22px] bg-[#13141b]/95 backdrop-blur-xl text-white border transition-all overflow-visible ${
             isPlaying
               ? 'border-[#1DB954]/45 shadow-[0_16px_38px_rgba(0,0,0,0.45),0_0_24px_rgba(29,185,84,0.14)]'
-              : 'border-white/14 shadow-[0_14px_34px_rgba(0,0,0,0.38)]'
+              : 'border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.38)]'
           }`}
+          style={{ backgroundColor: 'rgba(18, 19, 27, 0.96)' }}
         >
           {/* Ambient radial glow backdrop behind album art */}
           <div className="absolute inset-0 rounded-[22px] overflow-hidden pointer-events-none" aria-hidden="true">

@@ -6,5 +6,5 @@
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Live OTA update for Merge / Health Connect watch sync without requiring APK reinstall."
+  "notes": "Live OTA updates without APK redownload on v1.5+ shells; new APK builds also use persistent release signing."
 }
