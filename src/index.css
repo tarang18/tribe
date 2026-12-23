@@ -539,7 +539,11 @@ html.dark circle[stroke="#e8e0d2"] {
 
 /* Adjust toast position cleanly above tall aesthetic mini-player */
 body.tribe-has-miniplayer .sunrise-toast {
-  bottom: calc(164px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+}
+
+body.tribe-has-miniplayer.tribe-miniplayer-error .sunrise-toast {
+  bottom: calc(222px + env(safe-area-inset-bottom, 0px));
 }
 
 .tribe-interactive-shimmer {

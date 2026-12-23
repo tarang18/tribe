@@ -2,9 +2,9 @@
   "versionCode": 104,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.1",
+  "webVersion": "1.6.2",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Live OTA updates without APK redownload on v1.5+ shells; new APK builds also use persistent release signing."
+  "notes": "Bug-fix release: native Spotify wake bridge fix, Health Connect step merge fix, manual weight guard, BodyImage mobile layout fix, Tailwind v3 opacity fixes, and seamless OTA updates."
 }

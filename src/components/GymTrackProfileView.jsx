@@ -464,7 +464,7 @@ export default function GymTrackProfileView({
                 Daily Reports &amp; Backup
               </h3>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] text-xs font-medium">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] text-xs font-medium">
               {(() => {
                 const savedCount = Object.keys(dailyArchives || {}).length || 1;
                 return `${savedCount} ${savedCount === 1 ? 'day' : 'days'} saved`;

@@ -48,7 +48,11 @@ export function wakeNativeSpotifyDevice(spotifyState) {
   const fallbackTarget = spotifyState?.playlists?.[0]?.uri || spotifyState?.currentTrack?.uri || '';
   const trackUrl = spotifyState?.currentTrack?.spotifyUrl;
   if (window.TribeSpotifyBridge?.wakeSpotifyPlayback) {
-    return Boolean(window.TribeSpotifyBridge.wakeSpotifyPlayback(fallbackTarget));
+    const woke = Boolean(window.TribeSpotifyBridge.wakeSpotifyPlayback());
+    if (!woke && fallbackTarget && window.TribeSpotifyBridge?.openSpotifyUri) {
+      return Boolean(window.TribeSpotifyBridge.openSpotifyUri(fallbackTarget));
+    }
+    return woke;
   }
   if (window.TribeSpotifyBridge?.openSpotifyApp) {
     return Boolean(window.TribeSpotifyBridge.openSpotifyApp());
@@ -265,7 +269,7 @@ export async function executeSpotifyPlaybackAction({
 
 export async function refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState }) {
   if (spotifyState?.mode !== 'server-oauth' || !spotifyState?.connected) {
-    return null;
+    return { unsupported: true };
   }
   const res = await apiFetchSpotifyDevices();
   if (

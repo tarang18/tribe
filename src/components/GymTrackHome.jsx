@@ -116,6 +116,7 @@ export default function GymTrackHome({
   appleWatchData,
   setAppleWatchData,
   setWeightLogs,
+  weightLogs = [],
   onRecordActivity
 }) {
   const [selectedTutorial, setSelectedTutorial] = useState(null);
@@ -444,7 +445,7 @@ export default function GymTrackHome({
         <FlutterCard interactive accent="teal" delay={0.05} onClick={() => onNavigateTab?.('workouts')} className="p-2.5 sm:p-3.5 min-w-0">
           <div className="flex items-center justify-between gap-1">
             <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</span>
-            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] font-bold shrink-0">
+            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-bold shrink-0">
               {Math.min(100, Math.max(15, workoutLogs.length * 14))}%
             </span>
           </div>
@@ -465,7 +466,7 @@ export default function GymTrackHome({
         <FlutterCard interactive accent="coral" delay={0.1} onClick={() => onNavigateTab?.('progress')} className="p-2.5 sm:p-3.5 min-w-0">
           <div className="flex items-center justify-between gap-1">
             <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Steps</span>
-            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] font-bold shrink-0">
+            <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] font-bold shrink-0">
               {Math.min(100, Math.round((currentStepsNum / Math.max(1, stepGoalNum)) * 100))}%
             </span>
           </div>
@@ -523,7 +524,7 @@ export default function GymTrackHome({
         <div className="relative z-10 flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f]">
+              <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f]">
                 {isViewingToday ? 'Today' : selectedDay} · {displayFocus}
               </span>
               <span className="font-mono text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578]">
@@ -813,6 +814,7 @@ export default function GymTrackHome({
         setStepLogs={setStepLogs}
         userProfile={userProfile}
         setWeightLogs={setWeightLogs}
+        weightLogs={weightLogs}
         setUserProfile={setUserProfile}
         onRecordActivity={onRecordActivity}
         compact
@@ -1003,7 +1005,7 @@ export default function GymTrackHome({
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <Play className="w-3.5 h-3.5 text-[#16151a] fill-white ml-0.5" />
+                          <Play className="w-3.5 h-3.5 text-white fill-white ml-0.5" />
                         </div>
                       </div>
                       <div>

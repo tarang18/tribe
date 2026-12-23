@@ -166,10 +166,21 @@ export default function SpotifyMiniPlayer({
     }
   };
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const isErrorBannerVisible = !isCollapsed && Boolean(errorNote || reconnectRequired);
+    document.body.classList.toggle('tribe-miniplayer-error', isErrorBannerVisible);
+    return () => {
+      document.body.classList.remove('tribe-miniplayer-error');
+    };
+  }, [isCollapsed, errorNote, reconnectRequired]);
+
   const handleRefreshDevices = async () => {
+    if (spotifyState?.mode !== 'server-oauth' || !spotifyState?.connected) return;
     setIsRefreshingDevices(true);
     try {
       const fresh = await refreshSpotifyDevicesOnly({ spotifyState, setSpotifyState });
+      if (fresh && fresh.unsupported) return;
       if (fresh === null) {
         setErrorCode('SPOTIFY_UPSTREAM_RETRY');
         setErrorNote('Could not reach Spotify devices yet. Tap Wake Spotify once.');
@@ -302,7 +313,7 @@ export default function SpotifyMiniPlayer({
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1DB954]/30 to-[#0e9f8f]/20 ring-1 ring-[#1DB954]/40 flex items-center justify-center text-[#1DB954]">
-                    <Music className={`w-4.5 h-4.5 ${isPlaying ? 'animate-pulse' : ''}`} />
+                    <Music className={`w-5 h-5 ${isPlaying ? 'animate-pulse' : ''}`} />
                   </div>
                 )}
                 {isPlaying && (

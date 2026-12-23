@@ -1231,7 +1231,7 @@ export default function SpotifyMonitorCard({
               <span
                 className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border whitespace-nowrap shrink-0 flex items-center gap-1 ${
                   isDirectMobile || isLocalOAuth || isServerOAuth
-                    ? 'bg-[#1DB954]/12 border-[#1DB954]/40 text-[#1DB954]'
+                    ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-[#1DB954]'
                     : isCloudLive
                     ? 'bg-[#1DB954]/10 border-[#1DB954]/30 text-[#1DB954]'
                     : track
@@ -1267,7 +1267,7 @@ export default function SpotifyMonitorCard({
                 }}
                 className={`px-2 py-1.5 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition-colors ${
                   showInlineDevices || activeDevice
-                    ? 'bg-[#1DB954]/12 border-[#1DB954]/40 text-[#148a3c]'
+                    ? 'bg-[#1DB954]/15 border-[#1DB954]/40 text-[#148a3c]'
                     : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#1DB954]'
                 }`}
                 title={activeDeviceLabel ? `Playing on ${activeDeviceLabel}` : 'Choose Spotify device'}

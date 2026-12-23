@@ -168,7 +168,43 @@ class PhoneStepBridge(
         val lastHcSteps = if (hcDate == today) prefs.getLong("last_hc_steps", -1L) else -1L
         val bestSteps = if (lastHcSteps >= 0L) maxOf(dailySteps, lastHcSteps) else dailySteps
         val activeSource = if (lastHcSteps >= dailySteps && lastHcSteps > 0L) "health-connect" else "hardware-step-counter"
-        emitToWeb(buildStatusJson(steps = bestSteps, source = activeSource, hcGranted = lastHcSteps >= 0L))
+        val mergedPayload = try {
+            val cachedDate = prefs.getString("last_health_date", null)
+            val cachedRaw = if (cachedDate == today) prefs.getString("last_health_json", null) else null
+            if (!cachedRaw.isNullOrBlank()) {
+                JSONObject(cachedRaw).apply {
+                    put("date", today)
+                    put("steps", bestSteps)
+                    put("hwSteps", dailySteps)
+                    put("source", activeSource)
+                    if (lastHcSteps >= 0L) {
+                        put("hcSteps", lastHcSteps)
+                        put("healthConnectGranted", true)
+                    }
+                }
+            } else {
+                buildStatusJson(
+                    steps = bestSteps,
+                    source = activeSource,
+                    hcGranted = lastHcSteps >= 0L,
+                    hcSteps = lastHcSteps,
+                    hwSteps = dailySteps
+                )
+            }
+        } catch (_: Exception) {
+            buildStatusJson(
+                steps = bestSteps,
+                source = activeSource,
+                hcGranted = lastHcSteps >= 0L,
+                hcSteps = lastHcSteps,
+                hwSteps = dailySteps
+            )
+        }
+        prefs.edit()
+            .putString("last_health_date", today)
+            .putString("last_health_json", mergedPayload.toString())
+            .apply()
+        emitToWeb(mergedPayload)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -843,8 +879,16 @@ class PhoneStepBridge(
 
             withContext(Dispatchers.Main) {
                 try {
-                    if (downloadedFile.length() < 100_000L) {
-                        emitApkUpdateEvent("error", 0, "Downloaded APK appears incomplete. Try again.")
+                    val hasZipHeader = try {
+                        downloadedFile.inputStream().use { input ->
+                            val hdr = ByteArray(2)
+                            input.read(hdr) == 2 && hdr[0] == 0x50.toByte() && hdr[1] == 0x4B.toByte()
+                        }
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (downloadedFile.length() < 100_000L || !hasZipHeader) {
+                        emitApkUpdateEvent("error", 0, "Downloaded APK appears incomplete or invalid. Try again.")
                         return@withContext
                     }
                     val sigMatch = checkDownloadedApkSignatureMatches(downloadedFile)

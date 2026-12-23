@@ -185,36 +185,36 @@ export default function BodyImageView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Mode Switcher */}
-          <div className="flex bg-white p-1 rounded-2xl border border-[#efe8dc] gap-1">
+          <div className="flex bg-white p-1 rounded-2xl border border-[#efe8dc] gap-1 shrink-0">
             <button
               onClick={() => setActiveTab('compare')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider whitespace-nowrap transition-all ${
                 activeTab === 'compare'
                   ? 'bg-[#ff5a1f] text-white shadow-md'
                   : 'text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5" /> Compare
+              <Sliders className="w-3.5 h-3.5 shrink-0" /> Compare
             </button>
             <button
               onClick={() => setActiveTab('gallery')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-condensed font-black uppercase tracking-wider whitespace-nowrap transition-all ${
                 activeTab === 'gallery'
                   ? 'bg-[#ff5a1f] text-white shadow-md'
                   : 'text-[#8a8578] hover:text-[#16151a] hover:bg-[#faf5ee]'
               }`}
             >
-              <Grid className="w-3.5 h-3.5" /> Gallery ({photos.length})
+              <Grid className="w-3.5 h-3.5 shrink-0" /> Gallery ({photos.length})
             </button>
           </div>
 
           <button
             onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider whitespace-nowrap shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02] shrink-0"
           >
-            <Plus className="w-4 h-4 stroke-[3]" /> Add Check-In Photo
+            <Plus className="w-3.5 h-3.5 stroke-[3] shrink-0" /> Add Photo
           </button>
         </div>
       </div>

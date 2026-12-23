@@ -1387,6 +1387,7 @@ export default function App() {
             appleWatchData={appleWatchData}
             setAppleWatchData={setAppleWatchData}
             setWeightLogs={setWeightLogs}
+            weightLogs={weightLogs}
             onRecordActivity={recordActivity}
           />
           </FlutterScreen>
@@ -1587,6 +1588,7 @@ export default function App() {
                   setStepLogs,
                   userProfile,
                   setWeightLogs,
+                  weightLogs,
                   setUserProfile,
                   onRecordActivity: recordActivity
                 }}

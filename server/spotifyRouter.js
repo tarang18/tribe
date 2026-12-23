@@ -431,6 +431,9 @@ async function getValidServerSpotifyToken({
       await saveScope(encryptSecretJson(refreshed), secretScopeKey(accountId));
       return { token: refreshed.accessToken, settings, stored: refreshed };
     }
+    if (stored.expiresAt && Date.now() >= stored.expiresAt) {
+      return null;
+    }
   }
 
   return { token: stored.accessToken, settings, stored };

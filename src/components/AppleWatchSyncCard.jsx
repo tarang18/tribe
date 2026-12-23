@@ -290,6 +290,7 @@ export default function AppleWatchSyncCard({
   setStepLogs,
   userProfile,
   setWeightLogs,
+  weightLogs = [],
   setUserProfile,
   onRecordActivity,
   compact = false
@@ -306,6 +307,8 @@ export default function AppleWatchSyncCard({
   const lastNativeHealthSigRef = useRef('');
   const appleWatchDataRef = useRef(appleWatchData);
   appleWatchDataRef.current = appleWatchData;
+  const weightLogsRef = useRef(weightLogs);
+  weightLogsRef.current = weightLogs;
   const isNativeAndroid = typeof window !== 'undefined' && Boolean(window.TribeAndroidBridge);
 
   const w = appleWatchData || {};
@@ -471,22 +474,27 @@ export default function AppleWatchSyncCard({
       apiSyncAppleWatch(nextWatch).catch(() => {});
 
       if (typeof detail.hcWeightKg === 'number' && detail.hcWeightKg > 20 && setWeightLogs && setUserProfile) {
-        setWeightLogs((prev) => {
-          const list = prev || [];
-          const hasTodayManual = list.some((wRow) => wRow.date === today && wRow.source !== 'health-connect');
-          if (hasTodayManual) return list;
-          return [
-            ...list.filter((wRow) => wRow.date !== today),
-            {
-              id: `w_hc_${today}`,
-              date: today,
-              weightKg: detail.hcWeightKg,
-              source: 'health-connect',
-              notes: 'Auto-synced from Health Connect'
-            }
-          ];
-        });
-        setUserProfile((prev) => ({ ...prev, currentWeightKg: detail.hcWeightKg }));
+        const currentWeights = Array.isArray(weightLogsRef.current) ? weightLogsRef.current : [];
+        const hasTodayManualWeight = currentWeights.some(
+          (wRow) => wRow.date === today && wRow.source !== 'health-connect'
+        );
+        if (!hasTodayManualWeight) {
+          setWeightLogs((prev) => {
+            const list = prev || [];
+            if (list.some((wRow) => wRow.date === today && wRow.source !== 'health-connect')) return list;
+            return [
+              ...list.filter((wRow) => wRow.date !== today),
+              {
+                id: `w_hc_${today}`,
+                date: today,
+                weightKg: detail.hcWeightKg,
+                source: 'health-connect',
+                notes: 'Auto-synced from Health Connect'
+              }
+            ];
+          });
+          setUserProfile((prev) => ({ ...prev, currentWeightKg: detail.hcWeightKg }));
+        }
       }
     };
 
