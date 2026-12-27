@@ -184,7 +184,7 @@ export default function WeightTrackerView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `weight_history_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `weight_history_${getLocalDateString()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

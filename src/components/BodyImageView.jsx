@@ -18,6 +18,7 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { processUploadedImage, kgToLbs } from '../utils/helpers';
+import { getLocalDateString } from '../utils/dateUtils';
 import ConfirmDialog from './ConfirmDialog';
 
 export default function BodyImageView({ 
@@ -44,7 +45,7 @@ export default function BodyImageView({
   const sliderContainerRef = useRef(null);
 
   // Upload Form state
-  const [uploadDate, setUploadDate] = useState(new Date().toISOString().split('T')[0]);
+  const [uploadDate, setUploadDate] = useState(getLocalDateString());
   const [uploadWeight, setUploadWeight] = useState('');
   const [uploadPose, setUploadPose] = useState('Front Relaxed');
   const [uploadNotes, setUploadNotes] = useState('');

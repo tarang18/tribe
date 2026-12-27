@@ -344,7 +344,7 @@ export default function DataBackupModal({
               workoutLogs: [],
               personalRecords: {},
               measurements: [],
-              nutritionToday: { date: new Date().toISOString().split('T')[0], waterGlasses: 0, meals: [] }
+              nutritionToday: { date: getLocalDateString(), waterGlasses: 0, meals: [] }
             });
             showNotice('All data has been reset.');
           }

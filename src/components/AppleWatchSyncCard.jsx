@@ -21,6 +21,7 @@ import {
   Dumbbell,
   Activity
 } from 'lucide-react';
+import { getLocalDateString } from '../utils/dateUtils';
 import {
   apiSyncAppleWatch,
   apiFetchAppleWatch,
@@ -298,7 +299,7 @@ function parseAppleHealthCsv(text) {
   const dateIdx = headers.findIndex((h) => h.includes('date') || h.includes('start'));
   const sleepRaw = findCol(['sleep']);
   return {
-    date: dateIdx >= 0 && latest[dateIdx] ? latest[dateIdx].slice(0, 10) : new Date().toISOString().split('T')[0],
+    date: dateIdx >= 0 && latest[dateIdx] ? latest[dateIdx].slice(0, 10) : getLocalDateString(),
     steps: findCol(['step']) !== null ? Math.round(findCol(['step'])) : null,
     activeCalories: findCol(['active', 'calorie', 'kcal', 'energy']) !== null ? Math.round(findCol(['active', 'calorie', 'kcal', 'energy'])) : null,
     avgHeartRate: findCol(['heart', 'bpm', 'hr']) !== null ? Math.round(findCol(['heart', 'bpm', 'hr'])) : null,
@@ -398,7 +399,7 @@ export default function AppleWatchSyncCard({
     const nextWatch = {
       connected: true,
       deviceName: params.get('watchModel') || 'Apple Watch (Wi-Fi Shortcut)',
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       steps: params.has('watchSteps') ? parseInt(params.get('watchSteps'), 10) : null,
       activeCalories: params.has('watchKcal') ? parseInt(params.get('watchKcal'), 10) : null,
       avgHeartRate: params.has('watchHr') ? parseInt(params.get('watchHr'), 10) : null,
@@ -437,7 +438,7 @@ export default function AppleWatchSyncCard({
         (detail.healthConnectGranted && Number(detail.hcSteps || 0) > 0);
       if (!hasVitals) return;
 
-      const today = detail.date || new Date().toISOString().split('T')[0];
+      const today = detail.date || getLocalDateString();
       const nextSteps = detail.hcSteps >= 0 ? detail.hcSteps : detail.steps >= 0 ? detail.steps : null;
       const workoutsList = Array.isArray(detail.hcWorkouts) ? detail.hcWorkouts : [];
       const dataSources = Array.isArray(detail.hcDataSources) ? detail.hcDataSources : [];
@@ -587,7 +588,7 @@ export default function AppleWatchSyncCard({
       const strideM = heightM * 0.415;
       const updatedSteps = {
         ...todaySteps,
-        date: nextData.date || new Date().toISOString().split('T')[0],
+        date: nextData.date || getLocalDateString(),
         steps: nextData.steps,
         goal: todaySteps?.goal || 10000,
         distanceKm: parseFloat(((nextData.steps * strideM) / 1000).toFixed(2)),
@@ -605,7 +606,7 @@ export default function AppleWatchSyncCard({
     if (onRecordActivity) {
       onRecordActivity({
         type: 'watch',
-        date: nextData.date || new Date().toISOString().split('T')[0],
+        date: nextData.date || getLocalDateString(),
         title: `Apple Watch Synced (${nextData.source || 'Watch'})`,
         description: `${nextData.steps !== null ? nextData.steps.toLocaleString() : '--'} steps • ${nextData.activeCalories ?? '--'} kcal • ${nextData.avgHeartRate ?? '--'} bpm`,
         icon: 'Sparkles',
@@ -723,7 +724,7 @@ export default function AppleWatchSyncCard({
         const extracted = {
           connected: true,
           deviceName: json.deviceName || 'Apple Watch (JSON)',
-          date: json.date || new Date().toISOString().split('T')[0],
+          date: json.date || getLocalDateString(),
           steps: flat.steps !== undefined && flat.steps !== null ? parseInt(flat.steps, 10) : null,
           activeCalories: flat.activeCalories !== undefined && flat.activeCalories !== null ? parseInt(flat.activeCalories, 10) : null,
           avgHeartRate: flat.avgHeartRate !== undefined && flat.avgHeartRate !== null ? parseInt(flat.avgHeartRate, 10) : null,
@@ -768,7 +769,7 @@ export default function AppleWatchSyncCard({
     const nextData = {
       connected: true,
       deviceName: 'Apple Watch (Manual Entry)',
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       steps: parseOptInt(manualForm.steps),
       activeCalories: parseOptInt(manualForm.activeCalories),
       avgHeartRate: parseOptInt(manualForm.avgHeartRate),
@@ -813,7 +814,7 @@ export default function AppleWatchSyncCard({
     const newSession = {
       id: `wo_hc_${Date.now()}`,
       hcWorkoutId: hcKey,
-      date: workout.date || (workout.startTime ? String(workout.startTime).slice(0, 10) : new Date().toISOString().split('T')[0]),
+      date: workout.date || (workout.startTime ? String(workout.startTime).slice(0, 10) : getLocalDateString()),
       routineName: `${label} (${sourceLabel})`,
       durationMinutes: Math.max(1, Number(workout.durationMinutes) || 1),
       totalVolumeKg: 0,

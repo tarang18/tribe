@@ -24,6 +24,7 @@ import {
   Laptop
 } from 'lucide-react';
 import { useAppTheme } from '../utils/theme';
+import { getLocalDateString } from '../utils/dateUtils';
 import { getAutoOtaEnabled, getInstalledNativeShellInfo, setAutoOtaEnabled } from '../utils/otaUpdater';
 import { showSunriseToast } from '../utils/celebrate';
 import {
@@ -124,7 +125,7 @@ export default function GymTrackProfileView({
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(allState, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `gymtrack_backup_${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchor.setAttribute("download", `tribe_backup_${getLocalDateString()}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();

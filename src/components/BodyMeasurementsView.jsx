@@ -1,20 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2 } from 'lucide-react';
+import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2, Download } from 'lucide-react';
 import { cmToInches, inchesToCm } from '../utils/helpers';
+import { getLocalDateString } from '../utils/dateUtils';
 import ConfirmDialog from './ConfirmDialog';
 
 export default function BodyMeasurementsView({ 
   measurements, 
   setMeasurements, 
   unitSystem,
+  heightCm = 175,
   onRecordActivity
 }) {
   const isMetric = unitSystem === 'metric';
   const unitLabel = isMetric ? 'cm' : 'in';
 
   const [showLogModal, setShowLogModal] = useState(false);
-  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formDate, setFormDate] = useState(getLocalDateString());
   const [activeHighlight, setActiveHighlight] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
@@ -102,9 +104,41 @@ export default function BodyMeasurementsView({
     { key: 'armsRightCm', label: 'Biceps (Right)', current: latest.armsRightCm, base: baseline.armsRightCm, partId: 'arms' },
     { key: 'armsLeftCm', label: 'Biceps (Left)', current: latest.armsLeftCm, base: baseline.armsLeftCm, partId: 'arms' },
     { key: 'thighRightCm', label: 'Thigh (Right)', current: latest.thighRightCm, base: baseline.thighRightCm, partId: 'thighs' },
+    { key: 'thighLeftCm', label: 'Thigh (Left)', current: latest.thighLeftCm, base: baseline.thighLeftCm, partId: 'thighs' },
     { key: 'calvesCm', label: 'Calves', current: latest.calvesCm, base: baseline.calvesCm, partId: 'calves' },
     { key: 'neckCm', label: 'Neck', current: latest.neckCm, base: baseline.neckCm, partId: 'neck' },
   ];
+
+  const handleExportCsv = () => {
+    const header = ['Date', 'Chest(cm)', 'Shoulders(cm)', 'Waist(cm)', 'Hips(cm)', 'ArmL(cm)', 'ArmR(cm)', 'ThighL(cm)', 'ThighR(cm)', 'Calves(cm)', 'Neck(cm)'];
+    const rows = [header.join(',')];
+    for (const m of sortedMeas) {
+      rows.push([
+        m.date || '',
+        m.chestCm ?? '',
+        m.shouldersCm ?? '',
+        m.waistCm ?? '',
+        m.hipsCm ?? '',
+        m.armsLeftCm ?? '',
+        m.armsRightCm ?? '',
+        m.thighLeftCm ?? '',
+        m.thighRightCm ?? '',
+        m.calvesCm ?? '',
+        m.neckCm ?? ''
+      ].join(','));
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tribe_measurements_${getLocalDateString()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const whtr = latest.waistCm && heightCm > 0 ? (latest.waistCm / heightCm).toFixed(2) : null;
+  const vTaper = latest.shouldersCm && latest.waistCm > 0 ? (latest.shouldersCm / latest.waistCm).toFixed(2) : null;
+  const chestWaist = latest.chestCm && latest.waistCm > 0 ? (latest.chestCm / latest.waistCm).toFixed(2) : null;
 
   return (
     <div className="space-y-6 pb-12">
@@ -121,13 +155,45 @@ export default function BodyMeasurementsView({
           </p>
         </div>
 
-        <button
-          onClick={() => setShowLogModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
-        >
-          <Plus className="w-4 h-4 stroke-[3]" /> Log Measurements
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={sortedMeas.length === 0}
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/50 disabled:opacity-40 text-[#16151a] font-bold text-xs shadow-sm transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#ff5a1f]" /> CSV
+          </button>
+          <button
+            onClick={() => setShowLogModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" /> Log Measurements
+          </button>
+        </div>
       </div>
+
+      {(whtr || vTaper || chestWaist) && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] shadow-sm text-center">
+            <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#8a8578]">V-Taper</div>
+            <div className="text-2xl font-condensed font-black text-[#ff5a1f]">{vTaper || '--'}</div>
+            <div className="text-[9px] font-mono text-[#8a8578]">Shoulders/Waist</div>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] shadow-sm text-center">
+            <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#8a8578]">Chest/Waist</div>
+            <div className="text-2xl font-condensed font-black text-[#16151a]">{chestWaist || '--'}</div>
+            <div className="text-[9px] font-mono text-[#8a8578]">Ideal ~1.4</div>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] shadow-sm text-center">
+            <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#8a8578]">WHtR</div>
+            <div className={`text-2xl font-condensed font-black ${whtr && Number(whtr) < 0.5 ? 'text-[#0e9f8f]' : 'text-[#16151a]'}`}>
+              {whtr || '--'}
+            </div>
+            <div className="text-[9px] font-mono text-[#8a8578]">Waist/Height</div>
+          </div>
+        </div>
+      )}
 
       {/* Main Grid: Body Map + Measurement Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

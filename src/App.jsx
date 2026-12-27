@@ -83,7 +83,7 @@ export default function App() {
   const [aiSuggestion, setAiSuggestion] = useState(() => readUserKey('gymtrack_ai_suggestion', CLEAN_BASELINE.aiSuggestion));
 
   const [nutritionToday, setNutritionToday] = useState(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateString();
     const parsed = readUserKey('gymtrack_nutrition', null);
     if (parsed && parsed.date === today) return parsed;
     return { date: today, waterGlasses: 0, meals: [] };
@@ -119,7 +119,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.6',
+    webVersion: '1.6.7',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -190,7 +190,7 @@ export default function App() {
     const newAct = {
       id: `act_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
       timestamp: new Date().toISOString(),
-      date: act.date || new Date().toISOString().split('T')[0],
+      date: act.date || getLocalDateString(),
       type: act.type || 'general',
       title: act.title,
       description: act.description,
@@ -1513,6 +1513,7 @@ export default function App() {
                   measurements={measurements}
                   setMeasurements={setMeasurements}
                   unitSystem={userProfile.unitSystem || 'metric'}
+                  heightCm={userProfile.heightCm || 175}
                   onRecordActivity={recordActivity}
                 />
               )}

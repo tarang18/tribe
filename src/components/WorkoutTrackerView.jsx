@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
+import { getLocalDateString } from '../utils/dateUtils';
 const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
@@ -181,6 +182,38 @@ export default function WorkoutTrackerView({
     setSubTab('active');
   };
 
+  // Repeat a previously completed workout with previous loads pre-filled
+  const handleRepeatWorkout = (log) => {
+    if (!log || !Array.isArray(log.exercises)) return;
+    const exercises = log.exercises.map((ex) => {
+      const exMeta = EXERCISE_LIBRARY.find((e) => e.id === ex.exerciseId);
+      const sourceSets = Array.isArray(ex.sets) && ex.sets.length > 0 ? ex.sets : [{ weightKg: '', reps: '' }];
+      return {
+        exerciseId: ex.exerciseId || `custom_${Date.now()}`,
+        exerciseName: ex.exerciseName || exMeta?.name || 'Exercise',
+        muscle: ex.muscle || exMeta?.muscle || 'General',
+        defaultRest: 75,
+        sets: sourceSets.map((s, idx) => ({
+          setNum: idx + 1,
+          weightKg: s.weightKg !== undefined && s.weightKg !== null ? String(s.weightKg) : '',
+          reps: s.reps !== undefined && s.reps !== null ? String(s.reps) : '',
+          rpe: s.rpe || 8,
+          type: s.type || 'normal',
+          completed: false
+        }))
+      };
+    });
+    setActiveWorkout({
+      id: `workout_${Date.now()}`,
+      name: log.routineName || 'Repeated Workout',
+      startTime: new Date().toISOString(),
+      exercises
+    });
+    setFocusedExIdx(0);
+    setSubTab('active');
+    showSunriseToast(`Loaded "${log.routineName || 'Workout'}" — ready to lift!`);
+  };
+
   // Add exercise to active session
   const handleAddExerciseToActive = (exercise) => {
     if (!activeWorkout) return;
@@ -285,7 +318,7 @@ export default function WorkoutTrackerView({
             weightKg,
             reps: repsNum,
             estimated1RM: est1RM,
-            date: new Date().toISOString().split('T')[0]
+            date: getLocalDateString()
           };
           setPersonalRecords({
             ...personalRecords,
@@ -348,7 +381,7 @@ export default function WorkoutTrackerView({
 
     const completedSession = {
       id: `wo_${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       routineName: activeWorkout.name,
       durationMinutes: durationMins,
       totalVolumeKg: Math.round(totalVolume),
@@ -521,7 +554,7 @@ export default function WorkoutTrackerView({
     const est1RM = calculate1RM(weightKg, repsNum);
     const exMeta = EXERCISE_LIBRARY.find(ex => ex.id === prExId);
     const exerciseName = exMeta?.name || personalRecords?.[prExId]?.exerciseName || prExId;
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = getLocalDateString();
 
     setPersonalRecords({
       ...(personalRecords || {}),
@@ -1366,12 +1399,21 @@ export default function WorkoutTrackerView({
                       })}
                     </div>
 
-                    <button
-                      onClick={() => setExpandedWorkoutId(expandedWorkoutId === log.id ? null : log.id)}
-                      className="text-xs font-bold text-purple-600 hover:text-purple-700 flex items-center gap-1 transition-colors"
-                    >
-                      {expandedWorkoutId === log.id ? 'Hide Details' : 'View Sets & Weights'}
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleRepeatWorkout(log)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-[11px] font-bold shadow-sm transition-colors"
+                      >
+                        <Copy className="w-3 h-3" /> Repeat
+                      </button>
+                      <button
+                        onClick={() => setExpandedWorkoutId(expandedWorkoutId === log.id ? null : log.id)}
+                        className="text-xs font-bold text-[#ff5a1f] hover:text-[#c73f0e] flex items-center gap-1 transition-colors"
+                      >
+                        {expandedWorkoutId === log.id ? 'Hide Details' : 'View Sets & Weights'}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Detailed Expandable Sets Breakdown */}
