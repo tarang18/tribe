@@ -633,18 +633,31 @@ export default function AuthGateScreen({
         </FlutterCard>
 
         {/* Simple Human Footer */}
-        <div className="flex items-center justify-between text-xs text-[#8a8578] font-medium px-1">
-          <span>New accounts are created automatically.</span>
-          {onOpenMobileModal && (
-            <button
-              type="button"
-              onClick={onOpenMobileModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
-              <span>Android APK</span>
-            </button>
-          )}
+        <div className="space-y-2.5 px-1">
+          <div className="flex items-center justify-between text-xs text-[#8a8578] font-medium">
+            <span>New accounts are created automatically.</span>
+            {onOpenMobileModal && (
+              <button
+                type="button"
+                onClick={onOpenMobileModal}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
+                <span>Android APK</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-4 text-[11px] font-mono text-[#8a8578]">
+            <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff5a1f] underline">
+              Privacy Policy
+            </a>
+            <a href="./terms.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff5a1f] underline">
+              Terms
+            </a>
+            <a href="./delete-account.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff5a1f] underline">
+              Data Deletion
+            </a>
+          </div>
         </div>
       </motion.div>
     </div>

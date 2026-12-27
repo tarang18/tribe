@@ -33,8 +33,10 @@ import {
   setConfiguredBackendUrl,
   checkBackendHealth,
   isStaticOnlyHost,
+  clearAllUserDataStorage,
   DEFAULT_CLOUD_BACKEND_URL
 } from '../utils/apiClient';
+import ConfirmDialog from './ConfirmDialog';
 import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
@@ -70,6 +72,7 @@ export default function GymTrackProfileView({
   const [backendUrlInput, setBackendUrlInput] = useState(() => getConfiguredBackendUrl());
   const [backendLive, setBackendLive] = useState(null); // null = checking, true = online, false = offline/static
   const [showCloudConfig, setShowCloudConfig] = useState(false);
+  const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [autoOtaOn, setAutoOtaOn] = useState(() => getAutoOtaEnabled());
   const nativeShell = getInstalledNativeShellInfo();
 
@@ -830,6 +833,66 @@ export default function GymTrackProfileView({
       {appleWatchProps && (
         <AppleWatchSyncCard {...appleWatchProps} />
       )}
+
+      {/* Legal, Privacy & Account Deletion (Google Play Requirement) */}
+      <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#0e9f8f]" />
+          <h3 className="text-xs font-condensed font-black uppercase tracking-wider text-[#16151a]">
+            Privacy, Legal &amp; Data Control
+          </h3>
+        </div>
+        <p className="text-[11px] text-[#8a8578] leading-relaxed">
+          Manage your privacy policies, Health Connect disclosures, or permanently erase your local account and fitness data.
+        </p>
+        <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
+          <a
+            href="./privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-center py-2 px-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a]"
+          >
+            Privacy
+          </a>
+          <a
+            href="./terms.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-center py-2 px-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a]"
+          >
+            Terms
+          </a>
+          <a
+            href="./delete-account.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-center py-2 px-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a]"
+          >
+            Data Info
+          </a>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDeleteAccountConfirm(true)}
+          className="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-600 text-xs font-bold transition-colors"
+        >
+          Delete Account &amp; Data
+        </button>
+      </div>
+
+      <ConfirmDialog
+        isOpen={showDeleteAccountConfirm}
+        title="Delete Account & Data?"
+        message="This immediately erases your signed-in session and all workouts, meals, weights, photos, measurements, and step history from this device. For cloud-synced accounts, also submit a removal request on the Data Info page."
+        confirmText="Erase & Sign Out"
+        variant="danger"
+        onCancel={() => setShowDeleteAccountConfirm(false)}
+        onConfirm={() => {
+          setShowDeleteAccountConfirm(false);
+          clearAllUserDataStorage();
+          window.location.reload();
+        }}
+      />
 
     </div>
   );

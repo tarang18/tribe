@@ -24,9 +24,25 @@ android {
     defaultConfig {
         applicationId = "com.tribe.gymtrack"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = ciVersionCode
         versionName = ciVersionName
+    }
+
+    flavorDimensions += "dist"
+    productFlavors {
+        create("sideload") {
+            dimension = "dist"
+        }
+        create("play") {
+            dimension = "dist"
+        }
+    }
+
+    bundle {
+        language { enableSplit = true }
+        density { enableSplit = true }
+        abi { enableSplit = true }
     }
 
     signingConfigs {

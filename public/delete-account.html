@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf5ee" />
+    <title>Delete Account &amp; Data — TRIBE GymTrack</title>
+    <style>
+      :root { --bg:#faf5ee; --card:#fff; --ink:#16151a; --mut:#6d675b; --accent:#ff5a1f; --line:#efe8dc; }
+      * { box-sizing: border-box; }
+      body { margin:0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+      .wrap { max-width: 780px; margin: 0 auto; padding: 28px 18px 60px; }
+      .brand { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); font-weight:900; letter-spacing:0.06em; margin-bottom:20px; }
+      .badge { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#ff7438,#d4430f); color:#fff; display:grid; place-items:center; font-size:18px; }
+      .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:26px 22px; box-shadow:0 8px 24px rgba(22,21,26,0.05); }
+      h1 { margin:0 0 6px; font-size:28px; }
+      h2 { margin:24px 0 8px; font-size:18px; }
+      p, li { color:var(--mut); font-size:14.5px; }
+      ol, ul { padding-left:22px; margin:8px 0; }
+      a { color:var(--accent); font-weight:600; }
+      .cta { display:inline-block; margin-top:12px; padding:12px 20px; border-radius:14px; background:var(--accent); color:#fff !important; text-decoration:none; font-weight:800; font-size:14px; }
+      .meta { font-family:ui-monospace, monospace; font-size:12px; color:var(--mut); margin-bottom:18px; }
+      .links { display:flex; flex-wrap:wrap; gap:16px; margin-top:24px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="badge">T</span>
+        <span>TRIBE GYMTRACK</span>
+      </a>
+      <main class="card">
+        <h1>Account &amp; Data Deletion</h1>
+        <div class="meta">App: TRIBE GymTrack (com.tribe.gymtrack)</div>
+
+        <p>You can permanently delete your TRIBE GymTrack account and associated fitness data either directly inside the app or by sending a deletion request below.</p>
+
+        <h2>Option 1: Delete Directly Inside the App (Instant for Device Data)</h2>
+        <ol>
+          <li>Open <strong>TRIBE GymTrack</strong> and tap the <strong>PROFILE</strong> tab.</li>
+          <li>Scroll to <strong>Privacy, Legal &amp; Account Deletion</strong>.</li>
+          <li>Tap <strong>Delete Account &amp; Data</strong> and confirm the dialog.</li>
+          <li>All local workouts, nutrition logs, body weights, progress photos, measurements, step history, and cached tokens are immediately erased from your device.</li>
+        </ol>
+
+        <h2>Option 2: Request Cloud Account Deletion (Without Installing the App)</h2>
+        <p>If you signed in with Google or email and want your synced cloud account record permanently removed, send us an email from your registered address. We process deletion requests within <strong>7 business days</strong>.</p>
+        <a class="cta" href="mailto:tarang18@gmail.com?subject=Delete%20my%20TRIBE%20GymTrack%20account&body=Please%20permanently%20delete%20my%20TRIBE%20GymTrack%20account%20and%20all%20associated%20cloud%20data.%0A%0ARegistered%20email%3A%20">Email Deletion Request</a>
+
+        <h2>What Data Is Deleted vs. Retained</h2>
+        <ul>
+          <li><strong>Deleted:</strong> Account profile, email association, workout history, nutrition logs, weight/measurement records, progress photos, step logs, and Health Connect cached summaries.</li>
+          <li><strong>Third-party revocation:</strong> You can also revoke Health Connect permissions in Android Settings → Health Connect and revoke Spotify access in your Spotify account settings at any time.</li>
+          <li><strong>Retained:</strong> None of your personal fitness records are retained after deletion confirmation (only minimal server security logs may rotate out automatically within 30 days).</li>
+        </ul>
+
+        <div class="links">
+          <a href="./">← Back to TRIBE</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="./terms.html">Terms of Service</a>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,10 +1,13 @@
 {
-  "versionCode": 107,
+  "versionCode": 108,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.7",
+  "webVersion": "1.6.8",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "One-tap Repeat Workout from history with previous loads pre-filled, Body Measurements V-Taper/WHtR ratios + Left Thigh + CSV export, and full IST-safe local date fixes across all views."
+  "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
+  "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
+  "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
+  "notes": "Google Play launch readiness: clean play AAB flavor (targetSdk 36, no REQUEST_INSTALL_PACKAGES), Privacy/Terms/Account Deletion pages & in-app Delete Account flow, and Play Store listing assets."
 }
