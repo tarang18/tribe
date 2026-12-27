@@ -1,10 +1,10 @@
 {
-  "versionCode": 105,
+  "versionCode": 106,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.5",
+  "webVersion": "1.6.6",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Watch Readiness score, 7-day Step & Sleep recovery trends in Analytics, Merge/Health Connect workout import & source filter, and seamless OTA updates."
+  "notes": "Nutrition Copy Previous Day & Saved Favorite Meals (1-tap log), Weight Tracker Goal ETA projection & IST date fixes, plus Watch Readiness & Analytics Engine."
 }

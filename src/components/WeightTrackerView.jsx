@@ -16,6 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
+import { getLocalDateString } from '../utils/dateUtils';
 import { apiLogWeight } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
 
@@ -35,7 +36,7 @@ export default function WeightTrackerView({
   const [showHeightModal, setShowHeightModal] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [tempHeight, setTempHeight] = useState(userProfile.heightCm || 175);
-  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formDate, setFormDate] = useState(getLocalDateString());
   const [formWeight, setFormWeight] = useState('');
   const [formBodyFat, setFormBodyFat] = useState('');
   const [formNotes, setFormNotes] = useState('');
@@ -96,6 +97,23 @@ export default function WeightTrackerView({
     return isMetric ? perWeek.toFixed(2) : (perWeek * 2.20462).toFixed(2);
   }, [sortedLogs, isMetric]);
 
+  // Estimated goal arrival date from weekly pace
+  const goalEta = useMemo(() => {
+    const rateNum = Number(rateWeekly);
+    const remainingKg = targetWeightKg - currentWeightKg;
+    if (Math.abs(remainingKg) < 0.15) return 'Goal reached!';
+    if (!Number.isFinite(rateNum) || Math.abs(rateNum) < 0.05) return 'Need steady trend';
+    const rateKg = isMetric ? rateNum : rateNum / 2.20462;
+    if ((remainingKg > 0 && rateKg <= 0) || (remainingKg < 0 && rateKg >= 0)) {
+      return 'Pace away from goal';
+    }
+    const weeksLeft = Math.abs(remainingKg / rateKg);
+    if (weeksLeft > 104) return '> 2 yrs at current pace';
+    const etaDate = new Date();
+    etaDate.setDate(etaDate.getDate() + Math.round(weeksLeft * 7));
+    return `~${weeksLeft.toFixed(1)} wks · ${etaDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  }, [rateWeekly, targetWeightKg, currentWeightKg, isMetric]);
+
   const bmiInfo = calculateBMI(currentWeightKg, userProfile.heightCm);
 
   // Save new log
@@ -104,6 +122,7 @@ export default function WeightTrackerView({
     if (!formWeight) return;
 
     const enteredWeight = parseFloat(formWeight);
+    if (!Number.isFinite(enteredWeight) || enteredWeight <= 0) return;
     const weightInKg = isMetric ? enteredWeight : lbsToKg(enteredWeight);
 
     const newEntry = {
@@ -301,6 +320,9 @@ export default function WeightTrackerView({
             ) : (
               <span className="text-[#8a8578] font-normal">Steady Maintenance</span>
             )}
+            <div className="text-[10px] font-mono text-[#0e9f8f] mt-1">
+              ETA: {goalEta}
+            </div>
           </div>
         </div>
 

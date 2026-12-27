@@ -24,7 +24,9 @@ import {
   Clock,
   X,
   RotateCcw,
-  Edit2
+  Edit2,
+  Star,
+  Copy
 } from 'lucide-react';
 import { 
   parseFoodSentenceWithAI, 
@@ -51,6 +53,23 @@ export default function NutritionTrackerView({
   const todayDateStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [favoriteMeals, setFavoriteMeals] = useState(() => {
+    try {
+      const raw = localStorage.getItem('tribe_favorite_meals');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tribe_favorite_meals', JSON.stringify(favoriteMeals.slice(0, 12)));
+    } catch {
+      // ignore storage errors
+    }
+  }, [favoriteMeals]);
 
   // Active day log resolution (lookup from nutritionLogs or fallback to nutritionToday/empty)
   const activeDayLog = (nutritionLogs && nutritionLogs.find(l => l.date === selectedDate)) || 
@@ -176,7 +195,7 @@ export default function NutritionTrackerView({
   const handleNextDay = () => {
     const d = new Date(selectedDate + 'T00:00:00');
     d.setDate(d.getDate() + 1);
-    const nextStr = d.toISOString().split('T')[0];
+    const nextStr = getLocalDateString(d);
     if (nextStr <= todayDateStr) {
       setSelectedDate(nextStr);
     }
@@ -184,10 +203,79 @@ export default function NutritionTrackerView({
 
   const formatDateLabel = (dStr) => {
     if (dStr === todayDateStr) return 'Today';
-    const yDay = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    const yDate = new Date();
+    yDate.setDate(yDate.getDate() - 1);
+    const yDay = getLocalDateString(yDate);
     if (dStr === yDay) return 'Yesterday';
     const d = new Date(dStr + 'T00:00:00');
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', weekday: 'short' });
+  };
+
+  const yesterdayDateObj = new Date(selectedDate + 'T00:00:00');
+  yesterdayDateObj.setDate(yesterdayDateObj.getDate() - 1);
+  const prevDateStr = getLocalDateString(yesterdayDateObj);
+  const prevDayMeals = (nutritionLogs && nutritionLogs.find((l) => l.date === prevDateStr)?.meals) || [];
+
+  const handleCopyPreviousDay = () => {
+    if (prevDayMeals.length === 0) return;
+    const nowTime = getFormattedTime(new Date());
+    const cloned = prevDayMeals.map((m, idx) => ({
+      ...m,
+      id: `meal_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      time: nowTime,
+      timestamp: new Date().toISOString()
+    }));
+    updateNutritionState([...mealsList, ...cloned]);
+    cloned.forEach((m) => {
+      apiLogMeal({ ...m, date: selectedDate }).catch(() => {});
+    });
+    const sumKcal = Math.round(cloned.reduce((s, m) => s + (Number(m.calories) || 0), 0));
+    showSunriseToast(`Copied ${cloned.length} meal${cloned.length === 1 ? '' : 's'} (+${sumKcal} kcal)`);
+  };
+
+  const isMealFavorited = (meal) =>
+    favoriteMeals.some((f) => f.name.toLowerCase() === String(meal.name || '').toLowerCase());
+
+  const handleToggleFavoriteMeal = (meal) => {
+    const key = String(meal.name || '').toLowerCase();
+    if (!key) return;
+    setFavoriteMeals((prev) => {
+      const exists = prev.some((f) => f.name.toLowerCase() === key);
+      if (exists) {
+        showSunriseToast('Removed from favorites');
+        return prev.filter((f) => f.name.toLowerCase() !== key);
+      }
+      showSunriseToast(`Saved "${meal.name}" to favorites ★`);
+      return [
+        {
+          id: `fav_${Date.now()}`,
+          name: meal.name,
+          category: meal.category || 'Snacks',
+          calories: Number(meal.calories) || 0,
+          protein: Number(meal.protein) || 0,
+          carbs: Number(meal.carbs) || 0,
+          fat: Number(meal.fat) || 0
+        },
+        ...prev
+      ].slice(0, 12);
+    });
+  };
+
+  const handleQuickAddFavorite = (fav) => {
+    const newMeal = {
+      id: `meal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: fav.name,
+      category: fav.category || targetCategory || 'Snacks',
+      calories: fav.calories,
+      protein: fav.protein,
+      carbs: fav.carbs,
+      fat: fav.fat,
+      time: getFormattedTime(new Date()),
+      timestamp: new Date().toISOString()
+    };
+    updateNutritionState([...mealsList, newMeal]);
+    apiLogMeal({ ...newMeal, date: selectedDate }).catch(() => {});
+    showSunriseToast(`+${fav.calories} kcal · ${fav.name}`);
   };
 
   // Example prompts for quick clicks
@@ -906,10 +994,41 @@ export default function NutritionTrackerView({
               </span>
             )}
           </div>
-          <span className="text-xs text-[#8a8578] font-mono font-bold">
-            {mealsList.length === 1 ? '1 Item Logged' : `${mealsList.length} Items Logged`}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {prevDayMeals.length > 0 && (
+              <button
+                type="button"
+                onClick={handleCopyPreviousDay}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[10px] font-mono font-bold text-[#16151a] transition-colors"
+                title={`Copy ${prevDayMeals.length} meal(s) from ${prevDateStr}`}
+              >
+                <Copy className="w-3 h-3 text-[#ff5a1f]" />
+                Copy Prev ({prevDayMeals.length})
+              </button>
+            )}
+            <span className="text-xs text-[#8a8578] font-mono font-bold">
+              {mealsList.length === 1 ? '1 Item Logged' : `${mealsList.length} Items Logged`}
+            </span>
+          </div>
         </div>
+
+        {favoriteMeals.length > 0 && (
+          <div className="px-4 py-2.5 bg-[#faf5ee]/70 border-b border-[#efe8dc] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] shrink-0 flex items-center gap-1 pr-1">
+              <Star className="w-3 h-3 text-[#ff5a1f] fill-[#ff5a1f]" /> Saved:
+            </span>
+            {favoriteMeals.map((fav) => (
+              <button
+                key={fav.id}
+                type="button"
+                onClick={() => handleQuickAddFavorite(fav)}
+                className="shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#efe8dc] hover:border-[#ff5a1f] text-[11px] font-bold text-[#16151a] transition-colors"
+              >
+                + {fav.name} <span className="font-mono text-[#ff5a1f]">{fav.calories}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {mealsList.length === 0 ? (
           <div className="py-12 text-center text-[#8a8578] text-sm">
@@ -946,7 +1065,19 @@ export default function NutritionTrackerView({
 
                 <div className="flex items-center gap-1">
                   <button
+                    type="button"
+                    aria-label={isMealFavorited(meal) ? 'Remove meal from favorites' : 'Save meal to favorites'}
+                    onClick={() => handleToggleFavoriteMeal(meal)}
+                    className={`p-1.5 rounded-lg hover:bg-white transition-colors ${
+                      isMealFavorited(meal) ? 'text-[#ff5a1f]' : 'text-[#8a8578] hover:text-[#ff5a1f]'
+                    }`}
+                    title={isMealFavorited(meal) ? 'Saved in favorites' : 'Save as favorite'}
+                  >
+                    <Star className={`w-4 h-4 ${isMealFavorited(meal) ? 'fill-[#ff5a1f]' : ''}`} />
+                  </button>
+                  <button
                     onClick={() => openEditMealModal(meal)}
+                    aria-label="Edit meal"
                     className="text-[#8a8578] hover:text-[#ff5a1f] p-1.5 rounded-lg hover:bg-white transition-colors"
                     title="Edit meal"
                   >
