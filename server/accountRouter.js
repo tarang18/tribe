@@ -1215,6 +1215,42 @@ function formatDisplayNameFromEmail(gmail) {
     };
   }
 
+  // C2. Permanently delete authenticated account & cloud vault (required by Google Play Data Safety policy)
+  if (pathname === '/api/auth/account' && method === 'DELETE') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) {
+      return { status: resolved.errorStatus, body: resolved.errorBody };
+    }
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Sign in first to delete your account.' } };
+    }
+
+    const idx = resolved.index;
+    const rec = resolved.account;
+    if (rec.gmail && idx.emailToId[rec.gmail] === rec.id) {
+      delete idx.emailToId[rec.gmail];
+    }
+    if (rec.phone) {
+      unindexPhoneKeys(idx, rec.phone);
+    }
+    delete idx.accountsById[rec.id];
+
+    const savedIdx = await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
+    await saveScope(null, `acct_${rec.id}`);
+    if (savedIdx === false) {
+      return { status: 500, body: { error: 'Could not delete account right now. Please try again.' } };
+    }
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        deletedAccountId: rec.id,
+        message: 'Your TRIBE account and cloud vault data have been permanently deleted.'
+      }
+    };
+  }
+
   // D. Save/Update a precise daily summary snapshot into persistent vault
   if (pathname === '/api/reports/daily-save' && method === 'POST') {
     const resolved = await resolveAccountSession({ headers, searchParams, loadScope });

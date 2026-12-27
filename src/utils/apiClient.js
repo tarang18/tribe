@@ -431,3 +431,9 @@ export function apiSendDailyReport(payload) {
     body: JSON.stringify(payload)
   });
 }
+
+export function apiDeleteAccount() {
+  return apiRequestDetailed('/auth/account', {
+    method: 'DELETE'
+  });
+}

@@ -240,16 +240,14 @@ export default function StepTrackerCard({
     window.addEventListener('nativePhoneSteps', handleNativeEvent);
 
     const requestNativeRefresh = () => {
-      if (window.TribeAndroidBridge) {
-        window.TribeAndroidBridge.refreshStepsNow();
-      }
+      window.TribeAndroidBridge?.refreshStepsNow?.();
     };
 
     let pollTimer = null;
     if (window.TribeAndroidBridge) {
       try {
-        const initial = JSON.parse(window.TribeAndroidBridge.getStepStatusJson());
-        applyNativeSteps(initial);
+        const raw = window.TribeAndroidBridge.getStepStatusJson?.();
+        if (raw) applyNativeSteps(JSON.parse(raw));
       } catch {
         // Ignore parse error
       }
@@ -574,9 +572,9 @@ export default function StepTrackerCard({
           {/* Phone Health Sync Button */}
           <button
             onClick={() => {
-              if (window.TribeAndroidBridge) {
+              if (window.TribeAndroidBridge?.refreshStepsNow) {
                 window.TribeAndroidBridge.refreshStepsNow();
-                setSyncNotice('Refreshing steps from OnePlus / Health Connect...');
+                setSyncNotice('Refreshing steps from Android / Health Connect...');
                 setTimeout(() => setSyncNotice(''), 2500);
               } else {
                 setShowHealthSyncModal(true);
@@ -656,12 +654,12 @@ export default function StepTrackerCard({
               <button
                 onClick={
                   nativeNeedsHcUpdate || nativeNeedsPerms || nativeErr
-                    ? () => window.TribeAndroidBridge?.requestStepPermissions()
+                    ? () => window.TribeAndroidBridge?.requestStepPermissions?.()
                     : nativeHcZero
                     ? () =>
                         window.TribeAndroidBridge?.openHealthConnectSettings
                           ? window.TribeAndroidBridge.openHealthConnectSettings()
-                          : window.TribeAndroidBridge?.requestStepPermissions()
+                          : window.TribeAndroidBridge?.requestStepPermissions?.()
                     : sensorStatus === 'needs_tap'
                     ? handleToggleSensor
                     : () => setShowHealthSyncModal(true)

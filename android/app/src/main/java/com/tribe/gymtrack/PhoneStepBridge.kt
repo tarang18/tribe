@@ -919,7 +919,13 @@ class PhoneStepBridge(
     }
 
     @JavascriptInterface
+    fun isPlayDistribution(): Boolean {
+        return BuildConfig.IS_PLAY_FLAVOR
+    }
+
+    @JavascriptInterface
     fun getAppVersionJson(): String {
+        val dist = if (BuildConfig.IS_PLAY_FLAVOR) "play" else "sideload"
         return try {
             val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
             JSONObject().apply {
@@ -927,7 +933,8 @@ class PhoneStepBridge(
                 put("versionName", pInfo.versionName ?: "1.6.0")
                 put("packageName", activity.packageName)
                 put("signingScheme", "release-persistent")
-                put("supportsNativeApkUpdate", true)
+                put("distribution", dist)
+                put("supportsNativeApkUpdate", !BuildConfig.IS_PLAY_FLAVOR)
                 put("supportsOnlineOtaUpdate", true)
             }.toString()
         } catch (_: Exception) {
@@ -935,7 +942,8 @@ class PhoneStepBridge(
                 put("versionCode", 104L)
                 put("versionName", "1.6.0")
                 put("signingScheme", "release-persistent")
-                put("supportsNativeApkUpdate", true)
+                put("distribution", dist)
+                put("supportsNativeApkUpdate", !BuildConfig.IS_PLAY_FLAVOR)
                 put("supportsOnlineOtaUpdate", true)
             }.toString()
         }
@@ -957,6 +965,10 @@ class PhoneStepBridge(
 
     @JavascriptInterface
     fun downloadAndInstallApkUpdate(apkUrl: String?) {
+        if (BuildConfig.IS_PLAY_FLAVOR) {
+            emitApkUpdateEvent("error", 0, "Updates are delivered via Google Play.")
+            return
+        }
         val target = (apkUrl ?: "").trim().ifBlank {
             "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
         }

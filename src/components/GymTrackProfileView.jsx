@@ -34,6 +34,7 @@ import {
   checkBackendHealth,
   isStaticOnlyHost,
   clearAllUserDataStorage,
+  apiDeleteAccount,
   DEFAULT_CLOUD_BACKEND_URL
 } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
@@ -73,6 +74,8 @@ export default function GymTrackProfileView({
   const [backendLive, setBackendLive] = useState(null); // null = checking, true = online, false = offline/static
   const [showCloudConfig, setShowCloudConfig] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState('');
   const [autoOtaOn, setAutoOtaOn] = useState(() => getAutoOtaEnabled());
   const nativeShell = getInstalledNativeShellInfo();
 
@@ -105,10 +108,10 @@ export default function GymTrackProfileView({
 
     if (result?.success) {
       setSyncStatus('saved');
-      showNotice('Profile updated & persisted to backend database.json!');
+      showNotice('Profile saved & synced to your TRIBE Cloud Vault!');
     } else {
       setSyncStatus('saved');
-      showNotice('Profile saved locally in browser storage.');
+      showNotice('Profile saved locally on this device.');
     }
   };
 
@@ -117,10 +120,10 @@ export default function GymTrackProfileView({
     const result = await syncBackendData(allState);
     if (result?.success) {
       setSyncStatus('saved');
-      showNotice('All data successfully verified and written to backend disk!');
+      showNotice('All data synced to your TRIBE Cloud Vault!');
     } else {
       setSyncStatus('saved');
-      showNotice('Backend offline. Data saved in browser local storage.');
+      showNotice('Offline right now. Data saved safely on this device.');
     }
   };
 
@@ -312,7 +315,7 @@ export default function GymTrackProfileView({
         </div>
 
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
-          TRIBE downloads only changed web chunks quietly over the air—never forcing an APK redownload or uninstall for normal UI updates.
+          TRIBE seamlessly downloads updated features online—keeping your workouts uninterrupted.
         </p>
 
         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
@@ -325,18 +328,20 @@ export default function GymTrackProfileView({
         </div>
 
         {nativeShell && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[10.5px] font-mono text-[#4a463d]">
-            <span>
-              Android Shell v{nativeShell.versionName} (#{nativeShell.versionCode})
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[10.5px] font-mono text-[#4a463d]">
+            <span className="whitespace-nowrap">
+              Android v{nativeShell.versionName} (#{nativeShell.versionCode})
             </span>
             <span
-              className={`font-bold ${
-                nativeShell.signingScheme === 'release-persistent' ? 'text-[#0e9f8f]' : 'text-[#ff5a1f]'
+              className={`font-bold whitespace-nowrap ${
+                nativeShell.isPlay || nativeShell.signingScheme === 'release-persistent' ? 'text-[#0e9f8f]' : 'text-[#ff5a1f]'
               }`}
             >
-              {nativeShell.signingScheme === 'release-persistent'
-                ? 'In-Place Signing Ready'
-                : 'Legacy Debug Key'}
+              {nativeShell.isPlay
+                ? 'Managed by Google Play'
+                : nativeShell.signingScheme === 'release-persistent'
+                ? 'Auto-Update Ready'
+                : 'Legacy Update Channel'}
             </span>
           </div>
         )}
@@ -541,7 +546,7 @@ export default function GymTrackProfileView({
               : backendLive
               ? (effectiveCloudUrl ? 'Cloud API Synced' : 'Backend Connected')
               : isAndroidNative
-              ? 'OnePlus Native Active'
+              ? 'Android Native Active'
               : isStaticCloud
               ? 'Offline Cloud Cache'
               : 'Local Mode'}
@@ -761,10 +766,12 @@ export default function GymTrackProfileView({
 
                 <div className="text-right shrink-0">
                   <div className="text-[10px] font-mono text-[#8a8578] whitespace-nowrap">
-                    Formula: kg / m²
+                    {isImperialForm ? 'Formula: 703 × lb / in²' : 'Formula: kg / m²'}
                   </div>
                   <div className="text-[11px] font-mono font-bold text-[#ff5a1f] mt-0.5 whitespace-nowrap">
-                    {profileForm.currentWeightKg || 0} kg / ({((profileForm.heightCm || 175) / 100).toFixed(2)} m)²
+                    {isImperialForm
+                      ? `${Number(kgToLbs(profileForm.currentWeightKg || 0)).toFixed(1)} lb / (${((profileForm.heightCm || 175) / 2.54).toFixed(1)} in)²`
+                      : `${profileForm.currentWeightKg || 0} kg / (${((profileForm.heightCm || 175) / 100).toFixed(2)} m)²`}
                   </div>
                 </div>
               </div>
@@ -869,24 +876,51 @@ export default function GymTrackProfileView({
             Data Info
           </a>
         </div>
+        {deleteAccountError && (
+          <div className="text-[11px] font-mono text-rose-600 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2">
+            {deleteAccountError}
+          </div>
+        )}
         <button
           type="button"
-          onClick={() => setShowDeleteAccountConfirm(true)}
-          className="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-600 text-xs font-bold transition-colors"
+          disabled={isDeletingAccount}
+          onClick={() => {
+            setDeleteAccountError('');
+            setShowDeleteAccountConfirm(true);
+          }}
+          className="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-600 text-xs font-bold transition-colors disabled:opacity-60"
         >
-          Delete Account &amp; Data
+          {isDeletingAccount ? 'Deleting Account...' : 'Delete Account & Data'}
         </button>
       </div>
 
       <ConfirmDialog
         isOpen={showDeleteAccountConfirm}
         title="Delete Account & Data?"
-        message="This immediately erases your signed-in session and all workouts, meals, weights, photos, measurements, and step history from this device. For cloud-synced accounts, also submit a removal request on the Data Info page."
-        confirmText="Erase & Sign Out"
+        message="This permanently deletes your TRIBE cloud account (if signed in) and immediately erases all workouts, meals, weights, photos, measurements, and step history from this device."
+        confirmText={isDeletingAccount ? 'Deleting...' : 'Permanently Delete'}
         variant="danger"
         onCancel={() => setShowDeleteAccountConfirm(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           setShowDeleteAccountConfirm(false);
+          setDeleteAccountError('');
+          setIsDeletingAccount(true);
+          try {
+            if (accountSession?.token && !isStaticOnlyHost()) {
+              const res = await apiDeleteAccount();
+              if (!res?.ok && res?.status !== 401 && res?.status !== 404) {
+                setDeleteAccountError(
+                  res?.data?.error || 'Could not reach the server to delete your cloud account. Check your connection and try again.'
+                );
+                setIsDeletingAccount(false);
+                return;
+              }
+            }
+          } catch {
+            setDeleteAccountError('Network error while deleting cloud account. Check your connection and try again.');
+            setIsDeletingAccount(false);
+            return;
+          }
           clearAllUserDataStorage();
           window.location.reload();
         }}

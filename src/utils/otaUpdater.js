@@ -25,15 +25,27 @@ export function getInstalledNativeShellInfo() {
   let info = {
     versionCode: window.TribeAndroidBridge.getHealthSummaryJson ? 6 : 5,
     versionName: '1.5.0',
-    signingScheme: 'legacy-debug'
+    signingScheme: 'legacy-debug',
+    distribution: 'sideload',
+    isPlay: false,
+    supportsNativeApkUpdate: true
   };
   try {
+    if (typeof window.TribeAndroidBridge.isPlayDistribution === 'function' && window.TribeAndroidBridge.isPlayDistribution()) {
+      info.distribution = 'play';
+      info.isPlay = true;
+      info.supportsNativeApkUpdate = false;
+    }
     if (window.TribeAndroidBridge.getAppVersionJson) {
       const parsed = JSON.parse(window.TribeAndroidBridge.getAppVersionJson());
+      const dist = parsed?.distribution === 'play' || info.isPlay ? 'play' : 'sideload';
       info = {
         versionCode: Number(parsed?.versionCode || info.versionCode),
         versionName: parsed?.versionName || info.versionName,
-        signingScheme: parsed?.signingScheme || (Number(parsed?.versionCode) >= 100 ? 'release-persistent' : 'legacy-debug')
+        signingScheme: parsed?.signingScheme || (Number(parsed?.versionCode) >= 100 ? 'release-persistent' : 'legacy-debug'),
+        distribution: dist,
+        isPlay: dist === 'play',
+        supportsNativeApkUpdate: dist !== 'play' && parsed?.supportsNativeApkUpdate !== false
       };
     }
   } catch {
@@ -197,7 +209,7 @@ export async function checkAndSyncOnlineUpdate({
     return {
       status: 'up_to_date',
       buildId: running.buildId || 'local',
-      webVersion: '1.6.11',
+      webVersion: '1.6.12',
       newAssetsCount: 0,
       totalAssetsCount: 0,
       checkedAt,
@@ -245,7 +257,7 @@ export async function checkAndSyncOnlineUpdate({
       return {
         status: 'up_to_date',
         buildId: remoteBuildId || running.buildId,
-        webVersion: remoteManifest?.webVersion || '1.6.11',
+        webVersion: remoteManifest?.webVersion || '1.6.12',
         newAssetsCount: 0,
         totalAssetsCount: remoteManifest?.assetCount || 0,
         checkedAt,
@@ -269,7 +281,7 @@ export async function checkAndSyncOnlineUpdate({
       return {
         status: 'ready_deferred',
         buildId: remoteBuildId,
-        webVersion: remoteManifest?.webVersion || '1.6.11',
+        webVersion: remoteManifest?.webVersion || '1.6.12',
         newAssetsCount,
         totalAssetsCount,
         checkedAt,
@@ -280,7 +292,7 @@ export async function checkAndSyncOnlineUpdate({
     return {
       status: 'applying',
       buildId: remoteBuildId,
-      webVersion: remoteManifest?.webVersion || '1.6.11',
+      webVersion: remoteManifest?.webVersion || '1.6.12',
       newAssetsCount,
       totalAssetsCount,
       checkedAt,
@@ -301,7 +313,7 @@ export async function checkAndSyncOnlineUpdate({
 
 export async function checkNativeShellRequirement() {
   const shell = getInstalledNativeShellInfo();
-  if (!shell) return null;
+  if (!shell || shell.isPlay || shell.supportsNativeApkUpdate === false) return null;
   const basePath = getBaseAppPath();
 
   const res = await fetch(`${basePath}app-version.json?_t=${Date.now()}`, {

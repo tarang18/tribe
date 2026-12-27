@@ -33,6 +33,12 @@ export function loadScopedDatabase(scopeKey = 'default', fallbackData = null) {
 export function saveScopedDatabase(data, scopeKey = 'default') {
   const targetPath = resolveScopePath(scopeKey);
   try {
+    if (data === null) {
+      if (fs.existsSync(targetPath)) {
+        fs.unlinkSync(targetPath);
+      }
+      return true;
+    }
     const dir = path.dirname(targetPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });

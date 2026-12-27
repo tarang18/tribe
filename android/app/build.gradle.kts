@@ -29,13 +29,19 @@ android {
         versionName = ciVersionName
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     flavorDimensions += "dist"
     productFlavors {
         create("sideload") {
             dimension = "dist"
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "false")
         }
         create("play") {
             dimension = "dist"
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "true")
         }
     }
 

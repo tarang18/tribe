@@ -55,6 +55,7 @@ import {
   registerOnlineServiceWorker,
   stripOtaQueryParam,
   getRunningBundleInfo,
+  getInstalledNativeShellInfo,
   checkAndSyncOnlineUpdate,
   applySyncedOnlineUpdate,
   checkNativeShellRequirement
@@ -116,10 +117,11 @@ export default function App() {
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.11',
+    webVersion: '1.6.12',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -614,6 +616,20 @@ export default function App() {
   }, [pullFromBackend, accountSession?.token]);
 
   // 1B. Live Online Delta Auto-Updater (detects newly deployed builds & recovers offline fallback)
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      showSunriseToast('Back online — syncing...');
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
   const activeWorkoutRef = useRef(activeWorkout);
   activeWorkoutRef.current = activeWorkout;
   useEffect(() => {
@@ -694,6 +710,7 @@ export default function App() {
 
     const checkNativeApkRequirement = async () => {
       try {
+        if (getInstalledNativeShellInfo()?.isPlay) return;
         const req = await checkNativeShellRequirement();
         if (req) {
           setApkUpdate((prev) => {
@@ -1313,7 +1330,7 @@ export default function App() {
           </button>
         </div>
       )}
-      {apkUpdate?.available && !apkUpdate?.dismissed && (
+      {!getInstalledNativeShellInfo()?.isPlay && apkUpdate?.available && !apkUpdate?.dismissed && (
         <div className="relative z-[95] w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(10px,env(safe-area-inset-top))]">
           <div className="rounded-2xl bg-[#16151a] text-white border border-[#ff5a1f]/40 px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2.5">
             <div className="min-w-0 flex-1">
@@ -1373,6 +1390,15 @@ export default function App() {
             : 'pb-[calc(108px+env(safe-area-inset-bottom,0px))]'
         }`}
       >
+        {!isOnline && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-3 mx-auto w-fit px-3.5 py-1.5 rounded-full bg-[#16151a] text-amber-300 border border-amber-400/40 font-mono font-bold text-[10px] uppercase tracking-wider shadow-md whitespace-nowrap"
+          >
+            Offline · Changes save locally
+          </div>
+        )}
         {/* TAB 1: HOME (Flutter-Grade Interactive Experience) */}
         {currentTab === 'home' && (
           <FlutterScreen key="tab-home" screenKey="tab-home">
