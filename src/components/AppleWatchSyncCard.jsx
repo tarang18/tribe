@@ -17,16 +17,42 @@ import {
   Smartphone,
   RefreshCw,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  Dumbbell,
+  Activity
 } from 'lucide-react';
 import {
   apiSyncAppleWatch,
   apiFetchAppleWatch,
   apiClearAppleWatch,
   apiSyncSteps,
+  apiLogWorkout,
   getEffectiveBackendOrigin,
   getStoredAccountSession
 } from '../utils/apiClient';
+
+function formatSourceLabel(pkg) {
+  const s = String(pkg || '').toLowerCase();
+  if (!s || s === 'auto') return 'All Sources';
+  if (s.includes('merge')) return 'Merge';
+  if (s.includes('apple_watch') || s.includes('applewatchandroid')) return 'Watch Bridge';
+  if (s.includes('fit')) return 'Google Fit';
+  if (s.includes('heytap') || s.includes('ohealth')) return 'OHealth';
+  if (s.includes('samsung')) return 'Samsung Health';
+  const lastSeg = String(pkg).split('.').pop();
+  return lastSeg || pkg;
+}
+
+function formatClockIso(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
 
 function extractAttr(tag, name) {
   const m = tag.match(new RegExp(`${name}="([^"]*)"`));
@@ -288,6 +314,8 @@ export default function AppleWatchSyncCard({
   setTodaySteps,
   stepLogs,
   setStepLogs,
+  workoutLogs = [],
+  setWorkoutLogs,
   userProfile,
   setWeightLogs,
   weightLogs = [],
@@ -295,8 +323,9 @@ export default function AppleWatchSyncCard({
   onRecordActivity,
   compact = false
 }) {
+  const isNativeAndroid = typeof window !== 'undefined' && Boolean(window.TribeAndroidBridge);
   const [showExtractModal, setShowExtractModal] = useState(false);
-  const [modalTab, setModalTab] = useState('wifi'); // 'wifi', 'import', 'manual'
+  const [modalTab, setModalTab] = useState(() => (isNativeAndroid ? 'health-connect' : 'wifi')); // 'health-connect', 'wifi', 'import', 'manual'
   const [extracting, setExtracting] = useState(false);
   const [checkingWebhook, setCheckingWebhook] = useState(false);
   const [notice, setNotice] = useState('');
@@ -304,12 +333,18 @@ export default function AppleWatchSyncCard({
   const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [copiedShortcutUrl, setCopiedShortcutUrl] = useState(false);
   const [nativeHealthState, setNativeHealthState] = useState(null);
+  const [preferredSource, setPreferredSource] = useState(() => {
+    try {
+      return window.TribeAndroidBridge?.getPreferredWatchSource?.() || 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
   const lastNativeHealthSigRef = useRef('');
   const appleWatchDataRef = useRef(appleWatchData);
   appleWatchDataRef.current = appleWatchData;
   const weightLogsRef = useRef(weightLogs);
   weightLogsRef.current = weightLogs;
-  const isNativeAndroid = typeof window !== 'undefined' && Boolean(window.TribeAndroidBridge);
 
   const w = appleWatchData || {};
   const isRealSynced = Boolean(w.connected && w.syncedAt && w.source && w.source !== 'default' && w.source !== 'unconnected');
@@ -408,21 +443,28 @@ export default function AppleWatchSyncCard({
         nextSteps ?? '',
         detail.hcActiveCalories ?? '',
         detail.hcAvgHeartRate ?? '',
+        detail.hcMinHeartRate ?? '',
         detail.hcMaxHeartRate ?? '',
         detail.hcLatestHeartRateBpm ?? '',
         detail.hcRestingHeartRate ?? '',
         detail.hcExerciseMinutes ?? '',
         detail.hcSleepHours ?? '',
+        detail.hcSleepStart ?? '',
+        detail.hcSleepEnd ?? '',
         detail.hcSleepDeepMinutes ?? '',
         detail.hcSleepRemMinutes ?? '',
         detail.hcSleepLightMinutes ?? '',
         workoutsList.length,
         dataSources.join(','),
+        detail.hcPreferredSource ?? '',
         detail.hcWeightKg ?? ''
       ].join('|');
 
       if (sig === lastNativeHealthSigRef.current) return;
       lastNativeHealthSigRef.current = sig;
+      if (detail.hcPreferredSource) {
+        setPreferredSource(detail.hcPreferredSource);
+      }
 
       const cur = appleWatchDataRef.current || {};
       const keepManualWatch =
@@ -449,10 +491,15 @@ export default function AppleWatchSyncCard({
         activeCalories: detail.hcActiveCalories ?? null,
         avgHeartRate: detail.hcAvgHeartRate ?? detail.hcLatestHeartRateBpm ?? null,
         latestHeartRate: detail.hcLatestHeartRateBpm ?? null,
+        minHeartRate: detail.hcMinHeartRate ?? null,
         maxHeartRate: detail.hcMaxHeartRate ?? detail.hcAvgHeartRate ?? null,
         restingHeartRate: detail.hcRestingHeartRate ?? null,
         exerciseMinutes: detail.hcExerciseMinutes ?? null,
         sleepHours: detail.hcSleepHours ?? null,
+        sleepWindow:
+          detail.hcSleepStart && detail.hcSleepEnd
+            ? { startTime: detail.hcSleepStart, endTime: detail.hcSleepEnd }
+            : null,
         sleepStages:
           detail.hcSleepDeepMinutes != null ||
           detail.hcSleepRemMinutes != null ||
@@ -467,6 +514,7 @@ export default function AppleWatchSyncCard({
         workouts: workoutsList,
         healthConnectSources: dataSources,
         watchBridgeSource: bridgeSource,
+        preferredSource: detail.hcPreferredSource || 'auto',
         syncedAt: new Date().toISOString(),
         source: 'health-connect'
       };
@@ -728,6 +776,58 @@ export default function AppleWatchSyncCard({
     setShowExtractModal(false);
   };
 
+  const handleSelectPreferredSource = (pkg) => {
+    const nextPkg = pkg || 'auto';
+    setPreferredSource(nextPkg);
+    lastNativeHealthSigRef.current = '';
+    try {
+      window.TribeAndroidBridge?.setPreferredWatchSource?.(nextPkg);
+      setNotice(`Filtering Health Connect by ${formatSourceLabel(nextPkg)}...`);
+      setTimeout(() => setNotice(''), 2500);
+    } catch {
+      // Ignore bridge error
+    }
+  };
+
+  const handleImportWatchWorkout = (workout) => {
+    if (!workout || !setWorkoutLogs) return;
+    const hcKey = workout.id || `${workout.startTime}_${workout.durationMinutes}`;
+    const alreadyLogged = (workoutLogs || []).some(
+      (log) => log.hcWorkoutId === hcKey
+    );
+    if (alreadyLogged) {
+      setNotice('This watch workout is already in TRIBE Logs.');
+      setTimeout(() => setNotice(''), 2500);
+      return;
+    }
+    const sourceLabel = formatSourceLabel(workout.sourcePackage);
+    const label = workout.title || workout.exerciseTypeName || 'Watch Workout';
+    const newSession = {
+      id: `wo_hc_${Date.now()}`,
+      hcWorkoutId: hcKey,
+      date: workout.date || (workout.startTime ? String(workout.startTime).slice(0, 10) : new Date().toISOString().split('T')[0]),
+      routineName: `${label} (${sourceLabel})`,
+      durationMinutes: Math.max(1, Number(workout.durationMinutes) || 1),
+      totalVolumeKg: 0,
+      exercises: [],
+      source: 'health-connect'
+    };
+    setWorkoutLogs((prev) => [newSession, ...(prev || [])]);
+    apiLogWorkout(newSession).catch(() => {});
+    if (onRecordActivity) {
+      onRecordActivity({
+        type: 'workout',
+        date: newSession.date,
+        title: `Imported ${label} from Watch`,
+        description: `${newSession.durationMinutes} min session via ${sourceLabel}`,
+        icon: 'Dumbbell',
+        badgeColor: 'cyan'
+      });
+    }
+    setNotice(`Saved "${label}" to TRIBE Workouts!`);
+    setTimeout(() => setNotice(''), 3000);
+  };
+
   const backendOrigin = getEffectiveBackendOrigin();
   const accSession = getStoredAccountSession();
   const authQuery =
@@ -890,11 +990,12 @@ export default function AppleWatchSyncCard({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
+            <div className={`grid ${isNativeAndroid ? 'grid-cols-4' : 'grid-cols-3'} gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]`}>
               {[
-                { id: 'wifi', label: 'Wi-Fi Webhook' },
-                { id: 'import', label: 'Import File' },
-                { id: 'manual', label: 'Manual Log' }
+                ...(isNativeAndroid ? [{ id: 'health-connect', label: 'Watch / HC' }] : []),
+                { id: 'wifi', label: isNativeAndroid ? 'Wi-Fi' : 'Wi-Fi Webhook' },
+                { id: 'import', label: isNativeAndroid ? 'Import' : 'Import File' },
+                { id: 'manual', label: isNativeAndroid ? 'Manual' : 'Manual Log' }
               ].map((t) => (
                 <button
                   key={t.id}
@@ -916,28 +1017,191 @@ export default function AppleWatchSyncCard({
               </div>
             )}
 
-            {isNativeAndroid && (
-              <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-black uppercase text-[11px] text-[#0e9f8f]">
-                    Merge / Health Connect Bridge
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => window.TribeAndroidBridge?.openHealthConnectSettings?.()}
-                    className="px-2.5 py-1 rounded-lg bg-[#0e9f8f] text-white text-[10px] font-bold uppercase"
-                  >
-                    Open Health Connect
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#4a463d] leading-relaxed">
-                  Allow <strong>Merge</strong> to write steps, heart rate, sleep, and workouts to Health Connect, and grant <strong>TRIBE</strong> read access—data syncs automatically on tap of <strong>Sync</strong>.
-                </p>
-                {Array.isArray(w.healthConnectSources) && w.healthConnectSources.length > 0 && (
-                  <div className="text-[10px] font-mono text-[#8a8578] break-all">
-                    Detected sources: {w.healthConnectSources.join(', ')}
+            {modalTab === 'health-connect' && isNativeAndroid && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Activity className="w-4 h-4 text-[#0e9f8f]" />
+                      <span className="font-black uppercase text-[11px] text-[#0e9f8f]">
+                        {w.watchBridgeSource === 'merge'
+                          ? 'Apple Watch via Merge'
+                          : 'Merge / Health Connect Bridge'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (nativeHealthState?.allHealthPermissionsGranted === false) {
+                            window.TribeAndroidBridge?.requestStepPermissions?.();
+                          } else {
+                            window.TribeAndroidBridge?.refreshHealthNow?.();
+                            setNotice('Syncing Health Connect...');
+                            setTimeout(() => setNotice(''), 2500);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#ff5a1f] text-white text-[10px] font-bold uppercase flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-2.5 h-2.5" />
+                        <span>{nativeHealthState?.allHealthPermissionsGranted === false ? 'Grant' : 'Sync'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.TribeAndroidBridge?.openHealthConnectSettings?.()}
+                        className="px-2.5 py-1 rounded-lg bg-[#0e9f8f] text-white text-[10px] font-bold uppercase"
+                      >
+                        Settings
+                      </button>
+                    </div>
                   </div>
-                )}
+
+                  <p className="text-[11px] text-[#4a463d] leading-relaxed">
+                    In Android <strong>Health Connect</strong>, grant <strong>Merge</strong> Write access and <strong>TRIBE</strong> Read access for Steps, Heart Rate, Sleep, and Exercise.
+                  </p>
+
+                  {Array.isArray(w.healthConnectSources) && w.healthConnectSources.length > 0 && (
+                    <div className="space-y-1 pt-1 border-t border-[#efe8dc]">
+                      <div className="text-[10px] font-mono uppercase text-[#8a8578]">
+                        Data Source Filter ({formatSourceLabel(preferredSource)}):
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {['auto', ...w.healthConnectSources].map((pkg) => {
+                          const active = preferredSource === pkg;
+                          return (
+                            <button
+                              key={pkg}
+                              type="button"
+                              onClick={() => handleSelectPreferredSource(pkg)}
+                              className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border transition-colors ${
+                                active
+                                  ? 'bg-[#0e9f8f] text-white border-[#0e9f8f]'
+                                  : 'bg-white text-[#4a463d] border-[#efe8dc] hover:border-[#0e9f8f]/50'
+                              }`}
+                            >
+                              {formatSourceLabel(pkg)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Heart Rate Telemetry */}
+                <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">
+                      <HeartPulse className="w-3.5 h-3.5 text-rose-500" /> Heart Rate Telemetry
+                    </span>
+                    <span className="text-[10px] font-mono text-[#8a8578]">Today</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 text-center">
+                    {[
+                      { k: 'Latest', v: w.latestHeartRate ?? '--' },
+                      { k: 'Avg', v: w.avgHeartRate ?? '--' },
+                      { k: 'Resting', v: w.restingHeartRate ?? '--' },
+                      { k: 'Range', v: w.minHeartRate && w.maxHeartRate ? `${w.minHeartRate}-${w.maxHeartRate}` : w.maxHeartRate ?? '--' }
+                    ].map((cell) => (
+                      <div key={cell.k} className="p-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc]">
+                        <div className="text-xs font-condensed font-black text-[#16151a] tabular-nums">{cell.v}</div>
+                        <div className="text-[9px] font-mono text-[#8a8578] uppercase">{cell.k}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sleep Breakdown */}
+                <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">
+                      <Moon className="w-3.5 h-3.5 text-indigo-500" /> Sleep Analysis
+                    </span>
+                    <span className="text-[10px] font-mono text-[#8a8578]">
+                      {w.sleepHours != null ? `${w.sleepHours} hrs` : 'No sleep synced'}
+                      {w.sleepWindow ? ` • ${formatClockIso(w.sleepWindow.startTime)}–${formatClockIso(w.sleepWindow.endTime)}` : ''}
+                    </span>
+                  </div>
+                  {w.sleepStages ? (
+                    (() => {
+                      const st = w.sleepStages;
+                      const tot = Math.max(1, (st.deepMinutes || 0) + (st.remMinutes || 0) + (st.lightMinutes || 0) + (st.awakeMinutes || 0));
+                      return (
+                        <div className="space-y-1.5">
+                          <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#faf5ee]">
+                            {st.deepMinutes > 0 && <div style={{ width: `${(st.deepMinutes / tot) * 100}%` }} className="bg-indigo-600" />}
+                            {st.remMinutes > 0 && <div style={{ width: `${(st.remMinutes / tot) * 100}%` }} className="bg-cyan-500" />}
+                            {st.lightMinutes > 0 && <div style={{ width: `${(st.lightMinutes / tot) * 100}%` }} className="bg-sky-300" />}
+                            {st.awakeMinutes > 0 && <div style={{ width: `${(st.awakeMinutes / tot) * 100}%` }} className="bg-amber-400" />}
+                          </div>
+                          <div className="flex flex-wrap gap-2 text-[10px] font-mono text-[#4a463d]">
+                            <span>Deep: {st.deepMinutes}m</span>
+                            <span>REM: {st.remMinutes}m</span>
+                            <span>Light: {st.lightMinutes}m</span>
+                            <span>Awake: {st.awakeMinutes}m</span>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <p className="text-[10px] text-[#8a8578] font-mono">
+                      Stage breakdown appears when Merge/watch writes sleep stages to Health Connect.
+                    </p>
+                  )}
+                </div>
+
+                {/* Synced Watch Workouts */}
+                <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">
+                      <Dumbbell className="w-3.5 h-3.5 text-[#ff5a1f]" /> Synced Watch Workouts (7d)
+                    </span>
+                    <span className="text-[10px] font-mono text-[#8a8578]">
+                      {Array.isArray(w.workouts) ? w.workouts.length : 0} sessions
+                    </span>
+                  </div>
+                  {Array.isArray(w.workouts) && w.workouts.length > 0 ? (
+                    <div className="space-y-1.5 max-h-44 overflow-y-auto no-scrollbar">
+                      {w.workouts.map((wo, idx) => {
+                        const hcKey = wo.id || `${wo.startTime}_${wo.durationMinutes}`;
+                        const isSaved = (workoutLogs || []).some((l) => l.hcWorkoutId === hcKey);
+                        return (
+                          <div
+                            key={hcKey || idx}
+                            className="p-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-[#16151a] truncate">
+                                {wo.title || wo.exerciseTypeName || 'Workout'}
+                              </div>
+                              <div className="text-[10px] font-mono text-[#8a8578]">
+                                {wo.date || String(wo.startTime || '').slice(0, 10)} • {wo.durationMinutes} min • {formatSourceLabel(wo.sourcePackage)}
+                              </div>
+                            </div>
+                            {setWorkoutLogs && (
+                              <button
+                                type="button"
+                                disabled={isSaved}
+                                onClick={() => handleImportWatchWorkout(wo)}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase shrink-0 ${
+                                  isSaved
+                                    ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
+                                    : 'bg-[#ff5a1f] hover:bg-[#e84b12] text-white'
+                                }`}
+                              >
+                                {isSaved ? 'Logged ✓' : 'Save Log'}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-[#8a8578] font-mono">
+                      No recent ExerciseSession records found in Health Connect.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 

@@ -119,7 +119,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.0',
+    webVersion: '1.6.3',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -1371,6 +1371,7 @@ export default function App() {
             aiSuggestion={aiSuggestion}
             setAiSuggestion={setAiSuggestion}
             workoutLogs={workoutLogs}
+            setWorkoutLogs={setWorkoutLogs}
             activityLogs={activityLogs}
             activeWorkout={activeWorkout}
             todaySteps={todaySteps}
@@ -1586,6 +1587,8 @@ export default function App() {
                   setTodaySteps,
                   stepLogs,
                   setStepLogs,
+                  workoutLogs,
+                  setWorkoutLogs,
                   userProfile,
                   setWeightLogs,
                   weightLogs,

@@ -647,7 +647,7 @@ export default function StepTrackerCard({
                     ? 'Grant remaining Health Connect permissions (Heart Rate, Calories, Sleep) for full auto-sync.'
                     : 'Grant Physical Activity & Health Connect permissions to fetch phone steps & health data automatically.'
                   : nativeHcZero
-                  ? 'Health Connect has 0 steps today — open Health Connect and ensure OHealth / Google Fit writes steps.'
+                  ? 'Health Connect has 0 steps today — open Health Connect and ensure Merge / OHealth / Google Fit writes steps.'
                   : sensorStatus === 'needs_tap'
                   ? 'Tap Enable to stream live walking steps from your phone motion sensor.'
                   : 'Motion access blocked. Enable Motion in browser settings or use Phone Health Sync.')}

@@ -180,11 +180,17 @@ export function buildPreciseDailyMetrics(snapshot = {}, dateKey = getTodayIsoDat
       ? {
           connected: true,
           source: watch.source || 'apple-watch',
+          deviceName: watch.deviceName || 'Apple Watch',
           avgHeartRate: watch.avgHeartRate ?? null,
+          latestHeartRate: watch.latestHeartRate ?? null,
+          minHeartRate: watch.minHeartRate ?? null,
+          maxHeartRate: watch.maxHeartRate ?? null,
           restingHeartRate: watch.restingHeartRate ?? null,
           activeCalories: watch.activeCalories ?? null,
           exerciseMinutes: watch.exerciseMinutes ?? null,
-          sleepHours: watch.sleepHours ?? null
+          sleepHours: watch.sleepHours ?? null,
+          sleepStages: watch.sleepStages || null,
+          workoutsCount: Array.isArray(watch.workouts) ? watch.workouts.length : 0
         }
       : { connected: false }
   };
@@ -243,9 +249,16 @@ export function buildDailyReport(snapshot = {}, dateKey = getTodayIsoDate(), acc
   );
 
   if (m.appleWatch.connected) {
+    const hrExtras = m.appleWatch.latestHeartRate ? ` (Latest ${m.appleWatch.latestHeartRate} bpm)` : '';
+    const sleepExtras = m.appleWatch.sleepStages
+      ? ` (Deep ${m.appleWatch.sleepStages.deepMinutes ?? 0}m, REM ${m.appleWatch.sleepStages.remMinutes ?? 0}m)`
+      : '';
     lines.push(
-      `- Apple Watch (${m.appleWatch.source}): Avg HR ${m.appleWatch.avgHeartRate ?? '--'} bpm | Resting ${m.appleWatch.restingHeartRate ?? '--'} bpm | Active ${m.appleWatch.activeCalories ?? '--'} kcal | Exercise ${m.appleWatch.exerciseMinutes ?? '--'}m | Sleep ${m.appleWatch.sleepHours ?? '--'}h`
+      `- Apple Watch (${m.appleWatch.source}): Avg HR ${m.appleWatch.avgHeartRate ?? '--'} bpm${hrExtras} | Resting ${m.appleWatch.restingHeartRate ?? '--'} bpm | Active ${m.appleWatch.activeCalories ?? '--'} kcal | Exercise ${m.appleWatch.exerciseMinutes ?? '--'}m | Sleep ${m.appleWatch.sleepHours ?? '--'}h${sleepExtras}`
     );
+    if (m.appleWatch.workoutsCount > 0) {
+      lines.push(`- Watch Workouts Synced: ${m.appleWatch.workoutsCount} session(s)`);
+    }
   } else {
     lines.push('- Apple Watch: Not connected / no Watch push received for this date');
   }

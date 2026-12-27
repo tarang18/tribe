@@ -100,6 +100,7 @@ export default function GymTrackHome({
   aiSuggestion,
   setAiSuggestion,
   workoutLogs = [],
+  setWorkoutLogs,
   activityLogs = [],
   activeWorkout = null,
   todaySteps,
@@ -812,6 +813,8 @@ export default function GymTrackHome({
         setTodaySteps={setTodaySteps}
         stepLogs={stepLogs}
         setStepLogs={setStepLogs}
+        workoutLogs={workoutLogs}
+        setWorkoutLogs={setWorkoutLogs}
         userProfile={userProfile}
         setWeightLogs={setWeightLogs}
         weightLogs={weightLogs}
