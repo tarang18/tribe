@@ -187,7 +187,7 @@ export default function ActivityFeedModal({
             filteredLogs.map((act) => (
               <div 
                 key={act.id}
-                className="p-3 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-purple-500/40 transition-all flex items-start gap-3 group"
+                className="p-3 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-[#ff5a1f]/40 transition-all flex items-start gap-3 group"
               >
                 <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${getBadgeStyle(act.type)}`}>
                   {getIcon(act.type)}
@@ -195,7 +195,7 @@ export default function ActivityFeedModal({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-black text-[#16151a] group-hover:text-purple-700 transition-colors truncate">
+                    <h4 className="text-xs font-black text-[#16151a] group-hover:text-[#ff5a1f] transition-colors truncate">
                       {act.title}
                     </h4>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -242,7 +242,7 @@ export default function ActivityFeedModal({
 
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md shadow-purple-600/30 transition-all"
+            className="px-4 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs shadow-md shadow-[#ff5a1f]/30 transition-all"
           >
             Close Feed
           </button>

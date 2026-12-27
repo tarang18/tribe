@@ -33,14 +33,14 @@ export default function QuickActionModal({
       title: 'Log Meal with AI',
       subtitle: 'Speak or type what you ate to auto-calculate calories',
       icon: Sparkles,
-      color: 'bg-purple-500/20 text-purple-600 border-purple-500/30'
+      color: 'bg-[#ff5a1f]/15 text-[#ff5a1f] border-[#ff5a1f]/30'
     },
     {
       id: 'activity_feed',
       title: 'Activity Feed & Audit Trail',
       subtitle: 'Review every recorded meal, workout, water glass & check-in',
       icon: Activity,
-      color: 'bg-violet-500/20 text-violet-400 border-violet-500/30'
+      color: 'bg-[#0e9f8f]/15 text-[#0e9f8f] border-[#0e9f8f]/30'
     },
     {
       id: 'weight',

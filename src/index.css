@@ -338,10 +338,6 @@
   transition: bottom 0.2s ease;
 }
 
-body.tribe-has-miniplayer .sunrise-toast {
-  bottom: calc(146px + env(safe-area-inset-bottom, 0px));
-}
-
 /* ========================================================================= */
 /* TRIBE // NIGHT EMBER DARK MODE TOKENS (html.dark)                         */
 /* ========================================================================= */

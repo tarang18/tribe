@@ -220,24 +220,22 @@ export default function GymTrackProfileView({
               {accountSession.account.gmail}
             </div>
           )}
-          <div className="flex items-center gap-2.5 mt-1.5 text-xs text-[#8a8578] font-semibold flex-wrap">
-            <span className="flex items-center gap-1 text-[#ff5a1f]">
-              <AnimatedFlameIcon className="w-3.5 h-3.5 text-[#ff5a1f] fill-current" /> {userProfile?.streak || 1} Day Streak
+          <div className="flex items-center gap-1.5 mt-2 text-[11px] text-[#8a8578] font-semibold flex-wrap">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff5a1f]/10 text-[#ff5a1f] whitespace-nowrap">
+              <AnimatedFlameIcon className="w-3 h-3 text-[#ff5a1f] fill-current" /> {userProfile?.streak || 1} Day Streak
             </span>
-            <span>•</span>
-            <span className="font-mono text-[#16151a] font-bold">
+            <span className="font-mono text-[#16151a] font-bold px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] whitespace-nowrap">
               {isImperialProfile ? `${kgToLbs(userProfile?.currentWeightKg || 70)} lbs` : `${userProfile?.currentWeightKg || 70} kg`}
             </span>
-            <span>•</span>
-            <span className="font-mono text-[#4a463d] font-bold">
+            <span className="font-mono text-[#4a463d] font-bold px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] whitespace-nowrap">
               {isImperialProfile ? `${((userProfile?.heightCm || 175) / 2.54).toFixed(1)} in` : `${userProfile?.heightCm || 175} cm`}
             </span>
-            <span>•</span>
-            <span className="text-[#ff5a1f] font-mono font-bold">
+            <span className="text-[#ff5a1f] font-mono font-bold px-2 py-0.5 rounded-full bg-[#ff5a1f]/10 whitespace-nowrap">
               BMI {calculateBMI(userProfile?.currentWeightKg || 70, userProfile?.heightCm || 175).bmi}
             </span>
-            <span>•</span>
-            <span className="text-[#8a8578] font-mono">{userProfile?.bodyFatPercent || 15}% BF</span>
+            <span className="text-[#4a463d] font-mono px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] whitespace-nowrap">
+              {userProfile?.bodyFatPercent || 15}% BF
+            </span>
           </div>
         </div>
       </FlutterCard>

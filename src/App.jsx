@@ -119,7 +119,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.9',
+    webVersion: '1.6.10',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -173,8 +173,19 @@ export default function App() {
 
   // Active Live Workout State
   const [activeWorkout, setActiveWorkout] = useState(() => {
-    const saved = localStorage.getItem('gymtrack_active_workout');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('gymtrack_active_workout');
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      try {
+        localStorage.removeItem('gymtrack_active_workout');
+      } catch {
+        // Ignore storage errors
+      }
+      return null;
+    }
   });
 
   // Floating Rest Timer State
@@ -195,7 +206,7 @@ export default function App() {
       title: act.title,
       description: act.description,
       icon: act.icon || 'Sparkles',
-      badgeColor: act.badgeColor || 'purple'
+      badgeColor: act.badgeColor || 'orange'
     };
     setActivityLogs(prev => [newAct, ...(prev || [])].slice(0, 250));
     logActivityToBackend(newAct).catch(() => {});
@@ -605,6 +616,17 @@ export default function App() {
   // 1B. Live Online Delta Auto-Updater (detects newly deployed builds & recovers offline fallback)
   const activeWorkoutRef = useRef(activeWorkout);
   activeWorkoutRef.current = activeWorkout;
+  useEffect(() => {
+    try {
+      if (activeWorkout) {
+        localStorage.setItem('gymtrack_active_workout', JSON.stringify(activeWorkout));
+      } else {
+        localStorage.removeItem('gymtrack_active_workout');
+      }
+    } catch {
+      // Ignore storage quota/availability errors
+    }
+  }, [activeWorkout]);
   const otaBusyRef = useRef(false);
 
   const runOnlineUpdateCheck = useCallback(async ({ manual = false } = {}) => {
@@ -1347,7 +1369,7 @@ export default function App() {
         key={activeProfileId}
         className={`relative z-[2] flex-1 w-full max-w-md md:max-w-[720px] lg:max-w-[780px] mx-auto px-3 sm:px-4 pt-[max(14px,env(safe-area-inset-top))] ${
           isMiniPlayerVisible
-            ? 'pb-[calc(154px+env(safe-area-inset-bottom,0px))]'
+            ? 'pb-[calc(178px+env(safe-area-inset-bottom,0px))]'
             : 'pb-[calc(108px+env(safe-area-inset-bottom,0px))]'
         }`}
       >

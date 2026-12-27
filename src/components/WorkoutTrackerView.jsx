@@ -676,7 +676,7 @@ export default function WorkoutTrackerView({
 
       {/* Workout Complete Celebration Banner */}
       {completedSummary && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/20 via-[#ff5a1f]/10 to-transparent border border-[#ff5a1f]/40 text-white flex items-center justify-between gap-3 shadow-xl">
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/20 via-[#ff5a1f]/10 to-transparent border border-[#ff5a1f]/40 text-[#16151a] flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#ff5a1f] text-white flex items-center justify-center font-black shrink-0">
               <CheckCircle2 className="w-6 h-6" />
@@ -1223,10 +1223,10 @@ export default function WorkoutTrackerView({
                           title="Click to view photo & video tutorial"
                         >
                           <span className="font-medium text-[#16151a] flex items-center gap-1.5">
-                            <Play className="w-3 h-3 text-purple-600 group-hover:scale-110 transition-transform" />
+                            <Play className="w-3 h-3 text-[#ff5a1f] group-hover:scale-110 transition-transform" />
                             {exMeta?.name || item.exerciseId}
                           </span>
-                          <span className="text-[#8a8578] font-mono text-[11px] group-hover:text-purple-700">
+                          <span className="text-[#8a8578] font-mono text-[11px] group-hover:text-[#ff5a1f]">
                             {item.targetSets} sets × {item.targetReps}
                           </span>
                         </div>
@@ -1290,7 +1290,7 @@ export default function WorkoutTrackerView({
               return (
                 <div 
                   key={ex.id}
-                  className="rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-purple-500/50 transition-all flex flex-col justify-between overflow-hidden shadow-lg group"
+                  className="rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] hover:border-[#ff5a1f]/50 transition-all flex flex-col justify-between overflow-hidden shadow-lg group"
                 >
                   {/* Thumbnail with Play Overlay */}
                   <div 
@@ -1318,7 +1318,7 @@ export default function WorkoutTrackerView({
                   <div className="p-3.5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded bg-[#ff5a1f]/15 text-[#ff5a1f] text-[10px] font-bold uppercase">
                           {ex.muscle}
                         </span>
                         {pr && (
@@ -1338,7 +1338,7 @@ export default function WorkoutTrackerView({
                         onClick={() => setSelectedTutorialExercise(ex)}
                         className="flex-1 py-1.5 rounded-lg bg-[#faf5ee] hover:bg-[#efe8dc] text-[#4a463d] text-xs font-bold transition-colors flex items-center justify-center gap-1"
                       >
-                        <Play className="w-3 h-3 fill-current text-purple-600" /> Watch Video
+                        <Play className="w-3 h-3 fill-current text-[#ff5a1f]" /> Watch Video
                       </button>
                       {activeWorkout && (
                         <button

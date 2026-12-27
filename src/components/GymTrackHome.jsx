@@ -455,7 +455,7 @@ export default function GymTrackHome({
           <div className="flex items-center justify-between gap-1">
             <span className="font-mono text-[9px] sm:text-[9.5px] tracking-[0.1em] text-[#8a8578] uppercase font-bold truncate">Sessions</span>
             <span className="font-mono text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-bold shrink-0">
-              {Math.min(100, Math.max(15, workoutLogs.length * 14))}%
+              {workoutLogs.length === 0 ? 0 : Math.min(100, Math.round((workoutLogs.length / 7) * 100))}%
             </span>
           </div>
           <div className="font-black text-xl sm:text-3xl tracking-[-0.03em] text-[#16151a] mt-1">
@@ -465,7 +465,7 @@ export default function GymTrackHome({
           <div className="w-full h-1.5 rounded-full bg-[#efe8dc] mt-2 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
-              animate={{ width: `${Math.min(100, Math.max(15, workoutLogs.length * 14))}%` }}
+              animate={{ width: `${workoutLogs.length === 0 ? 0 : Math.min(100, Math.round((workoutLogs.length / 7) * 100))}%` }}
               transition={FLUTTER_SPRING}
               className="h-full rounded-full bg-gradient-to-r from-[#0e9f8f] to-[#34d399]"
             />

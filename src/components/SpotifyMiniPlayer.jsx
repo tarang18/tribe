@@ -87,6 +87,16 @@ export default function SpotifyMiniPlayer({
   const hasVisibleMusic = Boolean(spotifyState?.connected || track || reconnectRequired);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const isErrorBannerVisible =
+      hasVisibleMusic && !isCollapsed && Boolean(errorNote || reconnectRequired);
+    document.body.classList.toggle('tribe-miniplayer-error', isErrorBannerVisible);
+    return () => {
+      document.body.classList.remove('tribe-miniplayer-error');
+    };
+  }, [hasVisibleMusic, isCollapsed, errorNote, reconnectRequired]);
+
+  useEffect(() => {
     setArtBroken(false);
   }, [track?.albumArt]);
 
@@ -165,15 +175,6 @@ export default function SpotifyMiniPlayer({
       setBusyDeviceId(null);
     }
   };
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    const isErrorBannerVisible = !isCollapsed && Boolean(errorNote || reconnectRequired);
-    document.body.classList.toggle('tribe-miniplayer-error', isErrorBannerVisible);
-    return () => {
-      document.body.classList.remove('tribe-miniplayer-error');
-    };
-  }, [isCollapsed, errorNote, reconnectRequired]);
 
   const handleRefreshDevices = async () => {
     if (spotifyState?.mode !== 'server-oauth' || !spotifyState?.connected) return;
@@ -274,21 +275,20 @@ export default function SpotifyMiniPlayer({
                 className="absolute left-0 top-0 h-full w-32 object-cover opacity-20 blur-xl scale-125"
               />
             )}
-          </div>
-
-          {/* Slim glowing top playback progress strip */}
-          {track?.durationMs > 0 && (
-            <div className="relative z-10 h-[3px] w-full bg-white/10 rounded-t-[22px] overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#1DB954] via-[#4ade80] to-[#5be49b] transition-[width] duration-700 relative"
-                style={{ width: `${progressPct}%` }}
-              >
-                {isPlaying && (
-                  <span className="absolute right-0 top-0 bottom-0 w-3 bg-white/75 blur-[2px]" />
-                )}
+            {/* Slim glowing top playback progress strip clipped inside rounded-[22px] */}
+            {track?.durationMs > 0 && (
+              <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#1DB954] via-[#4ade80] to-[#5be49b] transition-[width] duration-700 relative"
+                  style={{ width: `${progressPct}%` }}
+                >
+                  {isPlaying && (
+                    <span className="absolute right-0 top-0 bottom-0 w-3 bg-white/75 blur-[2px]" />
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-2.5">
             {/* Track Art & Info */}
