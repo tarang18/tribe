@@ -374,6 +374,8 @@ class PhoneStepBridge(
         var hcSleepAwakeMinutes: Int? = null
         var hcWeightKg: Double? = null
         var hcWorkouts: JSONArray? = null
+        var hcSleep7d: JSONArray? = null
+        var hcRestingHr7d: JSONArray? = null
         val hcDataSources = linkedSetOf<String>()
         var history7d: JSONArray? = null
         var diagnosticError: String? = null
@@ -515,6 +517,24 @@ class PhoneStepBridge(
                         )[RestingHeartRateRecord.BPM_AVG]
                         val recs = readAllRecords(client, RestingHeartRateRecord::class, rhrRange, preferredSource)
                         recs.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+
+                        val rhrWeekRange = TimeRangeFilter.between(localToday.minusDays(6).atStartOfDay(zone).toInstant(), now)
+                        val weekRecs = readAllRecords(client, RestingHeartRateRecord::class, rhrWeekRange, preferredSource)
+                        val rhrByDate = weekRecs.groupBy { it.time.atZone(zone).toLocalDate().toString() }
+                        val rhrArr = JSONArray()
+                        for (daysBack in 6 downTo 0) {
+                            val dStr = localToday.minusDays(daysBack.toLong()).toString()
+                            val list = rhrByDate[dStr].orEmpty()
+                            if (list.isNotEmpty()) {
+                                val avgDay = list.map { it.beatsPerMinute }.average().roundToInt()
+                                rhrArr.put(JSONObject().apply {
+                                    put("date", dStr)
+                                    put("bpm", avgDay)
+                                })
+                            }
+                        }
+                        if (rhrArr.length() > 0) hcRestingHr7d = rhrArr
+
                         if (rhrAgg != null && rhrAgg > 0L) {
                             rhrAgg.toInt()
                         } else {
@@ -563,14 +583,39 @@ class PhoneStepBridge(
 
                 if (granted.contains(PERM_SLEEP)) {
                     hcSleepHours = try {
-                        val sleepStartWindow = localToday.minusDays(1).atTime(16, 0).atZone(zone).toInstant()
-                        val sessions = readAllRecords(
+                        val sleepWeekWindow = localToday.minusDays(7).atTime(16, 0).atZone(zone).toInstant()
+                        val weekSessions = readAllRecords(
                             client,
                             SleepSessionRecord::class,
-                            TimeRangeFilter.between(sleepStartWindow, now),
+                            TimeRangeFilter.between(sleepWeekWindow, now),
                             preferredSource
-                        ).filter { it.endTime.isAfter(startOfDay.minus(Duration.ofHours(2))) }
-                        sessions.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+                        )
+                        weekSessions.forEach { hcDataSources += it.metadata.dataOrigin.packageName }
+
+                        val sleepByWakeDate = weekSessions.groupBy { it.endTime.atZone(zone).toLocalDate().toString() }
+                        val sleepArr = JSONArray()
+                        for (daysBack in 6 downTo 0) {
+                            val dStr = localToday.minusDays(daysBack.toLong()).toString()
+                            val daySess = sleepByWakeDate[dStr].orEmpty()
+                            if (daySess.isNotEmpty()) {
+                                val dMins = daySess.sumOf { rec ->
+                                    Duration.between(rec.startTime, rec.endTime).toMinutes().coerceAtLeast(0L)
+                                }
+                                if (dMins > 0L) {
+                                    sleepArr.put(JSONObject().apply {
+                                        put("date", dStr)
+                                        put("hours", ((dMins / 60.0) * 10.0).roundToInt() / 10.0)
+                                    })
+                                }
+                            }
+                        }
+                        if (sleepArr.length() > 0) hcSleep7d = sleepArr
+
+                        val sleepStartWindow = localToday.minusDays(1).atTime(16, 0).atZone(zone).toInstant()
+                        val sessions = weekSessions.filter {
+                            it.startTime.isAfter(sleepStartWindow.minus(Duration.ofHours(6))) &&
+                                it.endTime.isAfter(startOfDay.minus(Duration.ofHours(2)))
+                        }
                         var totalMins = 0L
                         var deepMins = 0L
                         var remMins = 0L
@@ -667,6 +712,8 @@ class PhoneStepBridge(
             hcSleepAwakeMinutes = hcSleepAwakeMinutes,
             hcWeightKg = hcWeightKg,
             hcWorkouts = hcWorkouts,
+            hcSleep7d = hcSleep7d,
+            hcRestingHr7d = hcRestingHr7d,
             hcDataSources = hcDataSources.takeIf { it.isNotEmpty() }?.let { JSONArray(it.toList()) },
             hcWatchBridgeSource = watchBridgeSource,
             hcPreferredSource = preferredSource,
@@ -706,6 +753,8 @@ class PhoneStepBridge(
         hcSleepAwakeMinutes: Int? = null,
         hcWeightKg: Double? = null,
         hcWorkouts: JSONArray? = null,
+        hcSleep7d: JSONArray? = null,
+        hcRestingHr7d: JSONArray? = null,
         hcDataSources: JSONArray? = null,
         hcWatchBridgeSource: String? = null,
         hcPreferredSource: String? = null,
@@ -749,6 +798,8 @@ class PhoneStepBridge(
             hcSleepAwakeMinutes?.let { put("hcSleepAwakeMinutes", it) }
             hcWeightKg?.let { put("hcWeightKg", it) }
             hcWorkouts?.let { put("hcWorkouts", it) }
+            hcSleep7d?.let { put("hcSleep7d", it) }
+            hcRestingHr7d?.let { put("hcRestingHr7d", it) }
             hcDataSources?.let { put("hcDataSources", it) }
             hcWatchBridgeSource?.let { put("hcWatchBridgeSource", it) }
             hcPreferredSource?.let { put("hcPreferredSource", it) }

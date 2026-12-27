@@ -1,0 +1,249 @@
+import { getLocalDateString } from './dateUtils.js';
+import { calculate1RM } from './helpers.js';
+
+function addDays(dateObj, delta) {
+  const d = new Date(dateObj);
+  d.setDate(d.getDate() + delta);
+  return d;
+}
+
+export function computeTrainingStreaks(workoutLogs = [], weightLogs = [], today = new Date()) {
+  const activeSet = new Set();
+  for (const w of workoutLogs) {
+    if (w?.date) activeSet.add(w.date);
+  }
+  for (const wl of weightLogs) {
+    if (wl?.date) activeSet.add(wl.date);
+  }
+
+  // Current streak (allow today to be unlogged yet if yesterday was active)
+  const todayIso = getLocalDateString(today);
+  let cursor = activeSet.has(todayIso) ? new Date(today) : addDays(today, -1);
+  let currentStreak = 0;
+  for (let i = 0; i < 400; i++) {
+    const iso = getLocalDateString(cursor);
+    if (activeSet.has(iso)) {
+      currentStreak += 1;
+      cursor = addDays(cursor, -1);
+    } else {
+      break;
+    }
+  }
+
+  // Best consecutive-day streak across all logged dates
+  const sortedDates = Array.from(activeSet).sort();
+  let bestStreak = 0;
+  let running = 0;
+  let prevMs = null;
+  for (const iso of sortedDates) {
+    const parts = iso.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) continue;
+    const ms = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    if (prevMs !== null && Math.round((ms - prevMs) / 86400000) === 1) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > bestStreak) bestStreak = running;
+    prevMs = ms;
+  }
+
+  // Active days in last 30 days
+  let activeDays30d = 0;
+  for (let i = 0; i < 30; i++) {
+    if (activeSet.has(getLocalDateString(addDays(today, -i)))) {
+      activeDays30d += 1;
+    }
+  }
+
+  return { currentStreak, bestStreak, activeDays30d };
+}
+
+export function computeWeeklyVolume(workoutLogs = [], weeks = 8, today = new Date()) {
+  const buckets = [];
+  const endOfCurrent = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // Align week buckets ending on today (rolling 7-day windows)
+  for (let w = weeks - 1; w >= 0; w--) {
+    const end = addDays(endOfCurrent, -w * 7);
+    const start = addDays(end, -6);
+    const startIso = getLocalDateString(start);
+    const endIso = getLocalDateString(end);
+    const label = w === 0 ? 'Now' : `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+    buckets.push({
+      label,
+      startIso,
+      endIso,
+      volumeKg: 0,
+      sessions: 0,
+      durationMin: 0
+    });
+  }
+
+  for (const wo of workoutLogs) {
+    if (!wo?.date) continue;
+    for (const bucket of buckets) {
+      if (wo.date >= bucket.startIso && wo.date <= bucket.endIso) {
+        bucket.volumeKg += Number(wo.totalVolumeKg || 0);
+        bucket.sessions += 1;
+        bucket.durationMin += Number(wo.durationMinutes || 0);
+        break;
+      }
+    }
+  }
+
+  return buckets;
+}
+
+export function computeTopPRs(personalRecords = {}, limit = 6) {
+  if (!personalRecords || typeof personalRecords !== 'object') return [];
+  return Object.entries(personalRecords)
+    .map(([id, pr]) => {
+      const weightKg = Number(pr?.weightKg || 0);
+      const reps = Number(pr?.reps || 1);
+      const estimated1RM = Number(pr?.estimated1RM || calculate1RM(weightKg, reps) || weightKg);
+      return {
+        id,
+        exerciseName: pr?.exerciseName || id,
+        weightKg,
+        reps,
+        estimated1RM: Math.round(estimated1RM * 10) / 10,
+        date: pr?.date || ''
+      };
+    })
+    .filter((pr) => pr.weightKg > 0)
+    .sort((a, b) => b.estimated1RM - a.estimated1RM)
+    .slice(0, limit);
+}
+
+export function computeAdherenceStats({
+  stepLogs = [],
+  todaySteps = null,
+  nutritionLogs = [],
+  nutritionToday = null,
+  dailyStepGoal = 10000,
+  dailyCalorieGoal = 2400
+} = {}) {
+  const stepByDate = new Map();
+  for (const s of stepLogs || []) {
+    if (s?.date && Number.isFinite(Number(s.steps))) {
+      stepByDate.set(s.date, Math.max(Number(s.steps), stepByDate.get(s.date) || 0));
+    }
+  }
+  if (todaySteps?.date && Number.isFinite(Number(todaySteps.steps))) {
+    stepByDate.set(
+      todaySteps.date,
+      Math.max(Number(todaySteps.steps), stepByDate.get(todaySteps.date) || 0)
+    );
+  }
+  const stepValues = Array.from(stepByDate.values()).filter((v) => v > 0);
+  const avgSteps =
+    stepValues.length > 0
+      ? Math.round(stepValues.reduce((sum, v) => sum + v, 0) / stepValues.length)
+      : 0;
+  const stepGoalHitDays = stepValues.filter((v) => v >= (dailyStepGoal || 10000)).length;
+
+  const nutByDate = new Map();
+  const summarizeMeals = (meals) =>
+    (Array.isArray(meals) ? meals : []).reduce(
+      (acc, m) => ({
+        calories: acc.calories + Number(m?.calories || 0),
+        protein: acc.protein + Number(m?.protein || 0)
+      }),
+      { calories: 0, protein: 0 }
+    );
+
+  for (const log of nutritionLogs || []) {
+    if (log?.date) {
+      const totals = summarizeMeals(log.meals);
+      if (totals.calories > 0) nutByDate.set(log.date, totals);
+    }
+  }
+  if (nutritionToday?.date && Array.isArray(nutritionToday.meals) && nutritionToday.meals.length > 0) {
+    const totals = summarizeMeals(nutritionToday.meals);
+    if (totals.calories > 0) nutByDate.set(nutritionToday.date, totals);
+  }
+
+  const nutEntries = Array.from(nutByDate.values());
+  const avgCalories =
+    nutEntries.length > 0
+      ? Math.round(nutEntries.reduce((s, e) => s + e.calories, 0) / nutEntries.length)
+      : 0;
+  const avgProtein =
+    nutEntries.length > 0
+      ? Math.round(nutEntries.reduce((s, e) => s + e.protein, 0) / nutEntries.length)
+      : 0;
+  const targetKcal = dailyCalorieGoal || 2400;
+  const calGoalHitDays = nutEntries.filter(
+    (e) => Math.abs(e.calories - targetKcal) <= targetKcal * 0.15
+  ).length;
+
+  return {
+    avgSteps,
+    stepGoalHitDays,
+    loggedStepDays: stepValues.length,
+    avgCalories,
+    avgProtein,
+    calGoalHitDays,
+    loggedNutDays: nutEntries.length
+  };
+}
+
+function escapeCsvCell(val) {
+  const str = String(val ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildWorkoutsCsv(workoutLogs = []) {
+  const header = ['Date', 'Routine', 'Duration (min)', 'Total Volume (kg)', 'Exercises', 'Completed Sets'];
+  const rows = [header.join(',')];
+  for (const wo of workoutLogs || []) {
+    const exercises = Array.isArray(wo?.exercises) ? wo.exercises : [];
+    const exNames = exercises.map((e) => e.exerciseName || e.exerciseId).join(' | ');
+    const completedSets = exercises.reduce(
+      (sum, e) => sum + (Array.isArray(e.sets) ? e.sets.filter((s) => s.completed).length : 0),
+      0
+    );
+    rows.push(
+      [
+        wo?.date || '',
+        wo?.routineName || 'Workout',
+        wo?.durationMinutes || 0,
+        wo?.totalVolumeKg || 0,
+        exNames,
+        completedSets
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+  return rows.join('\n');
+}
+
+export function buildWeeklySummaryText({
+  athleteName = 'Athlete',
+  streaks,
+  thisWeek,
+  adherence,
+  topPR,
+  unitLabel = 'kg',
+  formatWeight = (v) => Math.round(v)
+}) {
+  const lines = [
+    `TRIBE Weekly Summary — ${athleteName}`,
+    `Streak: ${streaks?.currentStreak || 0}d current · ${streaks?.bestStreak || 0}d best (${streaks?.activeDays30d || 0}/30 active days)`,
+    `This week: ${thisWeek?.sessions || 0} workout${thisWeek?.sessions === 1 ? '' : 's'} · ${formatWeight(thisWeek?.volumeKg || 0).toLocaleString()} ${unitLabel} moved`,
+  ];
+  if (adherence?.loggedStepDays > 0) {
+    lines.push(`Steps avg: ${adherence.avgSteps.toLocaleString()}/day (${adherence.stepGoalHitDays}/${adherence.loggedStepDays} goal hits)`);
+  }
+  if (adherence?.loggedNutDays > 0) {
+    lines.push(`Nutrition avg: ${adherence.avgCalories.toLocaleString()} kcal · ${adherence.avgProtein}g protein`);
+  }
+  if (topPR) {
+    lines.push(`Top PR: ${topPR.exerciseName} — ${formatWeight(topPR.weightKg)} ${unitLabel} × ${topPR.reps} (est 1RM ${formatWeight(topPR.estimated1RM)} ${unitLabel})`);
+  }
+  return lines.join('\n');
+}

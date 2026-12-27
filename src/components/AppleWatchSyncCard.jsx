@@ -30,6 +30,7 @@ import {
   getEffectiveBackendOrigin,
   getStoredAccountSession
 } from '../utils/apiClient';
+import { computeWatchReadiness } from '../utils/watchReadiness';
 
 function formatSourceLabel(pkg) {
   const s = String(pkg || '').toLowerCase();
@@ -348,6 +349,9 @@ export default function AppleWatchSyncCard({
 
   const w = appleWatchData || {};
   const isRealSynced = Boolean(w.connected && w.syncedAt && w.source && w.source !== 'default' && w.source !== 'unconnected');
+  const readiness = isRealSynced
+    ? computeWatchReadiness(w, todaySteps, todaySteps?.goal || userProfile?.dailyStepGoal || 10000)
+    : null;
 
   useEffect(() => {
     if (!showExtractModal) return;
@@ -455,6 +459,8 @@ export default function AppleWatchSyncCard({
         detail.hcSleepRemMinutes ?? '',
         detail.hcSleepLightMinutes ?? '',
         workoutsList.length,
+        Array.isArray(detail.hcSleep7d) ? detail.hcSleep7d.length : 0,
+        Array.isArray(detail.hcRestingHr7d) ? detail.hcRestingHr7d.length : 0,
         dataSources.join(','),
         detail.hcPreferredSource ?? '',
         detail.hcWeightKg ?? ''
@@ -512,6 +518,8 @@ export default function AppleWatchSyncCard({
               }
             : null,
         workouts: workoutsList,
+        recentSleep7d: Array.isArray(detail.hcSleep7d) ? detail.hcSleep7d : [],
+        recentRestingHr7d: Array.isArray(detail.hcRestingHr7d) ? detail.hcRestingHr7d : [],
         healthConnectSources: dataSources,
         watchBridgeSource: bridgeSource,
         preferredSource: detail.hcPreferredSource || 'auto',
@@ -943,8 +951,13 @@ export default function AppleWatchSyncCard({
         })}
       </div>
 
-      {isRealSynced && (w.latestHeartRate || (Array.isArray(w.workouts) && w.workouts.length > 0) || w.sleepStages) && (
+      {isRealSynced && (readiness || w.latestHeartRate || (Array.isArray(w.workouts) && w.workouts.length > 0) || w.sleepStages) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-[#8a8578]">
+          {readiness ? (
+            <span className="px-2 py-0.5 rounded-full bg-[#0e9f8f]/15 border border-[#0e9f8f]/35 text-[#0e9f8f] font-bold">
+              Readiness {readiness.score} • {readiness.tier}
+            </span>
+          ) : null}
           {w.latestHeartRate ? (
             <span className="px-2 py-0.5 rounded-full bg-[#faf5ee] border border-[#efe8dc]">
               Latest HR: {w.latestHeartRate} bpm
@@ -1089,6 +1102,22 @@ export default function AppleWatchSyncCard({
                 </div>
 
                 {/* Heart Rate Telemetry */}
+                {readiness && (
+                  <div className="p-3.5 rounded-2xl bg-[#0e9f8f]/10 border border-[#0e9f8f]/30 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black uppercase text-[11px] text-[#0e9f8f]">
+                        Training Readiness: {readiness.score}/100 ({readiness.tier})
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#0e9f8f]">
+                        {readiness.factors.map((f) => (
+                          <span key={f.label}>{f.label} {f.detail}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-[#16151a] leading-snug">{readiness.guidance}</p>
+                  </div>
+                )}
+
                 <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">

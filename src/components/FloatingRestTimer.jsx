@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Timer, Play, Pause, RotateCcw, Plus, Minus, X, ChevronDown, ChevronUp, Bell } from 'lucide-react';
 import { playBeepSound } from '../utils/helpers';
+import { showSunriseToast } from '../utils/celebrate';
 
 export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPlayer = false, currentTab = 'workouts' }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const { isRunning, timeLeft, totalTime } = timerState;
+  const endTimeRef = useRef(null);
+  const alertedRef = useRef(false);
 
   useEffect(() => {
     if (currentTab !== 'workouts') {
@@ -12,20 +15,52 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
     }
   }, [currentTab]);
 
-  useEffect(() => {
-    if (!isRunning) return;
-    const interval = setInterval(() => {
-      setTimerState(prev => {
-        if (prev.timeLeft <= 1) {
-          playBeepSound(900, 0.4);
-          setTimeout(() => playBeepSound(1200, 0.5), 150);
-          return { ...prev, timeLeft: 0, isRunning: false };
+  const finishTimer = useCallback(() => {
+    endTimeRef.current = null;
+    if (!alertedRef.current) {
+      alertedRef.current = true;
+      playBeepSound(900, 0.4);
+      setTimeout(() => playBeepSound(1200, 0.5), 150);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        try {
+          navigator.vibrate([150, 80, 150]);
+        } catch {
+          // ignore vibrate restrictions
         }
-        return { ...prev, timeLeft: prev.timeLeft - 1 };
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isRunning, setTimerState]);
+      }
+      showSunriseToast("Rest complete — next set!");
+    }
+    setTimerState((prev) => ({ ...prev, timeLeft: 0, isRunning: false }));
+  }, [setTimerState]);
+
+  // Keep timer accurate against wall-clock even when mobile tab/screen sleeps
+  useEffect(() => {
+    if (!isRunning) {
+      endTimeRef.current = null;
+      return undefined;
+    }
+    alertedRef.current = false;
+    if (!endTimeRef.current) {
+      endTimeRef.current = Date.now() + timeLeft * 1000;
+    }
+
+    const syncRemaining = () => {
+      if (!endTimeRef.current) return;
+      const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      if (remaining <= 0) {
+        finishTimer();
+      } else {
+        setTimerState((prev) => (prev.timeLeft === remaining ? prev : { ...prev, timeLeft: remaining }));
+      }
+    };
+
+    const interval = setInterval(syncRemaining, 500);
+    document.addEventListener('visibilitychange', syncRemaining);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', syncRemaining);
+    };
+  }, [isRunning, finishTimer, setTimerState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!timerState.visible) return null;
 
@@ -35,6 +70,8 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
   const progressPercent = totalTime > 0 ? ((totalTime - timeLeft) / totalTime) * 100 : 0;
 
   const setPreset = (sec) => {
+    endTimeRef.current = Date.now() + sec * 1000;
+    alertedRef.current = false;
     setTimerState({
       ...timerState,
       totalTime: sec,
@@ -44,8 +81,11 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
   };
 
   const adjustTime = (delta) => {
-    setTimerState(prev => {
+    setTimerState((prev) => {
       const nextTime = Math.max(0, prev.timeLeft + delta);
+      if (prev.isRunning) {
+        endTimeRef.current = Date.now() + nextTime * 1000;
+      }
       return {
         ...prev,
         timeLeft: nextTime,
@@ -55,11 +95,18 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
   };
 
   const toggleRun = () => {
-    setTimerState(prev => ({ ...prev, isRunning: !prev.isRunning }));
+    setTimerState((prev) => {
+      const nextRunning = !prev.isRunning;
+      endTimeRef.current = nextRunning ? Date.now() + prev.timeLeft * 1000 : null;
+      if (nextRunning) alertedRef.current = false;
+      return { ...prev, isRunning: nextRunning };
+    });
   };
 
   const resetTimer = () => {
-    setTimerState(prev => ({ ...prev, timeLeft: prev.totalTime, isRunning: false }));
+    endTimeRef.current = null;
+    alertedRef.current = false;
+    setTimerState((prev) => ({ ...prev, timeLeft: prev.totalTime, isRunning: false }));
   };
 
   const closeTimer = () => {
@@ -100,6 +147,7 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setIsMinimized(true)}
+                aria-label="Minimize rest timer"
                 className="p-1 text-white/60 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
                 title="Minimize"
               >
@@ -107,6 +155,7 @@ export default function FloatingRestTimer({ timerState, setTimerState, hasMiniPl
               </button>
               <button
                 onClick={closeTimer}
+                aria-label="Close rest timer"
                 className="p-1 text-white/60 hover:text-[#ff5a1f] rounded-lg hover:bg-white/10 transition-colors"
                 title="Close"
               >

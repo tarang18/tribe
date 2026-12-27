@@ -74,6 +74,7 @@ import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { EXERCISE_LIBRARY } from '../data/initialData';
 import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
+import { computeWatchReadiness } from '../utils/watchReadiness';
 import { 
   getLocalDateString, 
   getFormattedDate, 
@@ -252,6 +253,7 @@ export default function GymTrackHome({
         : (todaySteps?.steps ?? todaySteps?.count ?? appleWatchData?.steps ?? 0);
     const stepTarget = userProfile?.dailyStepGoal || todaySteps?.goal || 10000;
     const hrAvg = appleWatchData?.avgHeartRate || 72;
+    const readiness = computeWatchReadiness(appleWatchData, todaySteps, stepTarget);
     const focusMap = {
       Push: { exerciseId: 'bench_press', exercise: 'Barbell Bench Press', muscle: 'Chest & Push' },
       Pull: { exerciseId: 'deadlift', exercise: 'Barbell Deadlift', muscle: 'Back & Posterior' },
@@ -259,14 +261,20 @@ export default function GymTrackHome({
     };
     const rec = focusMap[displayFocus] || focusMap.Push;
 
+    const readinessText = readiness
+      ? `Watch Readiness ${readiness.score}/100 (${readiness.tier}) — ${readiness.guidance}`
+      : `${currentStepsCount.toLocaleString()}/${stepTarget.toLocaleString()} steps & Watch avg ${hrAvg} bpm — readiness is high for top working sets.`;
+
     const candidates = [
       {
-        priority: proteinRemaining > 25 ? 'Recovery & Fuel' : 'Progressive Overload',
-        title: `${rec.exercise} Focus — ${displayFocus} Day`,
+        priority: readiness ? `Readiness ${readiness.score}/100` : proteinRemaining > 25 ? 'Recovery & Fuel' : 'Progressive Overload',
+        title: readiness && readiness.score < 55
+          ? `Recovery Technique Session — ${displayFocus}`
+          : `${rec.exercise} Focus — ${displayFocus} Day`,
         reason:
-          proteinRemaining > 25
+          proteinRemaining > 25 && !readiness
             ? `You are ${proteinRemaining}g shy of your ${proteinGoal}g protein goal (${workoutLogs.length} sessions logged). Hit heavy compound sets then refuel.`
-            : `${currentStepsCount.toLocaleString()}/${stepTarget.toLocaleString()} steps & Watch avg ${hrAvg} bpm — readiness is high for top working sets.`,
+            : readinessText,
         recommendedExercise: rec.exercise,
         exerciseId: rec.exerciseId,
         actionText: `Start ${displayFocus}`

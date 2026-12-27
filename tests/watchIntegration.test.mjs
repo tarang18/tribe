@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDailyReport, buildPreciseDailyMetrics } from '../src/utils/dailyReportFormatter.js';
+import { computeWatchReadiness } from '../src/utils/watchReadiness.js';
+import { computeAdherenceStats, computeTrainingStreaks } from '../src/utils/analyticsMetrics.js';
 import { handleApiRoute } from '../server/apiRouter.js';
 import { createFreshProfileSnapshot } from '../src/data/defaultData.js';
 
@@ -157,4 +159,50 @@ test('apiRouter /api/integrations/apple-watch stores, fetches, and clears watch 
   assert.equal(delRes.status, 200);
   assert.equal(delRes.body.appleWatchData.connected, false);
   assert.equal(delRes.body.appleWatchData.source, 'unconnected');
+});
+
+test('computeWatchReadiness returns Peak tier for strong sleep, low resting HR, and active movement', () => {
+  const r = computeWatchReadiness(
+    {
+      connected: true,
+      sleepHours: 8.0,
+      sleepStages: { deepMinutes: 95, remMinutes: 105, lightMinutes: 260, awakeMinutes: 20 },
+      restingHeartRate: 54,
+      exerciseMinutes: 45,
+      steps: 10500
+    },
+    { steps: 10500 },
+    10000
+  );
+  assert.ok(r);
+  assert.ok(r.score >= 85, `Expected Peak score >= 85, got ${r.score}`);
+  assert.equal(r.tier, 'Peak');
+  assert.equal(r.factors.length, 3);
+});
+
+test('computeWatchReadiness returns null when disconnected or empty', () => {
+  assert.equal(computeWatchReadiness({ connected: false }), null);
+  assert.equal(computeWatchReadiness({ connected: true }), null);
+});
+
+test('computeAdherenceStats and computeTrainingStreaks compute step goal hits accurately', () => {
+  const stats = computeAdherenceStats({
+    stepLogs: [
+      { date: '2026-12-25', steps: 11000 },
+      { date: '2026-12-26', steps: 6000 }
+    ],
+    todaySteps: { date: '2026-12-27', steps: 10500 },
+    dailyStepGoal: 10000
+  });
+  assert.equal(stats.loggedStepDays, 3);
+  assert.equal(stats.stepGoalHitDays, 2);
+  assert.equal(stats.avgSteps, 9167);
+
+  const streaks = computeTrainingStreaks(
+    [{ date: '2026-12-26' }, { date: '2026-12-27' }],
+    [{ date: '2026-12-25' }],
+    new Date('2026-12-27T12:00:00')
+  );
+  assert.equal(streaks.currentStreak, 3);
+  assert.equal(streaks.bestStreak, 3);
 });

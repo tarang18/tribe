@@ -119,7 +119,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.3',
+    webVersion: '1.6.5',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -1521,6 +1521,15 @@ export default function App() {
                 <AnalyticsView
                   workoutLogs={workoutLogs}
                   weightLogs={weightLogs}
+                  personalRecords={personalRecords}
+                  stepLogs={stepLogs}
+                  todaySteps={todaySteps}
+                  nutritionLogs={nutritionLogs}
+                  nutritionToday={nutritionToday}
+                  dailyStepGoal={userProfile.dailyStepGoal || 10000}
+                  dailyCalorieGoal={userProfile.dailyCalorieGoal || 2400}
+                  athleteName={userProfile.name || 'Athlete'}
+                  appleWatchData={appleWatchData}
                   unitSystem={userProfile.unitSystem || 'metric'}
                 />
               )}

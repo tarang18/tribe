@@ -1,4 +1,4 @@
-// Utility functions for FitPulse Gym Tracker
+// Utility functions for TRIBE Gym Tracker
 
 export function kgToLbs(kg) {
   return Number((kg * 2.20462).toFixed(1));

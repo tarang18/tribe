@@ -1,10 +1,10 @@
 {
-  "versionCode": 104,
+  "versionCode": 105,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.3",
+  "webVersion": "1.6.5",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "notes": "Full Merge / Health Connect watch telemetry hub (HR range, sleep stage breakdown, 7-day watch workout import, source filter) + seamless OTA update."
+  "notes": "Watch Readiness score, 7-day Step & Sleep recovery trends in Analytics, Merge/Health Connect workout import & source filter, and seamless OTA updates."
 }

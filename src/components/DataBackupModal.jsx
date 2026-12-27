@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Database, Download, Upload, RotateCcw, Sparkles, X, User, Check, AlertTriangle } from 'lucide-react';
+import { Database, Download, Upload, RotateCcw, Sparkles, X, Check, AlertTriangle, FileSpreadsheet } from 'lucide-react';
 import { 
   INITIAL_USER_PROFILE, 
   generateSampleWeightLogs, 
@@ -10,6 +10,8 @@ import {
   INITIAL_BODY_MEASUREMENTS, 
   INITIAL_NUTRITION_TODAY 
 } from '../data/initialData';
+import { buildWorkoutsCsv } from '../utils/analyticsMetrics';
+import { getLocalDateString } from '../utils/dateUtils';
 
 import ConfirmDialog from './ConfirmDialog';
 
@@ -27,19 +29,27 @@ export default function DataBackupModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setProfileForm(allState.userProfile);
+    setErrorMsg('');
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, allState.userProfile]);
 
   if (!isOpen) return null;
+
+  const showError = (msg) => {
+    setErrorMsg(msg);
+    setTimeout(() => setErrorMsg(''), 4000);
+  };
 
   // Export all data to JSON
   const handleExportJSON = () => {
     const exportData = {
-      version: '1.0',
+      version: '1.6.4',
+      app: 'TRIBE',
       exportedAt: new Date().toISOString(),
       ...allState
     };
@@ -48,15 +58,27 @@ export default function DataBackupModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `fitpulse_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `tribe_backup_${getLocalDateString()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showNotice('Backup JSON exported successfully!');
   };
 
+  const handleExportCSV = () => {
+    const csv = buildWorkoutsCsv(allState.workoutLogs || []);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tribe_workouts_${getLocalDateString()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showNotice(`Exported ${(allState.workoutLogs || []).length} workouts as CSV!`);
+  };
+
   // Import data from JSON
   const handleImportJSON = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -68,10 +90,12 @@ export default function DataBackupModal({
           setErrorMsg('');
           showNotice('Data restored successfully from backup!');
         } else {
-          setErrorMsg('Invalid FitPulse backup file.');
+          showError('Invalid TRIBE backup file — missing workoutLogs or weightLogs.');
         }
-      } catch (err) {
-        setErrorMsg('Failed to parse JSON file.');
+      } catch {
+        showError('Failed to parse JSON backup file.');
+      } finally {
+        e.target.value = '';
       }
     };
     reader.readAsText(file);
@@ -143,7 +167,13 @@ export default function DataBackupModal({
 
         {successMsg && (
           <div className="p-3 mb-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#0e9f8f] text-xs font-semibold flex items-center gap-2">
-            <Check className="w-4 h-4" /> {successMsg}
+            <Check className="w-4 h-4 shrink-0" /> {successMsg}
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" /> {errorMsg}
           </div>
         )}
 
@@ -152,37 +182,46 @@ export default function DataBackupModal({
           <div className="space-y-4">
             
             {/* Demo Data Button */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30">
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
               <div className="flex items-center gap-2 mb-1">
                 <Sparkles className="w-4 h-4 text-[#0e9f8f]" />
                 <h3 className="font-bold text-[#16151a] text-sm">Load 30-Day Elite Demo Data</h3>
               </div>
-              <p className="text-xs text-[#8a8578] mb-3">
+              <p className="text-xs text-[#64748b] mb-3">
                 Instantly populate your tracker with 30 days of realistic daily weigh-ins, progress photos, workout logs, PRs, and body measurements.
               </p>
               <button
                 onClick={handleLoadDemoData}
-                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs shadow-md transition-all"
+                className="w-full py-2.5 rounded-xl bg-[#0e9f8f] hover:bg-[#0b8577] text-white font-extrabold text-xs shadow-md transition-all"
               >
                 Populate Demo Data
               </button>
             </div>
 
-            {/* Export & Import JSON */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Export & Import JSON + CSV */}
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 onClick={handleExportJSON}
                 className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] flex flex-col items-center justify-center text-center transition-colors group"
               >
-                <Download className="w-6 h-6 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-bold text-[#16151a] text-xs">Export Backup</span>
-                <span className="text-[10px] text-[#8a8578]">Download .json</span>
+                <Download className="w-5 h-5 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
+                <span className="font-bold text-[#16151a] text-[11px]">Export JSON</span>
+                <span className="text-[10px] text-[#8a8578]">Full backup</span>
+              </button>
+
+              <button
+                onClick={handleExportCSV}
+                className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] flex flex-col items-center justify-center text-center transition-colors group"
+              >
+                <FileSpreadsheet className="w-5 h-5 text-[#ff5a1f] mb-1 group-hover:scale-110 transition-transform" />
+                <span className="font-bold text-[#16151a] text-[11px]">Export CSV</span>
+                <span className="text-[10px] text-[#8a8578]">Workouts</span>
               </button>
 
               <label className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] flex flex-col items-center justify-center text-center cursor-pointer transition-colors group">
-                <Upload className="w-6 h-6 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-bold text-[#16151a] text-xs">Import Backup</span>
-                <span className="text-[10px] text-[#8a8578]">Restore .json</span>
+                <Upload className="w-5 h-5 text-[#0e9f8f] mb-1 group-hover:scale-110 transition-transform" />
+                <span className="font-bold text-[#16151a] text-[11px]">Import JSON</span>
+                <span className="text-[10px] text-[#8a8578]">Restore file</span>
                 <input
                   type="file"
                   accept=".json"
@@ -223,8 +262,8 @@ export default function DataBackupModal({
                 <label className="block text-xs font-bold text-[#8a8578] mb-1">Height (cm)</label>
                 <input
                   type="number"
-                  value={profileForm.heightCm}
-                  onChange={(e) => setProfileForm({ ...profileForm, heightCm: parseFloat(e.target.value) })}
+                  value={profileForm.heightCm || ''}
+                  onChange={(e) => setProfileForm({ ...profileForm, heightCm: Number(e.target.value) || 0 })}
                   className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
@@ -233,8 +272,8 @@ export default function DataBackupModal({
                 <input
                   type="number"
                   step="0.1"
-                  value={profileForm.targetWeightKg}
-                  onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: parseFloat(e.target.value) })}
+                  value={profileForm.targetWeightKg || ''}
+                  onChange={(e) => setProfileForm({ ...profileForm, targetWeightKg: Number(e.target.value) || 0 })}
                   className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
@@ -245,8 +284,8 @@ export default function DataBackupModal({
                 <label className="block text-xs font-bold text-[#8a8578] mb-1">Daily Calories Goal (kcal)</label>
                 <input
                   type="number"
-                  value={profileForm.dailyCalorieGoal}
-                  onChange={(e) => setProfileForm({ ...profileForm, dailyCalorieGoal: parseInt(e.target.value, 10) })}
+                  value={profileForm.dailyCalorieGoal || ''}
+                  onChange={(e) => setProfileForm({ ...profileForm, dailyCalorieGoal: parseInt(e.target.value, 10) || 0 })}
                   className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
@@ -254,8 +293,8 @@ export default function DataBackupModal({
                 <label className="block text-xs font-bold text-[#8a8578] mb-1">Daily Water Goal (ml)</label>
                 <input
                   type="number"
-                  value={profileForm.dailyWaterGoalMl}
-                  onChange={(e) => setProfileForm({ ...profileForm, dailyWaterGoalMl: parseInt(e.target.value, 10) })}
+                  value={profileForm.dailyWaterGoalMl || ''}
+                  onChange={(e) => setProfileForm({ ...profileForm, dailyWaterGoalMl: parseInt(e.target.value, 10) || 0 })}
                   className="w-full px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] text-[#16151a] font-mono text-sm"
                 />
               </div>
@@ -273,12 +312,6 @@ export default function DataBackupModal({
         )}
 
       </div>
-
-      {errorMsg && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-rose-500/90 text-white text-xs font-bold shadow-xl">
-          {errorMsg}
-        </div>
-      )}
 
       <ConfirmDialog
         isOpen={Boolean(confirmAction)}
