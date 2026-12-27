@@ -132,8 +132,8 @@ class MainActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        applyThemeBars(isPhoneDarkMode())
         setContentView(rootContainer)
+        applyThemeBars(isPhoneDarkMode())
         ViewCompat.requestApplyInsets(rootContainer)
 
         stepBridge = PhoneStepBridge(this, webView, lifecycleScope)

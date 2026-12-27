@@ -121,7 +121,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.12',
+    webVersion: '1.6.13',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0

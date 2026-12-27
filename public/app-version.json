@@ -1,13 +1,13 @@
 {
-  "versionCode": 112,
+  "versionCode": 113,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.12",
+  "webVersion": "1.6.13",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
   "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Play Store & market readiness: added React ErrorBoundary recovery screen, real server-side DELETE /api/auth/account deletion, play-flavor sideload update isolation, offline status indicator, 192/512 PNG PWA icons, and cleaner user-facing copy."
+  "notes": "Android 16 status/nav bar polish (windowLightNavigationBar + applyThemeBars after setContentView) and updated instant cloud+device account deletion documentation."
 }

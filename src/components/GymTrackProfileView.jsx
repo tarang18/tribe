@@ -246,17 +246,17 @@ export default function GymTrackProfileView({
       {/* Appearance & Theme Switcher */}
       <FlutterCard interactive={false} className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
-            <h3 className="font-bold text-[#16151a] text-base">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-[#ff5a1f] shrink-0" />
+            <h3 className="font-bold text-[#16151a] text-base whitespace-nowrap">
               Appearance &amp; Theme
             </h3>
           </div>
-          <span className="font-mono text-[10px] font-bold uppercase text-[#ff5a1f]">
+          <span className="font-mono text-[10px] font-bold uppercase text-[#ff5a1f] whitespace-nowrap shrink-0">
             {themeMode === 'dark'
               ? 'Night Ember'
               : themeMode === 'system'
-                ? `Auto · Phone is ${systemIsDark ? 'Dark' : 'Light'}`
+                ? `Auto · ${systemIsDark ? 'Dark' : 'Light'}`
                 : 'Sunrise Light'}
           </span>
         </div>
