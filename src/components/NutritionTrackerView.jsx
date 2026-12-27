@@ -604,19 +604,19 @@ export default function NutritionTrackerView({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center justify-center sm:justify-end gap-2 self-stretch sm:self-auto">
           {selectedDate !== todayDateStr && (
             <button
               onClick={() => setSelectedDate(todayDateStr)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] text-xs font-mono font-bold transition-colors"
+              className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] text-xs font-mono font-bold transition-colors flex-1 sm:flex-initial"
             >
-              <RotateCcw className="w-3 h-3" /> Jump to Today
+              <RotateCcw className="w-3 h-3" /> Today
             </button>
           )}
 
           <button
             onClick={() => setShowHistoryModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] border border-[#efe8dc] hover:border-[#ff5a1f] text-xs font-mono font-bold transition-all shadow-sm"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] border border-[#efe8dc] hover:border-[#ff5a1f] text-xs font-mono font-bold transition-all shadow-sm flex-1 sm:flex-initial"
           >
             <History className="w-3.5 h-3.5 text-[#ff5a1f]" />
             <span>Past Days Logbook</span>

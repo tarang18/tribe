@@ -82,6 +82,10 @@ export default function WorkoutTrackerView({
   const [showPlateModal, setShowPlateModal] = useState(false);
   const [plateTargetWeight, setPlateTargetWeight] = useState(isMetric ? 100 : 225);
   const [plateBarWeight, setPlateBarWeight] = useState(isMetric ? 20 : 45);
+  const [showWarmupModal, setShowWarmupModal] = useState(false);
+  const [calcWeight, setCalcWeight] = useState(isMetric ? 100 : 225);
+  const [calcReps, setCalcReps] = useState(5);
+  const [historySearch, setHistorySearch] = useState('');
   const [showCreateRoutineModal, setShowCreateRoutineModal] = useState(false);
   const [editingRoutineId, setEditingRoutineId] = useState(null);
   const [newRoutineName, setNewRoutineName] = useState('');
@@ -91,12 +95,13 @@ export default function WorkoutTrackerView({
 
   // Close open workout modals on Escape key
   useEffect(() => {
-    if (!showPlateModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal) {
+    if (!showPlateModal && !showWarmupModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal) {
       return undefined;
     }
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
       if (showPlateModal) setShowPlateModal(false);
+      else if (showWarmupModal) setShowWarmupModal(false);
       else if (showCreateRoutineModal) {
         setEditingRoutineId(null);
         setShowCreateRoutineModal(false);
@@ -106,7 +111,7 @@ export default function WorkoutTrackerView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showPlateModal, showCreateRoutineModal, showPRModal, showExerciseDrawer, showAddExerciseModal]);
+  }, [showPlateModal, showWarmupModal, showCreateRoutineModal, showPRModal, showExerciseDrawer, showAddExerciseModal]);
   const [prExId, setPrExId] = useState('bench_press');
   const [prWeightInput, setPrWeightInput] = useState('');
   const [prRepsInput, setPrRepsInput] = useState('1');
@@ -620,7 +625,7 @@ export default function WorkoutTrackerView({
           </div>
 
           {/* Sub-tab pills */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#efe8dc] overflow-x-auto">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#efe8dc] overflow-x-auto no-scrollbar">
             {activeWorkout && (
               <button
                 onClick={() => setSubTab('active')}
@@ -635,7 +640,7 @@ export default function WorkoutTrackerView({
             )}
             <button
               onClick={() => setSubTab('routines')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 subTab === 'routines' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
@@ -643,7 +648,7 @@ export default function WorkoutTrackerView({
             </button>
             <button
               onClick={() => setSubTab('exercises')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 subTab === 'exercises' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
@@ -651,7 +656,7 @@ export default function WorkoutTrackerView({
             </button>
             <button
               onClick={() => setSubTab('history')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 subTab === 'history' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
@@ -659,7 +664,7 @@ export default function WorkoutTrackerView({
             </button>
             <button
               onClick={() => setSubTab('prs')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all flex items-center gap-1 ${
                 subTab === 'prs' ? 'bg-[#ff5a1f] text-white shadow-md' : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
@@ -1129,6 +1134,13 @@ export default function WorkoutTrackerView({
               >
                 <Calculator className="w-3.5 h-3.5 text-[#ff5a1f]" /> Plate Calc
               </button>
+              <button
+                type="button"
+                onClick={() => setShowWarmupModal(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#faf5ee] text-[#16151a] border border-[#efe8dc] text-xs font-bold"
+              >
+                <Flame className="w-3.5 h-3.5 text-[#ff5a1f]" /> 1RM &amp; Warm-Up
+              </button>
               {setCustomRoutines && (
                 <button
                   type="button"
@@ -1331,7 +1343,7 @@ export default function WorkoutTrackerView({
                       {activeWorkout && (
                         <button
                           onClick={() => handleAddExerciseToActive(ex)}
-                          className="p-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-colors"
+                          className="p-1.5 rounded-lg bg-[#ff5a1f] hover:bg-[#e84b12] text-white transition-colors"
                           title="Add to Workout"
                         >
                           <Plus className="w-4 h-4" />
@@ -1349,15 +1361,52 @@ export default function WorkoutTrackerView({
       {/* ========================================================================= */}
       {/* SUBTAB: WORKOUT HISTORY LOGBOOK */}
       {/* ========================================================================= */}
-      {subTab === 'history' && (
+      {subTab === 'history' && (() => {
+        const q = historySearch.trim().toLowerCase();
+        const filteredLogs = q
+          ? workoutLogs.filter((log) =>
+              String(log.routineName || '').toLowerCase().includes(q) ||
+              String(log.date || '').includes(q) ||
+              (log.exercises || []).some((ex) => String(ex.exerciseName || '').toLowerCase().includes(q))
+            )
+          : workoutLogs;
+        return (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-extrabold text-[#16151a]">Completed Workout Logbook</h2>
-            <span className="text-xs text-[#8a8578] font-semibold">{workoutLogs.length} Total Sessions</span>
+            <span className="text-xs text-[#8a8578] font-mono font-bold whitespace-nowrap">{filteredLogs.length} / {workoutLogs.length} Sessions</span>
           </div>
 
+          {workoutLogs.length > 0 && (
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8a8578] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search Push, Bench, Deadlift, or date..."
+                aria-label="Search workout history"
+                className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-[#efe8dc] text-xs font-medium text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+              />
+              {historySearch && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setHistorySearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8578] hover:text-[#16151a]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="space-y-3">
-            {workoutLogs.map((log) => {
+            {filteredLogs.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-white border border-[#efe8dc] text-center text-xs text-[#8a8578]">
+                No workouts matched &ldquo;{historySearch}&rdquo;.
+              </div>
+            ) : filteredLogs.map((log) => {
               const displayVolume = isMetric ? log.totalVolumeKg : Math.round(kgToLbs(log.totalVolumeKg));
               return (
                 <div key={log.id} className="p-4 rounded-2xl bg-[#faf5ee] border border-[#e8e0d2] shadow-md">
@@ -1441,7 +1490,8 @@ export default function WorkoutTrackerView({
             })}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* SUBTAB: PERSONAL RECORDS (PRs) */}
@@ -1686,6 +1736,132 @@ export default function WorkoutTrackerView({
           />
         </Suspense>
       )}
+
+      {/* 1RM & Warm-Up Ramp Calculator Modal */}
+      {showWarmupModal && (typeof document !== 'undefined' ? createPortal(
+        <div
+          onClick={() => setShowWarmupModal(false)}
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto no-scrollbar"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Flame className="w-5 h-5 text-[#ff5a1f]" />
+                <h3 className="font-condensed font-black text-base text-[#16151a] uppercase tracking-wider">
+                  1RM &amp; Smart Warm-Up
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close warm-up calculator"
+                onClick={() => setShowWarmupModal(false)}
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">
+                  Working Weight ({unitLabel})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step={isMetric ? '2.5' : '5'}
+                  value={calcWeight}
+                  onChange={(e) => setCalcWeight(Number(e.target.value) || 0)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] font-mono font-bold text-sm text-[#16151a]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">
+                  Reps Completed (1–15)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="15"
+                  value={calcReps}
+                  onChange={(e) => setCalcReps(Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 1)))}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#e8e0d2] font-mono font-bold text-sm text-[#16151a]"
+                />
+              </div>
+            </div>
+
+            {(() => {
+              const step = isMetric ? 2.5 : 5;
+              const bar = isMetric ? 20 : 45;
+              const roundStep = (v) => Math.max(bar, Math.round(v / step) * step);
+              const est1RM = calculate1RM(calcWeight, calcReps);
+              const warmupSteps = [
+                { label: 'Set 1 · Bar', weight: bar, reps: '10 reps' },
+                { label: 'Set 2 · 50%', weight: roundStep(calcWeight * 0.5), reps: '6 reps' },
+                { label: 'Set 3 · 70%', weight: roundStep(calcWeight * 0.7), reps: '4 reps' },
+                { label: 'Set 4 · 85%', weight: roundStep(calcWeight * 0.85), reps: '2 reps' },
+                { label: 'Work Set', weight: calcWeight, reps: `${calcReps} reps` }
+              ];
+              const zones = [95, 90, 85, 80, 70, 60];
+              return (
+                <>
+                  <div className="p-4 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-center">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#8a8578]">
+                      Estimated 1-Rep Max (Brzycki)
+                    </div>
+                    <div className="text-4xl font-condensed font-black text-[#ff5a1f] mt-1">
+                      {est1RM} <span className="text-base font-mono text-[#8a8578]">{unitLabel}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-2">
+                      4-Step Warm-Up Ramp
+                    </div>
+                    <div className="space-y-1.5">
+                      {warmupSteps.map((ws) => (
+                        <div
+                          key={ws.label}
+                          className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-mono ${
+                            ws.label === 'Work Set'
+                              ? 'bg-[#ff5a1f]/10 border-[#ff5a1f]/40 text-[#16151a] font-bold'
+                              : 'bg-white border-[#efe8dc] text-[#4a463d]'
+                          }`}
+                        >
+                          <span>{ws.label}</span>
+                          <span className="font-bold text-[#ff5a1f]">
+                            {ws.weight} {unitLabel} × {ws.reps}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-2">
+                      Training % Zones
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {zones.map((pct) => (
+                        <div key={pct} className="p-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-center">
+                          <div className="text-[10px] font-mono text-[#8a8578]">{pct}%</div>
+                          <div className="text-sm font-mono font-bold text-[#16151a]">
+                            {Math.round((est1RM * (pct / 100)) / step) * step} {unitLabel}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>,
+        document.body
+      ) : null)}
 
       {/* Barbell Plate Loader Calculator Modal */}
       {showPlateModal && (typeof document !== 'undefined' ? createPortal(

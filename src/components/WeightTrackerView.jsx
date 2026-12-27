@@ -320,8 +320,8 @@ export default function WeightTrackerView({
             ) : (
               <span className="text-[#8a8578] font-normal">Steady Maintenance</span>
             )}
-            <div className="text-[10px] font-mono text-[#0e9f8f] mt-1">
-              ETA: {goalEta}
+            <div className="text-[10px] font-mono text-[#0e9f8f] mt-1 whitespace-nowrap">
+              {goalEta.replace(' wks', 'w')}
             </div>
           </div>
         </div>
@@ -335,7 +335,7 @@ export default function WeightTrackerView({
                 setTempHeight(userProfile.heightCm || 175);
                 setShowHeightModal(true);
               }}
-              className="text-[10px] font-mono font-bold text-[#ff5a1f] hover:underline flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-[#efe8dc]"
+              className="text-[10px] font-mono font-bold text-[#ff5a1f] hover:underline flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-[#efe8dc] whitespace-nowrap shrink-0"
               title="Click to update athlete height"
             >
               <span>{userProfile?.heightCm || 175} cm</span>

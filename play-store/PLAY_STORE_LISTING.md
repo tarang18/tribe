@@ -49,12 +49,12 @@ STEPS, HEALTH CONNECT & SPOTIFY
 • Works offline with automatic dark/light theme sync and optional Google Sign-In cloud backup
 ```
 
-### Release Notes (`v1.6.0` / web `1.6.8`)
+### Release Notes (`v1.6.0` / web `1.6.9`)
 ```
 • Initial Google Play Store release of TRIBE GymTrack
 • Live Analytics Engine: streaks, 8-week volume progression, PR rankings, tap-to-inspect heatmap & Watch Readiness score
 • Nutrition Copy Previous Day, Saved Favorite meals, Weight Goal ETA projection & Body Measurements symmetry ratios
-• One-tap Repeat Workout from history and drift-free background rest timer
+• One-tap Repeat Workout, History Logbook search, 1RM & Smart Warm-Up Ramp calculator, and drift-free background rest timer
 • In-app Privacy Policy, Terms of Service, and Account & Data Deletion controls
 ```
 
