@@ -1,13 +1,13 @@
 {
-  "versionCode": 110,
+  "versionCode": 111,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.10",
+  "webVersion": "1.6.11",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
   "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Stability & UI polish: fixed SpotifyMiniPlayer Rules-of-Hooks crash & clipped progress bar, guarded & persisted active workout storage, fixed workout-complete banner contrast, unified Sunrise accents across workouts/modals, polished profile stat pills, and removed duplicate mini-player toast rule."
+  "notes": "Android emulator verification fix: hid external Android APK pill inside the native Android WebView shell (for cleaner UX and Google Play compliance)."
 }
