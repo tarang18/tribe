@@ -688,7 +688,7 @@ export default function AuthGateScreen({
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
                       >
                         <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
-                        <span>Android APK</span>
+                        <span>Android App</span>
                       </button>
                     )}
                   </div>

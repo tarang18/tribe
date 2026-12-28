@@ -552,10 +552,10 @@ export default function NutritionTrackerView({
         <div>
           <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
             <Apple className="w-8 h-8 text-[#ff5a1f]" />
-            AI Calorie & Nutrition Engine
+            Food &amp; Nutrition
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-            Say or type what you ate—our AI food engine parses exact amounts, calculates verified USDA calories, and logs your macros instantly.
+            Say or type what you ate — TRIBE finds the calories and protein for you automatically.
           </p>
         </div>
 
@@ -668,11 +668,11 @@ export default function NutritionTrackerView({
               <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
             </div>
             <span className="text-xs font-condensed font-black uppercase tracking-wider text-[#ff5a1f]">
-              AI Natural Language & Voice Calorie Tracker
+              Voice &amp; Smart Meal Logger
             </span>
           </div>
           <span className="text-[11px] font-mono text-[#8a8578] hidden sm:block">
-            Verified USDA Nutrition Science
+            Trusted calorie estimates
           </span>
         </div>
 
@@ -1201,7 +1201,7 @@ export default function NutritionTrackerView({
               Smart Metabolic Target Advisor
             </h2>
             <p className="text-xs text-[#8a8578] mb-4">
-              Calculated using the clinical Mifflin-St Jeor equation based on your body metrics.
+              Calculated from your height, weight, age &amp; daily activity.
             </p>
 
             {/* Goal Toggle */}

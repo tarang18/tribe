@@ -98,7 +98,7 @@ export default function MobilePhoneConnectModal({
             Get Mobile App
           </h3>
           <p className="text-xs text-[#8a8578] mt-1 max-w-[270px]">
-            Download the free signed Android APK with Health Connect step sync, or install the live PWA.
+            Download the free Android app with phone step sync, or add TRIBE straight to your home screen.
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export default function MobilePhoneConnectModal({
                   : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
-              Android APK
+              Android App
             </button>
             <button
               type="button"
@@ -125,7 +125,7 @@ export default function MobilePhoneConnectModal({
                   : 'text-[#8a8578] hover:text-[#16151a]'
               }`}
             >
-              Web App (PWA)
+              Home Screen
             </button>
           </div>
         )}
@@ -147,7 +147,7 @@ export default function MobilePhoneConnectModal({
           </div>
           <span className="text-[10px] font-mono font-bold text-[#8a8578] uppercase tracking-widest mt-2.5 flex items-center gap-1.5">
             <Zap className="w-3 h-3 text-[#ff5a1f]" />
-            {qrMode === 'apk' && !isNativeAndroid ? 'Scan to Download Android APK' : 'Scan to Open Web App'}
+            {qrMode === 'apk' && !isNativeAndroid ? 'Scan to Get Android App' : 'Scan to Open TRIBE'}
           </span>
         </div>
 
@@ -163,7 +163,7 @@ export default function MobilePhoneConnectModal({
                 className="w-full py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 transition-all"
               >
                 <Download className="w-4 h-4 stroke-[3]" />
-                <span>Download Latest APK (v1.8.4)</span>
+                <span>Download Android App (v1.8.5)</span>
               </a>
               <a
                 href="./download.html"
@@ -172,7 +172,7 @@ export default function MobilePhoneConnectModal({
                 className="w-full py-2.5 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-[#16151a] font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all"
               >
                 <Share2 className="w-3.5 h-3.5 text-[#ff5a1f]" />
-                <span>Open Free Install &amp; PWA Guide</span>
+                <span>Open Simple Install Guide</span>
               </a>
             </div>
           )}
@@ -200,13 +200,13 @@ export default function MobilePhoneConnectModal({
               <Share2 className="w-3 h-3 text-[#ff5a1f]" /> Install on Your Phone:
             </div>
             <p className="leading-tight">
-              • <strong className="text-[#16151a]">Android APK:</strong> Tap <span className="text-[#ff5a1f]">Download Latest APK</span> above, open file, allow install &amp; grant Health Connect access.
+              • <strong className="text-[#16151a]">Android App:</strong> Tap <span className="text-[#ff5a1f]">Download Android App</span> above, open file, allow install &amp; turn on step syncing.
             </p>
             <p className="leading-tight">
-              • <strong className="text-[#16151a]">iPhone / Browser PWA:</strong> Share → <span className="text-[#ff5a1f]">&quot;Add to Home Screen&quot;</span> (Chrome ⋮ → Install App).
+              • <strong className="text-[#16151a]">iPhone / Browser:</strong> Share → <span className="text-[#ff5a1f]">&quot;Add to Home Screen&quot;</span> (Chrome ⋮ → Install App).
             </p>
             <p className="leading-tight pt-1 border-t border-[#efe8dc]">
-              • <strong className="text-[#16151a]">Online Cloud Sync:</strong> Connected live to <span className="text-[#ff5a1f] font-mono">gymtrack-tribe.vercel.app</span> — all workouts, Spotify, Apple Watch &amp; nutrition changes persist across devices.
+              • <strong className="text-[#16151a]">Automatic Backup:</strong> Everything you log stays saved safely online across all your phones.
             </p>
           </div>
         </div>

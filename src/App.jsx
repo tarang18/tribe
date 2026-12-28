@@ -142,7 +142,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.8.4',
+    webVersion: '1.8.5',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -1497,7 +1497,7 @@ export default function App() {
           <div className="rounded-2xl bg-[#16151a] text-white border border-[#ff5a1f]/40 px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2.5">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-condensed font-black uppercase tracking-wider text-[#ff5a1f] flex items-center gap-1.5">
-                <span>TRIBE APK Update v{apkUpdate.versionName}</span>
+                <span>New App Update v{apkUpdate.versionName}</span>
                 {apkUpdate.isLegacyDebugUpgrade && (
                   <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-amber-300 font-mono">
                     ONE-TIME KEY MIGRATION
@@ -1653,7 +1653,7 @@ export default function App() {
               >
                 ← Back to Home
               </button>
-              <span className="text-xs font-mono font-bold text-[#8a8578]">AI Nutrition Hub</span>
+              <span className="text-xs font-mono font-bold text-[#8a8578]">Food &amp; Nutrition</span>
             </div>
 
             <Suspense fallback={<TabLoadingSkeleton />}>
@@ -1913,9 +1913,9 @@ export default function App() {
 
       <ConfirmDialog
         isOpen={showResetConfirm}
-        title="Reset All Data to Default?"
-        message="This will restore TRIBE back to default seed data across local storage and your connected backend."
-        confirmText="Reset Database"
+        title="Start Fresh?"
+        message="This clears your saved logs and starts your account fresh on both this phone and online."
+        confirmText="Start Fresh"
         onCancel={() => setShowResetConfirm(false)}
         onConfirm={async () => {
           try {

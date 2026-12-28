@@ -304,7 +304,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '1.8.4'}
+                Version {otaStatus?.webVersion || '1.8.5'}
               </span>
             </div>
           </div>
@@ -1083,7 +1083,7 @@ export default function GymTrackProfileView({
               const res = await apiDeleteAccount();
               if (!res?.ok && res?.status !== 401 && res?.status !== 404) {
                 setDeleteAccountError(
-                  res?.data?.error || 'Could not reach the server to delete your cloud account. Check your connection and try again.'
+                  res?.data?.error || 'Could not delete your online account right now. Check your internet and try again.'
                 );
                 setIsDeletingAccount(false);
                 return;

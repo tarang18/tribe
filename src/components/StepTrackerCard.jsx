@@ -989,7 +989,7 @@ export default function StepTrackerCard({
               </p>
               <label className="w-full py-2.5 rounded-xl bg-white border border-dashed border-[#d8cfc0] hover:border-[#ff5a1f]/60 text-xs font-mono text-[#4a463d] hover:text-[#ff5a1f] flex items-center justify-center gap-2 cursor-pointer transition-colors">
                 <Upload className="w-4 h-4" />
-                <span>Choose .xml, .csv, or .json File</span>
+                <span>Choose Health File</span>
                 <input
                   type="file"
                   accept=".xml,.csv,.json,text/xml,text/csv,application/json"

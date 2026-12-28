@@ -354,7 +354,7 @@ export default function WorkoutTrackerView({
               type: 'pr',
               date: newPR.date,
               title: `New PR: ${ex.exerciseName}`,
-              description: `${isMetric ? weightKg : kgToLbs(weightKg)} ${unitLabel} × ${repsNum} reps (Est. 1RM ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
+              description: `${isMetric ? weightKg : kgToLbs(weightKg)} ${unitLabel} × ${repsNum} reps (Est. max ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
               icon: 'Trophy',
               badgeColor: 'amber'
             });
@@ -637,7 +637,7 @@ export default function WorkoutTrackerView({
         type: 'pr',
         date: dateStr,
         title: `PR Logged: ${exerciseName}`,
-        description: `${wNum} ${unitLabel} × ${repsNum} reps (Est. 1RM ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
+        description: `${wNum} ${unitLabel} × ${repsNum} reps (Est. max ${Math.round(isMetric ? est1RM : kgToLbs(est1RM))} ${unitLabel})`,
         icon: 'Trophy',
         badgeColor: 'amber'
       });

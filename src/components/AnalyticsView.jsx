@@ -263,7 +263,7 @@ export default function AnalyticsView({
         <div>
           <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
             <BarChart3 className="w-8 h-8 text-[#ff5a1f]" />
-            Analytics Engine
+            Your Progress
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
             See your streaks, weekly progress, and strongest lifts.

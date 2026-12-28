@@ -2,6 +2,9 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [1.8.5] — 2026-12-28
+- **Plain-English Copy Everywhere**: Removed remaining technical words across Music Wrapped, Spotify connection help, Nutrition, Measurements, Step file import, Phone Install guide, and Reset dialogs for a simpler everyday experience.
+
 ## [1.8.4] — 2026-12-28
 - **Spotify 4-Week Monthly Sync**: Expanded backend fetch to pull Spotify's `short_term` (~4-week) Top 20 Tracks, Top 20 Artists (with photos & genres), and max 50 recent plays — deduplicated automatically into exact calendar-month buckets.
 - **On-Demand Monthly Endpoint**: Added `GET /api/integrations/spotify/monthly` and a 1-tap refresh button inside the Wrapped modal.

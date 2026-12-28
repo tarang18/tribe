@@ -1285,7 +1285,7 @@ export default function AppleWatchSyncCard({
                       </button>
                     </div>
                     <p className="text-[10px] text-[#8a8578] leading-relaxed">
-                      In Apple Shortcuts on your iPhone, add Steps, Heart Rate, Calories &amp; Sleep, paste that link, and choose <strong>Get Contents of URL</strong>.
+                      In Apple Shortcuts on your iPhone, add Steps, Heart Rate, Calories &amp; Sleep, paste that link, and choose <strong>Get Contents of Link</strong>.
                     </p>
                   </div>
                 </div>

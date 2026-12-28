@@ -1471,7 +1471,7 @@ export default function SpotifyMonitorCard({
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold leading-snug">
               {noActiveDevicePrompt.isPremiumRequired
-                ? 'Spotify Free does not allow remote API start — tap Open Spotify to start music directly in the Spotify app.'
+                ? 'Spotify Free needs you to press Play inside the Spotify app first — tap Open Spotify to start your music.'
                 : 'Spotify is currently asleep — wake it on your phone or browser so playback has an active device.'}
             </div>
             <button
@@ -1768,7 +1768,7 @@ export default function SpotifyMonitorCard({
                 </div>
                 <div className="text-[11px] text-white/70 truncate">
                   {spotifyState?.reconnectRequired
-                    ? 'Your Spotify token expired — tap once to refresh playback & devices'
+                    ? 'Reconnect Spotify in one tap to see your music and devices again'
                     : 'Control playback, switch devices & mini-player'}
                 </div>
               </div>
@@ -2009,7 +2009,7 @@ export default function SpotifyMonitorCard({
             <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
               {[
                 { id: 'mobile', label: 'Phone Direct' },
-                { id: 'oauth', label: 'Web OAuth' },
+                { id: 'oauth', label: 'One-Tap Login' },
                 { id: 'link', label: 'Track Link' }
               ].map((t) => (
                 <button
@@ -2029,10 +2029,10 @@ export default function SpotifyMonitorCard({
               <div className="space-y-3 text-xs">
                 <div className="p-3.5 rounded-2xl bg-white border border-[#1DB954]/30 space-y-2">
                   <div className="font-black text-[#1DB954] uppercase text-[11px] flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5" /> Zero-Login Direct Mobile Sync (Android APK)
+                    <Smartphone className="w-3.5 h-3.5" /> Direct Phone Music Sync (Android)
                   </div>
                   <p className="text-[11px] text-[#4a463d] leading-relaxed">
-                    Reads Spotify directly from your phone&apos;s Media Session (`com.spotify.music`) — <strong>no Spotify Developer Client ID, no API key, works on Free &amp; Premium</strong>, and syncs what you are listening to live across your profile.
+                    Shows what is playing right from your phone — <strong>no extra setup needed, works with Spotify Free &amp; Premium</strong>, and keeps your music synced on your profile.
                   </p>
                 </div>
 
@@ -2062,7 +2062,7 @@ export default function SpotifyMonitorCard({
                 ) : (
                   <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2 text-[11px] text-[#4a463d]">
                     <p>
-                      You are viewing TRIBE in a web browser. Install the <strong>TRIBE Android APK</strong> so TRIBE can also read Spotify Media Sessions directly on your phone without extra permissions.
+                      You are using TRIBE in a browser. Install the <strong>TRIBE Android App</strong> to see what&apos;s playing on Spotify directly from your phone.
                     </p>
                     <a
                       href="./download.html"
@@ -2070,7 +2070,7 @@ export default function SpotifyMonitorCard({
                       rel="noopener noreferrer"
                       className="block w-full py-2.5 text-center rounded-xl bg-[#1DB954] text-black font-black uppercase tracking-wider"
                     >
-                      Get TRIBE Android APK (Free)
+                      Get TRIBE Android App (Free)
                     </a>
                   </div>
                 )}
@@ -2165,7 +2165,7 @@ export default function SpotifyMonitorCard({
                   onClick={() => setShowAdvancedOAuth((v) => !v)}
                   className="w-full py-2 px-3 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-bold text-[#8a8578] hover:text-[#16151a] flex items-center justify-between"
                 >
-                  <span>Manual Developer Client ID (Advanced PKCE)</span>
+                  <span>Connect With Your Own Spotify App</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAdvancedOAuth ? 'rotate-180' : ''}`} />
                 </button>
 
@@ -2174,7 +2174,7 @@ export default function SpotifyMonitorCard({
                     <div className="text-xs text-[#4a463d] space-y-2 leading-relaxed">
                       <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] space-y-2 font-mono text-[11px]">
                         <div className="flex items-center justify-between">
-                          <span className="text-[#1DB954] font-bold">1. Spotify Developer App:</span>
+                          <span className="text-[#1DB954] font-bold">1. Spotify App Settings:</span>
                           <a
                             href="https://developer.spotify.com/dashboard"
                             target="_blank"
@@ -2185,7 +2185,7 @@ export default function SpotifyMonitorCard({
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </div>
-                        <div className="text-[#1DB954] font-bold">2. Redirect URI:</div>
+                        <div className="text-[#1DB954] font-bold">2. Return Link:</div>
                         <div className="flex items-center gap-2">
                           <code className="flex-1 bg-[#faf5ee] border border-[#e8e0d2] px-2.5 py-1.5 rounded-lg text-[#16151a] truncate">{redirectUri}</code>
                           <button
@@ -2207,13 +2207,13 @@ export default function SpotifyMonitorCard({
                     <form onSubmit={handleStartSpotifyOAuth} className="space-y-3">
                       <div>
                         <label className="block text-[10px] font-mono font-bold uppercase text-[#8a8578] mb-1">
-                          3. Paste Spotify Client ID
+                          3. Paste your Spotify app code
                         </label>
                         <input
                           type="text"
                           value={clientId}
                           onChange={(e) => setClientId(e.target.value)}
-                          placeholder="32-char Client ID"
+                          placeholder="Your Spotify app code"
                           className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] font-mono focus:outline-none focus:border-[#1DB954]"
                         />
                       </div>

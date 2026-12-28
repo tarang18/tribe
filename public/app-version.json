@@ -1,8 +1,8 @@
 {
-  "versionCode": 129,
+  "versionCode": 130,
   "minNativeVersionCode": 1,
-  "versionName": "1.8.4",
-  "webVersion": "1.8.4",
+  "versionName": "1.8.5",
+  "webVersion": "1.8.5",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/tribe/download.html",
   "privacyUrl": "https://tarang18.github.io/tribe/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/tribe/delete-account.html",
-  "notes": "Spotify monthly data upgrade v1.8.4: fetches Spotify 4-week Top Tracks, 4-week Top Artists (with images & genres), and up to 50 recent plays automatically into calendar-month stats (deduplicated), adds /api/integrations/spotify/monthly refresh endpoint, and supports official Spotify Streaming History JSON import for 100% full-month minutes."
+  "notes": "Plain-English polish v1.8.5: removed remaining technical terms across Wrapped, Spotify setup, Nutrition, Measurements, Step import, Install guide, and Reset prompts so everything is simple and easy to understand."
 }

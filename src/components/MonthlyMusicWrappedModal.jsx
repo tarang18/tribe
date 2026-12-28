@@ -209,7 +209,7 @@ export default function MonthlyMusicWrappedModal({
       const parsed = JSON.parse(text);
       const records = Array.isArray(parsed) ? parsed : [];
       if (records.length === 0) {
-        showSunriseToast('Expected a Spotify Streaming History JSON array', 'error');
+        showSunriseToast('That file does not look like a Spotify listening history file.', 'error');
         return;
       }
       const res = importSpotifyExtendedHistoryJson(loadMusicStats(), records);
@@ -226,7 +226,7 @@ export default function MonthlyMusicWrappedModal({
         setSelectedMonth(res.monthsTouched[res.monthsTouched.length - 1]);
       }
     } catch {
-      showSunriseToast('Could not read that JSON file — use Spotify Streaming History JSON.', 'error');
+      showSunriseToast('Could not open that file — pick the listening history file from Spotify.', 'error');
     }
   };
 
@@ -1117,7 +1117,7 @@ export default function MonthlyMusicWrappedModal({
 
                 <label className="w-full py-2.5 px-3 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 text-[11px] font-bold text-white/85 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
                   <Upload className="w-3.5 h-3.5 text-[#22d3ee]" />
-                  <span>Import Full Spotify History (.json)</span>
+                  <span>Add Full Spotify History</span>
                   <input
                     key={importInputKey}
                     type="file"
@@ -1128,7 +1128,7 @@ export default function MonthlyMusicWrappedModal({
                 </label>
 
                 <p className="text-[9.5px] text-white/45 text-center leading-snug px-2">
-                  Spotify shares your 4-week Top Songs/Artists &amp; last 50 plays automatically. Import your Spotify privacy export JSON for every minute of the month.
+                  Spotify shares your recent top songs, artists &amp; last 50 plays automatically. Add your downloaded Spotify history file anytime to see the whole month.
                 </p>
 
                 {summary.hasData && (

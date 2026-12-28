@@ -231,7 +231,7 @@ export default function BodyMeasurementsView({
             <div className="text-[9px] font-mono text-[#8a8578]">Ideal ~1.4</div>
           </div>
           <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] shadow-sm text-center">
-            <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#8a8578]">WHtR</div>
+            <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#8a8578]">Waist / Height</div>
             <div className={`text-2xl font-condensed font-black ${whtr && Number(whtr) < 0.5 ? 'text-[#0e9f8f]' : 'text-[#16151a]'}`}>
               {whtr || '--'}
             </div>
