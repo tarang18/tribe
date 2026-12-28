@@ -9,7 +9,8 @@ import {
   Target, 
   Dumbbell, 
   ShieldCheck, 
-  Download, 
+  Download,
+  Upload,
   Server,
   Sparkles,
   Activity,
@@ -38,7 +39,7 @@ import {
   DEFAULT_CLOUD_BACKEND_URL
 } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
-import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
+import { calculateBMI, kgToLbs, lbsToKg, validateTribeBackup } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { FlutterCard, AnimatedFlameIcon } from './MotionPrimitives';
@@ -56,6 +57,7 @@ export default function GymTrackProfileView({
   onOpenAccountModal,
   allState,
   onResetDatabase,
+  onImportDatabase,
   onOpenActivityFeed,
   spotifyProps,
   appleWatchProps,
@@ -76,6 +78,8 @@ export default function GymTrackProfileView({
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState('');
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [restoreInputKey, setRestoreInputKey] = useState(0);
   const [autoOtaOn, setAutoOtaOn] = useState(() => getAutoOtaEnabled());
   const nativeShell = getInstalledNativeShellInfo();
 
@@ -128,14 +132,41 @@ export default function GymTrackProfileView({
   };
 
   const handleExportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(allState, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `tribe_backup_${getLocalDateString()}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-    showNotice('Backup downloaded to your device!');
+    try {
+      const blob = new Blob([JSON.stringify(allState, null, 2)], { type: 'application/json' });
+      const blobUrl = URL.createObjectURL(blob);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute('href', blobUrl);
+      downloadAnchor.setAttribute('download', `tribe_backup_${getLocalDateString()}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      showNotice('Backup downloaded to your device!');
+    } catch {
+      showNotice('Could not export backup on this browser.');
+    }
+  };
+
+  const handleSelectRestoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    setRestoreInputKey((k) => k + 1);
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const result = validateTribeBackup(parsed);
+      if (!result.valid) {
+        showSunriseToast(result.error, 'error');
+        showNotice(result.error);
+        return;
+      }
+      setPendingRestore({ fileName: file.name, ...result });
+    } catch {
+      const msg = 'Could not read that JSON file — make sure it is a valid TRIBE backup.';
+      showSunriseToast(msg, 'error');
+      showNotice(msg);
+    }
   };
 
   const showNotice = (msg) => {
@@ -624,26 +655,66 @@ export default function GymTrackProfileView({
           </button>
         </div>
 
-        <div className="pt-2 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportJSON}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-            title="Download full JSON file of all workouts, meals & weights"
-          >
-            <Download className="w-4 h-4 text-[#ff5a1f]" />
-            <span>Download Backup (JSON)</span>
-          </button>
+        <div className="pt-2 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExportJSON}
+              className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+              title="Download full JSON file of all workouts, meals & weights"
+            >
+              <Download className="w-4 h-4 text-[#ff5a1f] shrink-0" />
+              <span className="whitespace-nowrap">Export JSON</span>
+            </button>
+
+            <label
+              className={`py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#0e9f8f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                !onImportDatabase ? 'opacity-50 pointer-events-none' : ''
+              }`}
+              title="Restore workouts, meals, weights & photos from a TRIBE JSON backup"
+            >
+              <Upload className="w-4 h-4 text-[#0e9f8f] shrink-0" />
+              <span className="whitespace-nowrap">Restore JSON</span>
+              <input
+                key={restoreInputKey}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleSelectRestoreFile}
+                aria-label="Restore TRIBE JSON backup"
+                className="sr-only"
+              />
+            </label>
+          </div>
 
           <button
             type="button"
             onClick={onOpenActivityFeed}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
           >
             <Activity className="w-4 h-4 text-[#8a8578]" />
             <span>Audit Trail ({allState?.activityLogs?.length || 0})</span>
           </button>
         </div>
+
+        <ConfirmDialog
+          isOpen={Boolean(pendingRestore)}
+          title="Restore JSON Backup?"
+          message={
+            pendingRestore
+              ? `Restore "${pendingRestore.fileName}" (${pendingRestore.summary.workouts} workouts, ${pendingRestore.summary.weights} weigh-ins, ${pendingRestore.summary.measurements} tape logs, ${pendingRestore.summary.photos} photos)? Existing matching sections will be replaced.`
+              : ''
+          }
+          confirmText="Restore Backup"
+          onCancel={() => setPendingRestore(null)}
+          onConfirm={() => {
+            if (pendingRestore?.data && onImportDatabase) {
+              onImportDatabase(pendingRestore.data);
+              showNotice('Backup restored and queued for cloud sync!');
+              showSunriseToast('Backup restored successfully!');
+            }
+            setPendingRestore(null);
+          }}
+        />
       </div>
 
       {/* Edit Targets & Profile Form */}

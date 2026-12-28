@@ -127,7 +127,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.18',
+    webVersion: '1.6.19',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -1637,6 +1637,11 @@ export default function App() {
                 }}
                 onOpenActivityFeed={() => setShowActivityFeed(true)}
                 onResetDatabase={() => setShowResetConfirm(true)}
+                onImportDatabase={(restoredData) => {
+                  if (!restoredData) return;
+                  localMutationEpochRef.current += 1;
+                  applySnapshotToState(restoredData);
+                }}
                 spotifyProps={{
                   spotifyState,
                   setSpotifyState,

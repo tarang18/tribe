@@ -92,6 +92,68 @@ export function calculateHealthyWeightRange(heightCm) {
   return { minKg, maxKg };
 }
 
+const BACKUP_ARRAY_KEYS = [
+  'weeklySplit',
+  'nutritionLogs',
+  'weightLogs',
+  'workoutLogs',
+  'activityLogs',
+  'measurements',
+  'photos',
+  'stepLogs',
+  'customRoutines'
+];
+
+const BACKUP_OBJECT_KEYS = [
+  'userProfile',
+  'nutritionToday',
+  'aiSuggestion',
+  'personalRecords',
+  'todaySteps',
+  'spotifyState',
+  'appleWatchData'
+];
+
+export function validateTribeBackup(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { valid: false, error: 'Backup file must be a JSON object.' };
+  }
+  const clean = {};
+  let recognizedCount = 0;
+
+  for (const key of BACKUP_OBJECT_KEYS) {
+    if (parsed[key] && typeof parsed[key] === 'object' && !Array.isArray(parsed[key])) {
+      clean[key] = parsed[key];
+      recognizedCount += 1;
+    }
+  }
+  for (const key of BACKUP_ARRAY_KEYS) {
+    if (Array.isArray(parsed[key])) {
+      clean[key] = parsed[key];
+      recognizedCount += 1;
+    }
+  }
+
+  if (recognizedCount === 0) {
+    return {
+      valid: false,
+      error: 'This JSON file does not contain any recognizable TRIBE backup data.'
+    };
+  }
+
+  return {
+    valid: true,
+    data: clean,
+    summary: {
+      workouts: Array.isArray(clean.workoutLogs) ? clean.workoutLogs.length : 0,
+      weights: Array.isArray(clean.weightLogs) ? clean.weightLogs.length : 0,
+      measurements: Array.isArray(clean.measurements) ? clean.measurements.length : 0,
+      photos: Array.isArray(clean.photos) ? clean.photos.length : 0,
+      nutritionDays: Array.isArray(clean.nutritionLogs) ? clean.nutritionLogs.length : 0
+    }
+  };
+}
+
 // Brzycki formula for estimated 1-Rep Max
 export function calculate1RM(weight, reps) {
   if (!weight || !reps || reps <= 0) return 0;

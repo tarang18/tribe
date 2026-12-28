@@ -1,8 +1,8 @@
 {
-  "versionCode": 118,
+  "versionCode": 119,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.18",
+  "webVersion": "1.6.19",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
@@ -10,5 +10,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Adds Upper Body Power and Core & Cardio Conditioning preset routines, completes Legs & Core Domination with leg curls & hanging leg raises, adds preset routine integrity test, and removes the final purple metadata tags."
+  "notes": "Adds validated Restore Backup (JSON) import with preview confirmation inside Profile, upgrades Export Backup to Blob downloads for large photo backups, and includes backup validation tests."
 }
