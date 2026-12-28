@@ -1,43 +1,123 @@
-# TRIBE GymTrack
+<div align="center">
 
-> Workouts, PRs, USDA macro nutrition, body composition, steps, Health Connect recovery, and Spotify mini-player — built as a free **Android APK**, installable **PWA**, and cloud-synced web app.
+<img src="./docs/images/tribe-banner.png" alt="TRIBE — Original Fitness, Nutrition, Health & Music App" width="100%" />
 
-## Live Links
-- **Web App / PWA:** https://tarang18.github.io/gymtrack/
-- **Free Install Page (APK + PWA):** https://tarang18.github.io/gymtrack/download.html
-- **Latest Signed Android APK:** https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk
-- **Backend API:** https://gymtrack-tribe.vercel.app/api/health
-- **Privacy Policy:** https://tarang18.github.io/gymtrack/privacy.html
-- **Terms of Service:** https://tarang18.github.io/gymtrack/terms.html
-- **Account & Data Deletion:** https://tarang18.github.io/gymtrack/delete-account.html
+# TRIBE
 
-## Core Features
-- **Live Workout Tracker:** One-handed focus mode, set/rep/RPE logging, Repeat Workout, PR detection, Brzycki 1RM & Smart Warm-Up Ramp calculator, barbell plate calculator, drift-free rest timer, and searchable history logbook.
-- **Smart Nutrition & Hydration:** Natural-language & voice meal parser, Copy Previous Day, Saved Favorite chips, Mifflin-St Jeor macro targets, and daily water tracker.
-- **Weight & Body Composition:** Daily weigh-ins with 7-day moving average, Goal ETA projection, circumference tape tracker with V-Taper/WHtR ratios, CSV export, and progress photo comparison slider.
-- **Analytics Engine:** Active/best streaks, 8-week volume progression, 365-day tap-to-inspect heatmap, PR Trophy Board, and Watch Readiness score.
-- **Steps, Health Connect & Spotify:** Hardware pedometer, optional Android Health Connect telemetry (heart rate, resting HR, sleep stages, workouts, calories, distance), and optional Spotify mini-player with device picker.
-- **Auth, Offline & Auto-Updates:** Optional Google Sign-In or email/passcode cloud sync, offline-first local persistence, automatic dark/light theme sync, instant in-app + web account deletion (`DELETE /api/auth/account`), and seamless online OTA updates.
+**Your workouts, meals, body progress, Health Connect stats, Spotify playback, and Monthly Music Wrapped — in one fast, offline-first app.**
 
-## Android Distribution Flavors
-- **`sideload`** (`tribe-gymtrack-android.apk`): Direct free signed APK distributed via GitHub Releases with silent online delta updates and optional in-app APK updates when `minNativeVersionCode` rises.
-- **`play`** (`tribe-gymtrack-play.aab`): Google Play compliant bundle (`targetSdk 36`, `minSdk 26`) with `REQUEST_INSTALL_PACKAGES` stripped and sideload updaters disabled.
+*An original solo idea designed, engineered, and shipped from scratch by [Tarang Goel](https://github.com/tarang18) — no cloned templates, no copied designs.*
 
-Store metadata and graphics live in [`play-store/`](./play-store/PLAY_STORE_LISTING.md).
+<p>
+  <a href="https://tarang18.github.io/tribe/"><img src="https://img.shields.io/badge/Live%20App-Open%20PWA-ff5a1f?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live App" /></a>
+  <a href="https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk"><img src="https://img.shields.io/badge/Android-Download%20APK-0e9f8f?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
+  <a href="https://github.com/tarang18/tribe/releases/tag/android-latest"><img src="https://img.shields.io/badge/Version-v1.8.2-16151a?style=for-the-badge" alt="Version v1.8.2" /></a>
+  <img src="https://img.shields.io/badge/Tests-31%20Passing-1DB954?style=for-the-badge" alt="31 Tests Passing" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4a463d?style=for-the-badge" alt="MIT License" /></a>
+</p>
 
-## Tech Stack
-- **Frontend:** React 18, Vite 5, Tailwind CSS, Framer Motion, Lucide React
-- **Backend:** Node.js REST API (`server/`), Vercel Serverless adapter (`api/`), Vercel Blob / local JSON storage
-- **Android:** Kotlin WebView shell with Health Connect, hardware step sensor, Chrome Custom Tabs OAuth, and optional Spotify Notification Listener
+[Try Web App](https://tarang18.github.io/tribe/) · [Install Free APK](https://tarang18.github.io/tribe/download.html) · [Changelog](./CHANGELOG.md) · [Report a Bug](https://github.com/tarang18/tribe/issues)
 
-## Local Development & Tests
-```bash
-npm install
-npm run dev       # http://localhost:5173 (proxies /api to :5050)
-npm start         # Run backend API server on :5050
-npm test          # Run unit tests (node --test)
-npm run build     # Production build + OTA manifest generation
+</div>
+
+---
+
+## Why I Built TRIBE
+
+Most fitness apps force you to juggle four separate apps during a single workout — one for logging sets, one for tracking calories and macros, one for steps/sleep, and another just to control your gym music. **TRIBE** brings everything together cleanly under one roof, built personally from first principles with zero ads, plain-English UI, instant offline saves, and automatic dark/light theme sync.
+
+---
+
+## App Showcase
+
+<p align="center">
+  <img src="./docs/images/showcase-core.png" alt="TRIBE Train, Eat, and Proof screens in Sunrise Light theme" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/showcase-music-backup.png" alt="TRIBE Spotify Now Playing, Monthly Music Wrapped, and Cloud Backup in Night Ember theme" width="100%" />
+</p>
+
+> Every image above is a real screenshot captured from **TRIBE v1.8.2** (Sunrise Light & Night Ember themes).
+
+---
+
+## What TRIBE Does
+
+| Area | Features |
+| :--- | :--- |
+| **Train** | Full 7-day weekly split, live one-handed workout focus mode, set/rep/RPE logging, PR detection, warm-up ramp & barbell plate calculator, rest timer, custom routines, repeat & edit past workouts |
+| **Eat** | Natural-language & voice meal logger, **1-tap Quick Meal Staples**, saved **Favorite Meals** (cloud-synced), copy previous day, daily macro rings, and hydration tracker |
+| **Proof** | Daily weigh-ins with 7-day trend & healthy range indicator, body tape measurements, progress photo slider, 365-day activity heatmap, strength PR board, and **8 real-data Milestones & Badges** |
+| **Health & Steps** | Hardware pedometer step tracking + optional **Android Health Connect** sync (steps, active calories, heart rate, resting HR, sleep hours, and readiness tier) |
+| **Spotify & Monthly Wrapped** | Blurred-artwork Now Playing deck, floating mini-player across tabs, playback device picker, and **Monthly Music Wrapped** (counts real songs played, listening duration, top tracks, top artists, peak listening hours, and 1st–7th of month recap banner) |
+| **Sync, Backup & Updates** | Google Sign-In or email/passcode accounts, per-account isolated cloud sync (Upstash Redis / Vercel KV), safe exit flushes on app close, one-tap **Save Everything Now**, Download/Restore JSON backups, automated daily recap emails, and **silent online delta updates** (no forced APK redownloads) |
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    U["Phone / Browser<br/>(Android APK · PWA · Web)"] -->|"Local First<br/>Instant Saves"| LS["On-Device Storage<br/>& Offline Queue"]
+    U -->|"X-Tribe-Account<br/>X-Tribe-Token"| API["Node.js REST API<br/>(Vercel Serverless / Local)"]
+    API -->|"Isolated Per-Account Data"| DB["Upstash Redis / Vercel KV<br/>(or Local JSON in Dev)"]
+    API --> G["Google OAuth"]
+    API --> S["Spotify Web API"]
+    API --> M["Resend Daily Recaps"]
+    U -.->|"Optional Native Bridge"| HC["Android Health Connect<br/>& Step Sensor"]
+    U -.->|"Delta Manifest Check"| OTA["GitHub Pages<br/>(Update Engine v2)"]
 ```
 
+---
+
+## Quick Install
+
+- **Instant Web App / PWA:** Open [tarang18.github.io/tribe](https://tarang18.github.io/tribe/) and choose *Add to Home Screen*.
+- **Direct Free Android APK:** Visit the [Install Guide](https://tarang18.github.io/tribe/download.html) or download [`tribe-gymtrack-android.apk`](https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk).
+  - Signed with a persistent release key so future updates install right over the existing app — and regular UI/feature updates arrive silently online via Update Engine v2.
+- **Google Play Flavor:** A separate Play-compliant bundle (`targetSdk 36`, `minSdk 26`, `REQUEST_INSTALL_PACKAGES` stripped) is automatically built alongside each release. See [`play-store/PLAY_STORE_LISTING.md`](./play-store/PLAY_STORE_LISTING.md).
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 18, Vite 5, Tailwind CSS, Framer Motion, Lucide React
+- **Backend:** Framework-agnostic Node.js REST router (`server/`), Vercel Serverless adapter (`api/index.js`), Upstash Redis / Vercel KV (with local JSON persistence when self-hosted)
+- **Android Shell:** Kotlin WebView wrapper (`android/`) with Health Connect, hardware step sensor, Chrome Custom Tabs OAuth, and optional Spotify media bridge
+- **CI/CD:** GitHub Actions for Pages deployment + signed APK/AAB releases, Vercel production API deployments, Node native test runner (`node --test`)
+
+---
+
+## Local Development
+
+```bash
+git clone https://github.com/tarang18/tribe.git
+cd tribe
+npm install
+
+npm start     # Start local REST API on http://localhost:5050
+npm run dev   # Start Vite frontend on http://localhost:5173 (proxies /api -> :5050)
+```
+
+### Tests & Production Build
+
+```bash
+npm test      # Runs 31 unit & full API lifecycle tests
+npm run build # Builds production dist/ and generates ota-manifest.json
+```
+
+---
+
+## Privacy & Security
+
+- Zero third-party ad networks or tracking brokers.
+- OAuth secrets are encrypted at rest; per-account data is strictly isolated.
+- Users can delete their account and cloud data anytime inside the app (`Profile → Privacy, Legal & Data Control → Delete Account & Data`) or via the [Data Deletion page](https://tarang18.github.io/tribe/delete-account.html).
+- See [Privacy Policy](https://tarang18.github.io/tribe/privacy.html), [Terms of Service](https://tarang18.github.io/tribe/terms.html), and [`SECURITY.md`](./SECURITY.md).
+
+---
+
 ## License
-MIT License.
+
+MIT © 2026 [Tarang Goel](https://github.com/tarang18). See [`LICENSE`](./LICENSE) for details.

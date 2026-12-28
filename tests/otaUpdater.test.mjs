@@ -65,7 +65,7 @@ test('checkNativeShellRequirement never prompts APK redownload when requireApkRe
         versionCode: 120,
         minNativeVersionCode: 1,
         requireApkRedownload: false,
-        apkUrl: 'https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk'
+        apkUrl: 'https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk'
       })
     });
     const req = await checkNativeShellRequirement();

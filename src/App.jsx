@@ -748,11 +748,11 @@ export default function App() {
       const tryGoLive = async () => {
         if (!navigator.onLine) return;
         try {
-          const ping = await fetch(`https://tarang18.github.io/gymtrack/app-version.json?_t=${Date.now()}`, {
+          const ping = await fetch(`https://tarang18.github.io/tribe/app-version.json?_t=${Date.now()}`, {
             cache: 'no-store'
           });
           if (ping.ok) {
-            window.location.replace('https://tarang18.github.io/gymtrack/');
+            window.location.replace('https://tarang18.github.io/tribe/');
           }
         } catch {
           // Stay on offline bundle until GitHub Pages is reachable
@@ -1448,7 +1448,7 @@ export default function App() {
             <MobilePhoneConnectModal
               isOpen={showMobileConnectModal}
               onClose={() => setShowMobileConnectModal(false)}
-              tunnelUrl="https://tarang18.github.io/gymtrack/"
+              tunnelUrl="https://tarang18.github.io/tribe/"
             />
           </Suspense>
         )}
@@ -1923,7 +1923,7 @@ export default function App() {
           <MobilePhoneConnectModal
             isOpen={showMobileConnectModal}
             onClose={() => setShowMobileConnectModal(false)}
-            tunnelUrl="https://tarang18.github.io/gymtrack/"
+            tunnelUrl="https://tarang18.github.io/tribe/"
           />
         </Suspense>
       )}

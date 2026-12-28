@@ -475,10 +475,10 @@ export async function handleSpotifyOAuthRoutes({
     const switchAccount = searchParams.get('switchAccount') === '1' || searchParams.get('showDialog') === '1';
     const rawReturnTo =
       searchParams.get('returnTo') ||
-      (platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/');
+      (platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/tribe/');
     const returnTo = isAllowedReturnTarget(rawReturnTo)
       ? rawReturnTo
-      : 'https://tarang18.github.io/gymtrack/';
+      : 'https://tarang18.github.io/tribe/';
 
     const state = signHmacState({
       accountId: resolved.account.id,
@@ -515,7 +515,7 @@ export async function handleSpotifyOAuthRoutes({
     const returnTo =
       parsed?.returnTo && isAllowedReturnTarget(parsed.returnTo)
         ? parsed.returnTo
-        : 'https://tarang18.github.io/gymtrack/';
+        : 'https://tarang18.github.io/tribe/';
 
     const saveHandoffOutcome = async (payload) => {
       const hId = parsed?.handoff;

@@ -972,9 +972,9 @@ class PhoneStepBridge(
             return
         }
         val target = (apkUrl ?: "").trim().ifBlank {
-            "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
+            "https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk"
         }
-        if (!target.startsWith("https://github.com/tarang18/gymtrack/")) {
+        if (!target.startsWith("https://github.com/tarang18/tribe/") && !target.startsWith("https://github.com/tarang18/gymtrack/")) {
             emitApkUpdateEvent("error", 0, "Invalid update source.")
             return
         }

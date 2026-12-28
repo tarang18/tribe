@@ -97,7 +97,7 @@ export function buildAndroidOAuthReturnResponse({
   errorHeading = 'Sign-In Cancelled',
   fallbackBody
 }) {
-  const safeReturnTo = String(returnTo || 'https://tarang18.github.io/gymtrack/').trim();
+  const safeReturnTo = String(returnTo || 'https://tarang18.github.io/tribe/').trim();
   const qs = new URLSearchParams(paramsObj || {}).toString();
 
   if (!safeReturnTo.startsWith('tribe://auth')) {

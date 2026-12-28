@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stepBridge: PhoneStepBridge
     private lateinit var spotifyBridge: SpotifyMediaBridge
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
-    private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
+    private val liveAppUrl = "https://tarang18.github.io/tribe/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
     private var retriedMainLoad = false
@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (url?.startsWith("https://tarang18.github.io/gymtrack/") == true) {
+                if (url?.startsWith("https://tarang18.github.io/tribe/") == true) {
                     retriedMainLoad = false
                     loadedFallback = false
                 }
@@ -304,6 +304,7 @@ class MainActivity : AppCompatActivity() {
         if (!::webView.isInitialized) return
         val candidate = (targetUrl ?: "").trim()
         val allowedPrefixes = listOf(
+            "https://tarang18.github.io/tribe/",
             "https://tarang18.github.io/gymtrack/",
             "https://gymtrack-tribe.vercel.app/",
             "https://gymtrack.tribe-gymtrack.workers.dev/",

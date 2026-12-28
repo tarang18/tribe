@@ -224,7 +224,7 @@ export default function SpotifyMonitorCard({
   const redirectUri =
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://tarang18.github.io/gymtrack/';
+      : 'https://tarang18.github.io/tribe/';
 
   const persistSpotify = useCallback(
     (next, { skipCloud = false } = {}) => {

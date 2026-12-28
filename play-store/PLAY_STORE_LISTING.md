@@ -10,10 +10,10 @@
 - **Play Flavor Permission Compliance**: `REQUEST_INSTALL_PACKAGES` is **removed** from `android/app/src/play/AndroidManifest.xml`. (Direct sideload updates stay on the separate `sideload` APK flavor only.)
 
 ## 2. Required Public URLs (Hosted on GitHub Pages)
-- **Privacy Policy**: `https://tarang18.github.io/gymtrack/privacy.html`
-- **Terms of Service**: `https://tarang18.github.io/gymtrack/terms.html`
-- **Account & Data Deletion**: `https://tarang18.github.io/gymtrack/delete-account.html`
-- **Website**: `https://tarang18.github.io/gymtrack/`
+- **Privacy Policy**: `https://tarang18.github.io/tribe/privacy.html`
+- **Terms of Service**: `https://tarang18.github.io/tribe/terms.html`
+- **Account & Data Deletion**: `https://tarang18.github.io/tribe/delete-account.html`
+- **Website**: `https://tarang18.github.io/tribe/`
 - **Support Email**: Update `tarang18@gmail.com` in `public/privacy.html`, `public/terms.html`, and `public/delete-account.html` if you prefer a dedicated support address.
 
 ## 3. Store Listing Copy

@@ -641,11 +641,11 @@ export async function handleAccountAndReportRoutes({
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 64);
     const rawReturnTo = searchParams?.get('returnTo') || (
-      platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/gymtrack/'
+      platform === 'android' ? 'tribe://auth' : 'https://tarang18.github.io/tribe/'
     );
     const returnTo = isAllowedReturnTarget(rawReturnTo)
       ? rawReturnTo
-      : 'https://tarang18.github.io/gymtrack/';
+      : 'https://tarang18.github.io/tribe/';
 
     const state = signHmacState({
       returnTo,
@@ -678,7 +678,7 @@ export async function handleAccountAndReportRoutes({
     const returnTo =
       parsedState?.returnTo && isAllowedReturnTarget(parsedState.returnTo)
         ? parsedState.returnTo
-        : 'https://tarang18.github.io/gymtrack/';
+        : 'https://tarang18.github.io/tribe/';
 
     const buildReturn = (paramsObj) => {
       if (returnTo.startsWith('tribe://auth')) {

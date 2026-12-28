@@ -494,7 +494,7 @@ export default function StepTrackerCard({
   const baseAppUrl =
     typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname)
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://tarang18.github.io/gymtrack/';
+      : 'https://tarang18.github.io/tribe/';
 
   const handleCopyShortcutUrl = () => {
     navigator.clipboard.writeText(`${baseAppUrl}?steps=`);

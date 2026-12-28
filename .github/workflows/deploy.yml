@@ -1,4 +1,4 @@
-name: Deploy GymTrack to GitHub Pages
+name: Deploy TRIBE to GitHub Pages
 
 on:
   push:

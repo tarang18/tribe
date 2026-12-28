@@ -6,10 +6,10 @@
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
-  "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
-  "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
-  "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
-  "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
-  "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
+  "apkUrl": "https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk",
+  "aabUrl": "https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-play.aab",
+  "downloadUrl": "https://tarang18.github.io/tribe/download.html",
+  "privacyUrl": "https://tarang18.github.io/tribe/privacy.html",
+  "deleteAccountUrl": "https://tarang18.github.io/tribe/delete-account.html",
   "notes": "Full persistence & cloud sync release v1.8.2: Monthly Music Wrapped and Favorite Meals now sync across devices and save in backup files, pending edits flush immediately when closing or hiding the app, offline edits before hydration are protected, server /api/sync verifies cloud writes honestly, and workout notes persist on direct API saves."
 }

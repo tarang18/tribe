@@ -12,12 +12,12 @@ import {
 } from 'lucide-react';
 
 const ANDROID_APK_URL =
-  'https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk';
+  'https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk';
 
 export default function MobilePhoneConnectModal({
   isOpen,
   onClose,
-  tunnelUrl = 'https://tarang18.github.io/gymtrack/'
+  tunnelUrl = 'https://tarang18.github.io/tribe/'
 }) {
   const [qrMode, setQrMode] = useState('apk'); // 'apk' | 'web'
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
