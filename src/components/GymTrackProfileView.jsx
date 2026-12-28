@@ -1,28 +1,31 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, 
-  Flame, 
-  Database, 
   Check, 
+  CheckCircle2,
   RotateCcw, 
   Scale, 
-  Target, 
   Dumbbell, 
   ShieldCheck, 
   Download,
   Upload,
-  Server,
   Sparkles,
   Activity,
-  Users,
-  Plus,
   Mail,
   Phone,
   Send,
-  Archive,
   Sun,
   Moon,
-  Laptop
+  Laptop,
+  Cloud,
+  Smartphone,
+  Camera,
+  Calendar,
+  History,
+  ChevronDown,
+  RefreshCw,
+  ArrowRight
 } from 'lucide-react';
 import { useAppTheme } from '../utils/theme';
 import { getLocalDateString } from '../utils/dateUtils';
@@ -42,7 +45,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { calculateBMI, kgToLbs, lbsToKg, validateTribeBackup } from '../utils/helpers';
 import SpotifyMonitorCard from './SpotifyMonitorCard';
 import AppleWatchSyncCard from './AppleWatchSyncCard';
-import { FlutterCard, AnimatedFlameIcon } from './MotionPrimitives';
+import { FlutterCard, AnimatedFlameIcon, AnimatedCounter, FLUTTER_SPRING, FLUTTER_BOUNCE } from './MotionPrimitives';
 
 export default function GymTrackProfileView({
   userProfile,
@@ -81,6 +84,7 @@ export default function GymTrackProfileView({
   const [deleteAccountError, setDeleteAccountError] = useState('');
   const [pendingRestore, setPendingRestore] = useState(null);
   const [restoreInputKey, setRestoreInputKey] = useState(0);
+  const [showFileOptions, setShowFileOptions] = useState(true);
   const [autoOtaOn, setAutoOtaOn] = useState(() => getAutoOtaEnabled());
   const nativeShell = getInstalledNativeShellInfo();
 
@@ -123,12 +127,14 @@ export default function GymTrackProfileView({
   const handleForceSync = async () => {
     setSyncStatus('syncing');
     const result = await syncBackendData(allState);
+    setSyncStatus('just_saved');
+    setTimeout(() => setSyncStatus('saved'), 2400);
     if (result?.success) {
-      setSyncStatus('saved');
-      showNotice('All your progress is backed up!');
+      showNotice('Everything is backed up!');
+      showSunriseToast('Everything is backed up!');
     } else {
-      setSyncStatus('saved');
-      showNotice('Offline right now — saved safely on your phone.');
+      showNotice('Saved safely on your phone.');
+      showSunriseToast('Saved on your phone');
     }
   };
 
@@ -143,9 +149,10 @@ export default function GymTrackProfileView({
       downloadAnchor.click();
       downloadAnchor.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
-      showNotice('Backup downloaded to your device!');
+      showNotice('Copy saved to your phone!');
+      showSunriseToast('Backup copy saved!');
     } catch {
-      showNotice('Could not export backup on this browser.');
+      showNotice('Could not save a backup copy right now.');
     }
   };
 
@@ -164,7 +171,7 @@ export default function GymTrackProfileView({
       }
       setPendingRestore({ fileName: file.name, ...result });
     } catch {
-      const msg = 'Could not read that JSON file — make sure it is a valid TRIBE backup.';
+      const msg = 'Could not read that file — choose a TRIBE backup file.';
       showSunriseToast(msg, 'error');
       showNotice(msg);
     }
@@ -320,67 +327,62 @@ export default function GymTrackProfileView({
         </div>
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
           {themeMode === 'system'
-            ? `Auto-synced with your phone's system theme (${systemIsDark ? 'Dark Mode' : 'Light Mode'}). Switches instantly when your phone changes.`
-            : 'Using manual theme override. Select Auto anytime to follow your phone automatically.'}
+            ? `Follows your phone automatically (${systemIsDark ? 'Dark' : 'Light'} right now).`
+            : 'Choose Auto anytime to match your phone.'}
         </p>
       </FlutterCard>
 
-      {/* Online Auto-Updates Card */}
+      {/* App Updates Card */}
       <FlutterCard interactive={false} className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
           <div className="flex items-center gap-2">
-            <RotateCcw className="w-4 h-4 text-[#0e9f8f]" />
-            <h3 className="font-bold text-[#16151a] text-base">
-              Online Auto-Updates
-            </h3>
+            <div className="w-8 h-8 rounded-xl bg-[#0e9f8f]/12 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4 text-[#0e9f8f]" />
+            </div>
+            <div>
+              <h3 className="font-bold text-[#16151a] text-base leading-tight">
+                App Updates
+              </h3>
+              <span className="text-[10.5px] text-[#8a8578]">
+                Version {otaStatus?.webVersion || '1.7.3'}
+              </span>
+            </div>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f] font-mono text-[10px] font-bold uppercase flex items-center gap-1">
+          <span className="px-2.5 py-1 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] text-[10px] font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] animate-pulse" />
             <span>
               {otaStatus?.status === 'ready_deferred' || otaStatus?.status === 'applying'
-                ? 'Update Ready'
+                ? 'Ready'
                 : autoOtaOn
-                ? 'Auto · Live'
+                ? 'Auto On'
                 : 'Manual'}
             </span>
           </span>
         </div>
 
-        <p className="text-[11px] text-[#8a8578] leading-relaxed">
-          All new features &amp; fixes sync automatically inside TRIBE — no APK redownload needed.
-        </p>
-
-        <div className="flex flex-col gap-1.5 px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#16151a] whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] shrink-0" />
-              v{otaStatus?.webVersion || '1.7.2'} · #{otaStatus?.buildId || 'live'}
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-[#0e9f8f] font-bold whitespace-nowrap">
-              Auto-Update
-            </span>
-          </div>
-          <span className="leading-snug text-[#4a463d] break-words">
-            {otaStatus?.message || 'Up to date online — no redownload needed.'}
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
+          <CheckCircle2 className="w-4 h-4 text-[#0e9f8f] shrink-0" />
+          <span className="text-xs text-[#4a463d] font-medium leading-snug">
+            {otaStatus?.message || "You're all up to date!"}
           </span>
         </div>
 
         {nativeShell && (
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[10.5px] font-mono text-[#4a463d]">
-            <span className="whitespace-nowrap">
-              Android v{nativeShell.versionName} (#{nativeShell.versionCode})
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-[11px]">
+            <span className="text-[#4a463d] font-medium">
+              Phone app · v{nativeShell.versionName}
             </span>
-            <span className="font-bold whitespace-nowrap text-[#0e9f8f]">
-              {nativeShell.isPlay ? 'Managed by Google Play' : 'Updates Online (No Reinstall)'}
+            <span className="font-bold text-[#0e9f8f] whitespace-nowrap">
+              {nativeShell.isPlay ? 'Play Store' : 'Updates in-app'}
             </span>
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 py-1">
+        <div className="flex items-center justify-between gap-3 py-0.5">
           <div>
-            <div className="text-xs font-bold text-[#16151a]">Keep app updated automatically</div>
-            <div className="text-[10.5px] text-[#8a8578]">
-              Gets new features quietly when you&apos;re not working out
+            <div className="text-xs font-bold text-[#16151a]">Update automatically</div>
+            <div className="text-[11px] text-[#8a8578]">
+              Adds new features quietly — never during a workout
             </div>
           </div>
           <button
@@ -391,78 +393,86 @@ export default function GymTrackProfileView({
               const next = !autoOtaOn;
               setAutoOtaOn(next);
               setAutoOtaEnabled(next);
-              showSunriseToast(next ? 'Auto-updates enabled' : 'Manual update mode enabled');
+              showSunriseToast(next ? 'Auto-updates turned on' : 'Auto-updates turned off');
             }}
             className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
               autoOtaOn ? 'bg-[#0e9f8f]' : 'bg-[#e8e0d2]'
             }`}
           >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                autoOtaOn ? 'translate-x-5' : 'translate-x-0'
+            <motion.span
+              layout
+              transition={FLUTTER_SPRING}
+              className={`block w-5 h-5 rounded-full bg-white shadow absolute top-0.5 ${
+                autoOtaOn ? 'left-[22px]' : 'left-0.5'
               }`}
             />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {onCheckOnlineUpdate && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               disabled={otaStatus?.status === 'checking'}
               onClick={onCheckOnlineUpdate}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
+              className="flex-1 py-2.5 px-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
             >
-              <RotateCcw className={`w-3.5 h-3.5 text-[#ff5a1f] ${otaStatus?.status === 'checking' ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#ff5a1f] ${otaStatus?.status === 'checking' ? 'animate-spin' : ''}`} />
               <span>{otaStatus?.status === 'checking' ? 'Checking...' : 'Check Updates'}</span>
-            </button>
+            </motion.button>
           )}
           {onForceCleanRefresh && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => {
                 showSunriseToast('Refreshing app safely...');
                 onForceCleanRefresh();
               }}
-              className="py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#4a463d] font-bold text-xs whitespace-nowrap transition-colors"
+              className="py-2.5 px-3.5 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#4a463d] font-bold text-xs whitespace-nowrap transition-colors"
               title="Refreshes the app while keeping all your workouts, meals & photos safe"
             >
               Refresh App
-            </button>
-          )}
-          {otaStatus?.status === 'ready_deferred' && onApplyOnlineUpdate && (
-            <button
-              type="button"
-              onClick={onApplyOnlineUpdate}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs"
-            >
-              Apply Update Now
-            </button>
+            </motion.button>
           )}
         </div>
+        {otaStatus?.status === 'ready_deferred' && onApplyOnlineUpdate && (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            onClick={onApplyOnlineUpdate}
+            className="w-full py-2.5 px-4 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs shadow-md shadow-[#ff5a1f]/20"
+          >
+            Apply New Update
+          </motion.button>
+        )}
       </FlutterCard>
 
       {/* Account & Profiles */}
       <FlutterCard interactive={false} className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" />
+            <div className="w-8 h-8 rounded-xl bg-[#ff5a1f]/12 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" />
+            </div>
             <h3 className="font-bold text-[#16151a] text-base">
               Account &amp; Profiles
             </h3>
           </div>
           {onOpenProfileModal && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => onOpenProfileModal('list')}
-              className="px-3 py-1.5 rounded-xl bg-[#faf5ee] hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] font-semibold text-xs"
+              className="px-3 py-1.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs"
             >
               Manage
-            </button>
+            </motion.button>
           )}
         </div>
         <p className="text-xs text-[#8a8578] leading-relaxed">
-          Signed in as <strong className="text-[#16151a]">{accountSession?.account?.gmail || 'your Gmail'}</strong>. Changes save only to your account.
+          Signed in as <strong className="text-[#16151a]">{accountSession?.account?.gmail || 'your email'}</strong>. Everything stays private to you.
         </p>
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -471,14 +481,15 @@ export default function GymTrackProfileView({
             const pName = prof.data?.userProfile?.name || prof.name || 'Athlete';
             const color = prof.avatarColor || '#ff5a1f';
             return (
-              <button
+              <motion.button
                 key={prof.id}
                 type="button"
+                whileTap={{ scale: 0.95 }}
                 onClick={() => !isActive && onSwitchProfile?.(prof.id)}
                 className={`px-3 py-2 rounded-2xl border flex items-center gap-2 shrink-0 transition-all ${
                   isActive
-                    ? 'bg-white border-[#ff5a1f] text-[#16151a]'
-                    : 'bg-white border-[#efe8dc] text-[#4a463d] hover:border-slate-500'
+                    ? 'bg-white border-[#ff5a1f] text-[#16151a] shadow-sm'
+                    : 'bg-white border-[#efe8dc] text-[#4a463d] hover:border-[#ff5a1f]/40'
                 }`}
               >
                 <span
@@ -489,203 +500,361 @@ export default function GymTrackProfileView({
                 </span>
                 <span className="text-xs font-bold whitespace-nowrap">{pName}</span>
                 {isActive && <Check className="w-3.5 h-3.5 text-[#ff5a1f]" />}
-              </button>
+              </motion.button>
             );
           })}
           {onOpenProfileModal && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={() => onOpenProfileModal('list')}
-              className="px-3 py-2 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-xs font-medium text-[#4a463d] hover:text-[#16151a] shrink-0"
+              className="px-3 py-2 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-xs font-bold text-[#4a463d] hover:text-[#16151a] shrink-0"
             >
-              Manage All
-            </button>
+              + Add / Switch
+            </motion.button>
           )}
         </div>
       </FlutterCard>
 
-      {/* Daily Summary & Email Export Card */}
-      {onOpenAccountModal && (
-        <FlutterCard interactive={false} className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#efe8dc]">
-            <div className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-[#ff5a1f]" />
-              <h3 className="font-bold text-[#16151a] text-base">
-                Daily Summary &amp; Share
-              </h3>
+      {/* REDESIGNED: Your Day & Sharing (Daily Reports) */}
+      {onOpenAccountModal && (() => {
+        const savedDaysCount = Object.keys(dailyArchives || {}).length || 1;
+        return (
+          <FlutterCard interactive={false} accent="coral" className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <motion.div
+                  whileHover={{ rotate: -8, scale: 1.06 }}
+                  transition={FLUTTER_BOUNCE}
+                  className="w-10 h-10 rounded-2xl bg-[#ff5a1f]/15 flex items-center justify-center shrink-0"
+                >
+                  <Calendar className="w-5 h-5 text-[#ff5a1f]" />
+                </motion.div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-[#16151a] text-base leading-tight">
+                    Your Day &amp; Sharing
+                  </h3>
+                  <p className="text-[11px] text-[#8a8578] truncate">
+                    Easy daily recap &amp; one-tap share
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] text-[11px] font-bold whitespace-nowrap shrink-0">
+                {savedDaysCount} {savedDaysCount === 1 ? 'day' : 'days'}
+              </span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] text-xs font-medium">
-              {(() => {
-                const savedCount = Object.keys(dailyArchives || {}).length || 1;
-                return `${savedCount} ${savedCount === 1 ? 'day' : 'days'} saved`;
-              })()}
-            </span>
-          </div>
 
-          {accountSession?.account ? (
-            <div className="text-xs text-[#4a463d] space-y-1">
-              {accountSession.account.gmail && (
-                <div className="flex items-center gap-2 text-[#16151a]">
-                  <Mail className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  <span className="truncate">{accountSession.account.gmail}</span>
-                </div>
-              )}
-              {accountSession.account.phone && (
-                <div className="flex items-center gap-2 text-[#16151a]">
-                  <Phone className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
-                  <span>{accountSession.account.phone}</span>
-                </div>
-              )}
-              <p className="text-[11px] text-[#8a8578] pt-1">
-                Your calories, workouts &amp; steps are saved each day so you can view or share them anytime.
+            {accountSession?.account ? (
+              <div className="flex flex-wrap gap-1.5">
+                {accountSession.account.gmail && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-medium text-[#16151a] max-w-full">
+                    <Mail className="w-3.5 h-3.5 text-[#ff5a1f] shrink-0" />
+                    <span className="truncate">{accountSession.account.gmail}</span>
+                  </span>
+                )}
+                {accountSession.account.phone && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-medium text-[#16151a]">
+                    <Phone className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
+                    <span>{accountSession.account.phone}</span>
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-[#8a8578] leading-relaxed px-3.5 py-2.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
+                Sign in with Gmail or phone to save every day automatically and share it with one tap.
               </p>
+            )}
+
+            {/* 3 Interactive Quick Action Cards */}
+            <div className="grid grid-cols-3 gap-2">
+              <motion.button
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.94 }}
+                transition={FLUTTER_BOUNCE}
+                onClick={() => onOpenAccountModal('send')}
+                className="p-3 rounded-2xl bg-[#ff5a1f] text-white shadow-md shadow-[#ff5a1f]/25 flex flex-col items-center gap-1.5 text-center"
+              >
+                <Send className="w-4 h-4" />
+                <span className="text-xs font-extrabold leading-none">Share</span>
+                <span className="text-[10px] text-white/80 leading-none">Today</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.94 }}
+                transition={FLUTTER_BOUNCE}
+                onClick={() => onOpenAccountModal('vault')}
+                className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] flex flex-col items-center gap-1.5 text-center transition-colors"
+              >
+                <History className="w-4 h-4 text-[#0e9f8f]" />
+                <span className="text-xs font-extrabold leading-none">Past Days</span>
+                <span className="text-[10px] text-[#8a8578] leading-none">
+                  {savedDaysCount} saved
+                </span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.94 }}
+                transition={FLUTTER_BOUNCE}
+                onClick={() => onOpenAccountModal('account')}
+                className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] flex flex-col items-center gap-1.5 text-center transition-colors"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" />
+                <span className="text-xs font-extrabold leading-none">
+                  {accountSession?.account ? 'Settings' : 'Sign In'}
+                </span>
+                <span className="text-[10px] text-[#8a8578] leading-none">
+                  {accountSession?.account ? 'Linked' : 'Free'}
+                </span>
+              </motion.button>
             </div>
-          ) : (
-            <p className="text-xs text-[#8a8578]">
-              Sign in with your <strong className="text-[#16151a]">Gmail</strong> or <strong className="text-[#16151a]">phone number</strong> to keep your progress backed up and easy to share.
-            </p>
-          )}
+          </FlutterCard>
+        );
+      })()}
 
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <button
+      {/* REDESIGNED: Your Data & Backup (Friendly Storage & Sync) */}
+      {(() => {
+        const workoutsCount = allState?.workoutLogs?.length || 0;
+        const weightsCount = allState?.weightLogs?.length || 0;
+        const photosCount = allState?.photos?.length || 0;
+        const updatesCount = allState?.activityLogs?.length || 0;
+        const savedTiles = [
+          { label: 'Workouts', count: workoutsCount, icon: Dumbbell, tint: 'bg-[#ff5a1f]/12', color: 'text-[#ff5a1f]' },
+          { label: 'Weigh-ins', count: weightsCount, icon: Scale, tint: 'bg-[#0e9f8f]/12', color: 'text-[#0e9f8f]' },
+          { label: 'Photos', count: photosCount, icon: Camera, tint: 'bg-[#ffd23f]/22', color: 'text-[#d97706]' },
+          { label: 'Updates', count: updatesCount, icon: Activity, tint: 'bg-rose-500/12', color: 'text-rose-500' }
+        ];
+        const isBackedUp = Boolean(backendLive);
+        const isSaving = syncStatus === 'syncing';
+        const isJustSaved = syncStatus === 'just_saved';
+
+        return (
+          <FlutterCard interactive={false} accent="teal" className="p-5 space-y-4">
+            {/* Friendly Hero Status Header */}
+            <div className="flex items-center gap-3">
+              <motion.div
+                animate={isSaving ? { rotate: 360 } : isJustSaved ? { scale: [1, 1.15, 1] } : {}}
+                transition={isSaving ? { duration: 1, repeat: Infinity, ease: 'linear' } : FLUTTER_SPRING}
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                  isJustSaved || isBackedUp
+                    ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
+                    : 'bg-[#ff5a1f]/15 text-[#ff5a1f]'
+                }`}
+              >
+                {isSaving ? (
+                  <RefreshCw className="w-6 h-6" />
+                ) : isJustSaved ? (
+                  <CheckCircle2 className="w-6 h-6" />
+                ) : isBackedUp ? (
+                  <Cloud className="w-6 h-6" />
+                ) : (
+                  <Smartphone className="w-6 h-6" />
+                )}
+              </motion.div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold text-[#16151a] text-base leading-tight">
+                    Your Data &amp; Backup
+                  </h3>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 whitespace-nowrap ${
+                      isBackedUp || isJustSaved
+                        ? 'bg-[#0e9f8f]/12 text-[#0e9f8f]'
+                        : 'bg-[#ff5a1f]/12 text-[#ff5a1f]'
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isBackedUp || isJustSaved ? 'bg-[#0e9f8f]' : 'bg-[#ff5a1f]'} animate-pulse`} />
+                    {backendLive === null ? 'Checking' : isJustSaved ? 'All Saved' : isBackedUp ? 'Safe Online' : 'On Phone'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#8a8578] mt-0.5 leading-snug">
+                  Everything saves automatically as you log meals, workouts &amp; photos.
+                </p>
+              </div>
+            </div>
+
+            {/* Interactive 4-Tile "What's Saved" Grid */}
+            <div className="grid grid-cols-4 gap-2">
+              {savedTiles.map((tile, idx) => {
+                const Icon = tile.icon;
+                return (
+                  <motion.button
+                    key={tile.label}
+                    type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...FLUTTER_SPRING, delay: idx * 0.04 }}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => {
+                      if (onOpenActivityFeed) {
+                        onOpenActivityFeed();
+                      } else {
+                        showSunriseToast(`${tile.count} ${tile.label.toLowerCase()} saved safely`);
+                      }
+                    }}
+                    className="p-2.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] hover:border-[#0e9f8f]/40 flex flex-col items-center gap-1 text-center transition-colors"
+                  >
+                    <span className={`w-7 h-7 rounded-xl ${tile.tint} flex items-center justify-center`}>
+                      <Icon className={`w-3.5 h-3.5 ${tile.color}`} />
+                    </span>
+                    <span className="font-condensed font-black text-xl leading-none text-[#16151a] tabular-nums">
+                      <AnimatedCounter value={tile.count} />
+                    </span>
+                    <span className="text-[9.5px] font-bold text-[#8a8578] leading-tight truncate max-w-full">
+                      {tile.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            {/* Big Friendly Primary Save Button */}
+            <motion.button
               type="button"
-              onClick={() => onOpenAccountModal('account')}
-              className="py-2.5 px-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-95 text-white font-condensed font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{accountSession?.account ? 'Account' : 'Sign In'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenAccountModal('send')}
-              className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#16151a] font-bold text-[11px] flex items-center justify-center gap-1 transition-all"
-            >
-              <Send className="w-3.5 h-3.5 text-[#0e9f8f]" />
-              <span>Share Day</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenAccountModal('vault')}
-              className="py-2.5 px-2 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] active:scale-95 border border-[#efe8dc] text-[#16151a] font-semibold text-xs flex items-center justify-center gap-1 transition-all"
-            >
-              <Archive className="w-3.5 h-3.5 text-[#ff5a1f]" />
-              <span>Past Days</span>
-            </button>
-          </div>
-        </FlutterCard>
-      )}
-
-      {/* Backup & Save Status Card */}
-      <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#efe8dc]">
-          <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-[#ff5a1f]" />
-            <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base">Backup &amp; Sync</h3>
-          </div>
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] text-[11px] font-bold">
-            <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#0e9f8f] animate-pulse'}`}></span>
-            {backendLive === null
-              ? 'Checking...'
-              : backendLive
-              ? 'Backed Up'
-              : 'Saved on Phone'}
-          </span>
-        </div>
-
-        <div className="py-3 text-xs text-[#4a463d] space-y-2">
-          <div className="flex justify-between gap-2">
-            <span className="text-[#8a8578]">Saved where</span>
-            <span className="text-[#16151a] font-bold text-right">
-              {backendLive === null
-                ? 'Connecting...'
-                : backendLive
-                ? 'Your TRIBE Account'
-                : 'On This Device'}
-            </span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[#8a8578]">Auto-save</span>
-            <span className="text-[#0e9f8f] font-bold">Always on</span>
-          </div>
-        </div>
-
-        <div className="pt-3 border-t border-[#efe8dc] flex items-center justify-between gap-3">
-          <button
-            onClick={handleForceSync}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f] text-[#16151a] font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5"
-          >
-            <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" /> {backendLive ? 'Back Up Now' : 'Save Now'}
-          </button>
-          <button
-            onClick={onResetDatabase}
-            className="py-2.5 px-3 rounded-xl bg-white hover:bg-rose-500/20 text-[#8a8578] hover:text-rose-500 border border-[#efe8dc] text-xs font-bold transition-colors"
-            title="Start fresh"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="pt-2 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleExportJSON}
-              className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-              title="Download a backup copy of your workouts, meals & progress"
-            >
-              <Download className="w-4 h-4 text-[#ff5a1f] shrink-0" />
-              <span className="whitespace-nowrap">Save Backup</span>
-            </button>
-
-            <label
-              className={`py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#0e9f8f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                !onImportDatabase ? 'opacity-50 pointer-events-none' : ''
+              whileTap={{ scale: 0.97 }}
+              transition={FLUTTER_BOUNCE}
+              disabled={isSaving}
+              onClick={handleForceSync}
+              className={`w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md ${
+                isJustSaved
+                  ? 'bg-[#0e9f8f] text-white shadow-[#0e9f8f]/25'
+                  : 'sunrise-btn tribe-interactive-shimmer text-white'
               }`}
-              title="Restore workouts, meals & photos from a saved backup"
             >
-              <Upload className="w-4 h-4 text-[#0e9f8f] shrink-0" />
-              <span className="whitespace-nowrap">Restore Backup</span>
-              <input
-                key={restoreInputKey}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleSelectRestoreFile}
-                aria-label="Restore TRIBE backup"
-                className="sr-only"
-              />
-            </label>
-          </div>
+              {isSaving ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>Saving your progress...</span>
+                </>
+              ) : isJustSaved ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>All Saved!</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Save Everything Now</span>
+                </>
+              )}
+            </motion.button>
 
-          <button
-            type="button"
-            onClick={onOpenActivityFeed}
-            className="w-full py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Activity className="w-4 h-4 text-[#8a8578]" />
-            <span>Recent Activity ({allState?.activityLogs?.length || 0})</span>
-          </button>
-        </div>
+            {/* Collapsible Friendly Backup File Options */}
+            <div className="rounded-2xl border border-[#efe8dc] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowFileOptions((v) => !v)}
+                className="w-full px-3.5 py-2.5 bg-[#faf5ee] flex items-center justify-between text-xs font-bold text-[#4a463d] hover:text-[#16151a] transition-colors"
+              >
+                <span>Keep or bring back a backup copy</span>
+                <motion.span animate={{ rotate: showFileOptions ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                  <ChevronDown className="w-4 h-4" />
+                </motion.span>
+              </button>
 
-        <ConfirmDialog
-          isOpen={Boolean(pendingRestore)}
-          title="Restore Backup?"
-          message={
-            pendingRestore
-              ? `Restore "${pendingRestore.fileName}" (${pendingRestore.summary.workouts} workouts, ${pendingRestore.summary.weights} weigh-ins, ${pendingRestore.summary.measurements} measurements, ${pendingRestore.summary.photos} photos)? Existing items will be updated.`
-              : ''
-          }
-          confirmText="Restore"
-          onCancel={() => setPendingRestore(null)}
-          onConfirm={() => {
-            if (pendingRestore?.data && onImportDatabase) {
-              onImportDatabase(pendingRestore.data);
-              showNotice('Backup restored!');
-              showSunriseToast('Backup restored!');
-            }
-            setPendingRestore(null);
-          }}
-        />
-      </div>
+              <AnimatePresence initial={false}>
+                {showFileOptions && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="p-3 bg-white space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={handleExportJSON}
+                          className="p-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/40 flex flex-col items-start gap-1 text-left transition-colors"
+                        >
+                          <span className="w-8 h-8 rounded-xl bg-[#ff5a1f]/12 flex items-center justify-center">
+                            <Download className="w-4 h-4 text-[#ff5a1f]" />
+                          </span>
+                          <span className="text-xs font-extrabold text-[#16151a]">Download Copy</span>
+                          <span className="text-[10px] text-[#8a8578] leading-snug">
+                            Save a file to your phone
+                          </span>
+                        </motion.button>
+
+                        <motion.label
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.95 }}
+                          className={`p-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] hover:border-[#0e9f8f]/40 flex flex-col items-start gap-1 text-left transition-colors cursor-pointer ${
+                            !onImportDatabase ? 'opacity-50 pointer-events-none' : ''
+                          }`}
+                        >
+                          <span className="w-8 h-8 rounded-xl bg-[#0e9f8f]/12 flex items-center justify-center">
+                            <Upload className="w-4 h-4 text-[#0e9f8f]" />
+                          </span>
+                          <span className="text-xs font-extrabold text-[#16151a]">Restore Copy</span>
+                          <span className="text-[10px] text-[#8a8578] leading-snug">
+                            Open a saved backup file
+                          </span>
+                          <input
+                            key={restoreInputKey}
+                            type="file"
+                            accept=".json,application/json"
+                            onChange={handleSelectRestoreFile}
+                            aria-label="Restore TRIBE backup copy"
+                            className="sr-only"
+                          />
+                        </motion.label>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#efe8dc]">
+                        <button
+                          type="button"
+                          onClick={onOpenActivityFeed}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#ff5a1f] hover:underline"
+                        >
+                          <Activity className="w-3.5 h-3.5" />
+                          <span>See Recent Activity ({updatesCount})</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={onResetDatabase}
+                          className="text-[11px] font-bold text-[#8a8578] hover:text-rose-500 transition-colors"
+                        >
+                          Start fresh
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <ConfirmDialog
+              isOpen={Boolean(pendingRestore)}
+              title="Restore this backup?"
+              message={
+                pendingRestore
+                  ? `Bring back "${pendingRestore.fileName}" (${pendingRestore.summary.workouts} workouts, ${pendingRestore.summary.weights} weigh-ins, ${pendingRestore.summary.measurements} measurements, ${pendingRestore.summary.photos} photos)?`
+                  : ''
+              }
+              confirmText="Restore Copy"
+              onCancel={() => setPendingRestore(null)}
+              onConfirm={() => {
+                if (pendingRestore?.data && onImportDatabase) {
+                  onImportDatabase(pendingRestore.data);
+                  showNotice('Backup copy restored!');
+                  showSunriseToast('Backup copy restored!');
+                }
+                setPendingRestore(null);
+              }}
+            />
+          </FlutterCard>
+        );
+      })()}
 
       {/* Edit Targets & Profile Form */}
       <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl">

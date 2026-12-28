@@ -1,8 +1,8 @@
 {
-  "versionCode": 122,
+  "versionCode": 123,
   "minNativeVersionCode": 1,
-  "versionName": "1.7.2",
-  "webVersion": "1.7.2",
+  "versionName": "1.7.3",
+  "webVersion": "1.7.3",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Simple & animated v1.7.2: redesigned Daily Summary & Recent Activity modals with visual stat cards and spring animations, and removed technical jargon (Precise Log, Vault, Webhook, Audit Trail, BMR/TDEE, Brzycki, env vars) across the entire app for everyday users."
+  "notes": "Redesigned Profile hub v1.7.3 (background animations completely untouched): simple interactive Your Day & Sharing, Your Data & Backup with live saved counts, animated save button, plain-English Download/Restore Copy cards, and cleaner App Updates card."
 }
