@@ -1145,7 +1145,7 @@ export default function AppleWatchSyncCard({
                 <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">
-                      <Moon className="w-3.5 h-3.5 text-indigo-500" /> Sleep Analysis
+                      <Moon className="w-3.5 h-3.5 text-[#0e9f8f]" /> Sleep Summary
                     </span>
                     <span className="text-[10px] font-mono text-[#8a8578]">
                       {w.sleepHours != null ? `${w.sleepHours} hrs` : 'No sleep synced'}

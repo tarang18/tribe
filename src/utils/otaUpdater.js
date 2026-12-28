@@ -3,7 +3,7 @@ const LEGACY_CACHE_NAMES = ['tribe-ota-cache-v1'];
 const AUTO_OTA_PREF_KEY = 'tribe_auto_ota_enabled';
 const OTA_ATTEMPT_KEY = 'tribe_ota_attempt_guard';
 const OTA_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
-const CURRENT_WEB_VERSION = '1.8.5';
+const CURRENT_WEB_VERSION = '1.8.6';
 
 export function getAutoOtaEnabled() {
   if (typeof window === 'undefined') return true;

@@ -2,6 +2,9 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [1.8.6] — 2026-12-28
+- **Visual Polish & Dark-Mode Contrast**: Fixed dark-mode BMI marker dot visibility, redesigned Body Measurements target silhouette with tap support and neutral theme-safe fills, shortened heading + added `Ideal < 0.5` Waist/Height hint, unclipped Eat quick chips + comma-formatted calorie goal, and switched Sleep icon to Sunrise Teal.
+
 ## [1.8.5] — 2026-12-28
 - **Plain-English Copy Everywhere**: Removed remaining technical words across Music Wrapped, Spotify connection help, Nutrition, Measurements, Step file import, Phone Install guide, and Reset dialogs for a simpler everyday experience.
 

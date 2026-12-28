@@ -304,7 +304,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '1.8.5'}
+                Version {otaStatus?.webVersion || '1.8.6'}
               </span>
             </div>
           </div>

@@ -191,8 +191,8 @@ export default function BodyMeasurementsView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
-            <Ruler className="w-8 h-8 text-[#ff5a1f]" />
-            Body Circumference & Measurements
+            <Ruler className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff5a1f] shrink-0" />
+            <span>Body Measurements</span>
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
             Track muscle growth and waist changes with simple tape measurements.
@@ -235,7 +235,7 @@ export default function BodyMeasurementsView({
             <div className={`text-2xl font-condensed font-black ${whtr && Number(whtr) < 0.5 ? 'text-[#0e9f8f]' : 'text-[#16151a]'}`}>
               {whtr || '--'}
             </div>
-            <div className="text-[9px] font-mono text-[#8a8578]">Waist/Height</div>
+            <div className="text-[9px] font-mono text-[#8a8578]">Ideal &lt; 0.5</div>
           </div>
         </div>
       )}
@@ -246,20 +246,23 @@ export default function BodyMeasurementsView({
         {/* Interactive Anatomical SVG Body Map */}
         <div className="lg:col-span-1 p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl flex flex-col items-center justify-center">
           <h3 className="text-sm font-condensed font-black text-[#16151a] mb-1 uppercase tracking-wider">
-            Anatomical Target Zones
+            Target Body Zones
           </h3>
-          <p className="text-[11px] text-[#8a8578] mb-4 text-center font-mono">
-            Hover over body parts or metrics below to locate measurement sites.
+          <p className="text-[11px] text-[#8a8578] mb-4 text-center font-sans">
+            Tap any body zone to preview where to measure.
           </p>
 
           <div className="w-48 h-80 relative flex items-center justify-center">
-            <svg viewBox="0 0 200 360" className="w-full h-full drop-shadow-xl select-none">
+            <svg viewBox="0 0 200 360" className="w-full h-full drop-shadow-md select-none">
               {/* Head / Neck */}
-              <circle cx="100" cy="35" r="22" fill="#faf5ee" stroke="#d8cfc0" strokeWidth="2" />
+              <circle cx="100" cy="35" r="21" fill="rgba(148,140,126,0.18)" stroke="rgba(148,140,126,0.42)" strokeWidth="1.5" />
               <rect 
-                x="92" y="56" width="16" height="15" rx="3"
-                fill={activeHighlight === 'neck' ? '#ff5a1f' : '#e8e0d2'}
+                x="92" y="57" width="16" height="15" rx="4"
+                fill={activeHighlight === 'neck' ? '#ff5a1f' : 'rgba(148,140,126,0.28)'}
+                stroke={activeHighlight === 'neck' ? '#ff5a1f' : 'rgba(148,140,126,0.45)'}
+                strokeWidth="1"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'neck' ? null : 'neck')}
                 onMouseEnter={() => setActiveHighlight('neck')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
@@ -267,100 +270,124 @@ export default function BodyMeasurementsView({
               {/* Shoulders */}
               <path 
                 d="M50 82 Q100 68 150 82 L160 105 L40 105 Z" 
-                fill={activeHighlight === 'shoulders' ? '#ff5a1f' : '#faf5ee'} 
-                stroke="#d8cfc0"
+                fill={activeHighlight === 'shoulders' ? '#ff5a1f' : 'rgba(148,140,126,0.22)'}
+                stroke={activeHighlight === 'shoulders' ? '#ff5a1f' : 'rgba(148,140,126,0.42)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'shoulders' ? null : 'shoulders')}
                 onMouseEnter={() => setActiveHighlight('shoulders')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Chest */}
               <rect 
-                x="60" y="102" width="80" height="40" rx="6"
-                fill={activeHighlight === 'chest' ? '#ff5a1f' : '#e8e0d2'}
-                stroke="#d8cfc0"
+                x="60" y="103" width="80" height="39" rx="10"
+                fill={activeHighlight === 'chest' ? '#ff5a1f' : 'rgba(148,140,126,0.32)'}
+                stroke={activeHighlight === 'chest' ? '#ff5a1f' : 'rgba(148,140,126,0.48)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'chest' ? null : 'chest')}
                 onMouseEnter={() => setActiveHighlight('chest')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Biceps / Arms */}
               <rect 
-                x="32" y="105" width="22" height="55" rx="8"
-                fill={activeHighlight === 'arms' ? '#ff5a1f' : '#faf5ee'}
-                stroke="#d8cfc0"
+                x="32" y="106" width="22" height="56" rx="10"
+                fill={activeHighlight === 'arms' ? '#ff5a1f' : 'rgba(148,140,126,0.22)'}
+                stroke={activeHighlight === 'arms' ? '#ff5a1f' : 'rgba(148,140,126,0.42)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'arms' ? null : 'arms')}
                 onMouseEnter={() => setActiveHighlight('arms')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
-                x="146" y="105" width="22" height="55" rx="8"
-                fill={activeHighlight === 'arms' ? '#ff5a1f' : '#faf5ee'}
-                stroke="#d8cfc0"
+                x="146" y="106" width="22" height="56" rx="10"
+                fill={activeHighlight === 'arms' ? '#ff5a1f' : 'rgba(148,140,126,0.22)'}
+                stroke={activeHighlight === 'arms' ? '#ff5a1f' : 'rgba(148,140,126,0.42)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'arms' ? null : 'arms')}
                 onMouseEnter={() => setActiveHighlight('arms')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Waist */}
               <rect 
-                x="68" y="146" width="64" height="26" rx="4"
-                fill={activeHighlight === 'waist' ? '#ff5a1f' : '#faf5ee'}
+                x="68" y="146" width="64" height="25" rx="7"
+                fill={activeHighlight === 'waist' ? '#ff5a1f' : 'rgba(255,90,31,0.14)'}
                 stroke="#ff5a1f"
                 strokeWidth="1.5"
                 strokeDasharray="4 2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'waist' ? null : 'waist')}
                 onMouseEnter={() => setActiveHighlight('waist')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Hips */}
               <path 
-                d="M65 174 Q100 178 135 174 L142 205 Q100 215 58 205 Z"
-                fill={activeHighlight === 'hips' ? '#ff5a1f' : '#e8e0d2'}
-                stroke="#d8cfc0"
+                d="M65 175 Q100 179 135 175 L142 206 Q100 216 58 206 Z"
+                fill={activeHighlight === 'hips' ? '#ff5a1f' : 'rgba(148,140,126,0.28)'}
+                stroke={activeHighlight === 'hips' ? '#ff5a1f' : 'rgba(148,140,126,0.45)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'hips' ? null : 'hips')}
                 onMouseEnter={() => setActiveHighlight('hips')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Thighs */}
               <rect 
-                x="64" y="210" width="32" height="75" rx="8"
-                fill={activeHighlight === 'thighs' ? '#ff5a1f' : '#faf5ee'}
-                stroke="#d8cfc0"
+                x="64" y="211" width="32" height="74" rx="11"
+                fill={activeHighlight === 'thighs' ? '#ff5a1f' : 'rgba(148,140,126,0.22)'}
+                stroke={activeHighlight === 'thighs' ? '#ff5a1f' : 'rgba(148,140,126,0.42)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'thighs' ? null : 'thighs')}
                 onMouseEnter={() => setActiveHighlight('thighs')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
-                x="104" y="210" width="32" height="75" rx="8"
-                fill={activeHighlight === 'thighs' ? '#ff5a1f' : '#faf5ee'}
-                stroke="#d8cfc0"
+                x="104" y="211" width="32" height="74" rx="11"
+                fill={activeHighlight === 'thighs' ? '#ff5a1f' : 'rgba(148,140,126,0.22)'}
+                stroke={activeHighlight === 'thighs' ? '#ff5a1f' : 'rgba(148,140,126,0.42)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'thighs' ? null : 'thighs')}
                 onMouseEnter={() => setActiveHighlight('thighs')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
 
               {/* Calves */}
               <rect 
-                x="68" y="290" width="26" height="55" rx="6"
-                fill={activeHighlight === 'calves' ? '#ff5a1f' : '#e8e0d2'}
-                stroke="#d8cfc0"
+                x="68" y="290" width="26" height="54" rx="9"
+                fill={activeHighlight === 'calves' ? '#ff5a1f' : 'rgba(148,140,126,0.30)'}
+                stroke={activeHighlight === 'calves' ? '#ff5a1f' : 'rgba(148,140,126,0.45)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'calves' ? null : 'calves')}
                 onMouseEnter={() => setActiveHighlight('calves')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
               <rect 
-                x="106" y="290" width="26" height="55" rx="6"
-                fill={activeHighlight === 'calves' ? '#ff5a1f' : '#e8e0d2'}
-                stroke="#d8cfc0"
+                x="106" y="290" width="26" height="54" rx="9"
+                fill={activeHighlight === 'calves' ? '#ff5a1f' : 'rgba(148,140,126,0.30)'}
+                stroke={activeHighlight === 'calves' ? '#ff5a1f' : 'rgba(148,140,126,0.45)'}
+                strokeWidth="1.2"
                 className="transition-colors cursor-pointer"
+                onClick={() => setActiveHighlight(prev => prev === 'calves' ? null : 'calves')}
                 onMouseEnter={() => setActiveHighlight('calves')}
                 onMouseLeave={() => setActiveHighlight(null)}
               />
             </svg>
           </div>
+          {activeHighlight && (
+            <span className="mt-2 px-3 py-1 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] text-[11px] font-bold capitalize">
+              Zone: {activeHighlight}
+            </span>
+          )}
         </div>
 
         {/* Current Measurements Cards */}

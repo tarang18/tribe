@@ -731,11 +731,11 @@ export default function NutritionTrackerView({
         <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
           <span className="text-[#8a8578] font-bold shrink-0 text-[10px] uppercase tracking-wider mr-0.5">Try:</span>
           {[
-            { short: '3 eggs + toast', prompt: examplePrompts[0] },
-            { short: 'Chicken & rice', prompt: examplePrompts[1] },
-            { short: 'Whey + banana', prompt: examplePrompts[2] },
-            { short: 'Roti + paneer', prompt: examplePrompts[3] },
-            { short: 'Oats + milk', prompt: examplePrompts[4] }
+            { short: '3 eggs', prompt: examplePrompts[0] },
+            { short: 'Chicken rice', prompt: examplePrompts[1] },
+            { short: 'Whey shake', prompt: examplePrompts[2] },
+            { short: 'Paneer roti', prompt: examplePrompts[3] },
+            { short: 'Oats & milk', prompt: examplePrompts[4] }
           ].map((item, i) => (
             <button
               key={i}
@@ -744,7 +744,7 @@ export default function NutritionTrackerView({
                 setNaturalInput(item.prompt);
                 handleAnalyzeSentence(item.prompt);
               }}
-              className="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[11px] font-semibold transition-colors whitespace-nowrap"
+              className="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-[#faf5ee] text-[#4a463d] hover:text-[#16151a] border border-[#efe8dc] hover:border-[#ff5a1f]/40 text-[10.5px] font-semibold transition-colors whitespace-nowrap"
             >
               {item.short}
             </button>
@@ -758,7 +758,7 @@ export default function NutritionTrackerView({
               <div>
                 <h3 className="font-condensed font-black uppercase tracking-wider text-[#16151a] text-base flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-[#ff5a1f]" />
-                  AI Nutritional Analysis Breakdown
+                  Meal Breakdown
                 </h3>
                 <p className="text-xs text-[#8a8578]">
                   Identified {parsedPreviewItems.length} items. Review real calories and macros before logging:
@@ -881,7 +881,7 @@ export default function NutritionTrackerView({
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-4xl font-condensed font-black text-[#16151a]">{totalCals.toLocaleString()}</span>
-              <span className="text-xs font-mono font-bold text-[#8a8578]">/ {calGoal} kcal</span>
+              <span className="text-xs font-mono font-bold text-[#8a8578]">/ {calGoal.toLocaleString()} kcal</span>
             </div>
             <div className="mt-2 text-xs font-mono font-bold">
               {calGoal - totalCals >= 0 ? (

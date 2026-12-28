@@ -362,8 +362,12 @@ export default function WeightTrackerView({
                 </div>
                 {bmiInfo.bmi > 0 && (
                   <span
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white border-2 border-[#16151a] shadow-[0_1px_6px_rgba(0,0,0,0.45)]"
-                    style={{ left: `${bmiMarkerPct}%` }}
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full border-2 shadow-[0_1px_8px_rgba(0,0,0,0.65)]"
+                    style={{
+                      left: `${bmiMarkerPct}%`,
+                      backgroundColor: '#ffffff',
+                      borderColor: '#0f0e13'
+                    }}
                   />
                 )}
               </div>
