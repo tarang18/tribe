@@ -131,9 +131,11 @@ function NeonVinylDisc({ art, title = '', size = 'lg' }) {
           )}
         </div>
       </motion.div>
-      <div
-        className={`${size === 'lg' ? 'w-4 h-4' : 'w-2.5 h-2.5'} rounded-full bg-[#0b0816] border border-white/60 relative z-10`}
-      />
+      {art && (
+        <div
+          className={`${size === 'lg' ? 'w-4 h-4' : 'w-2.5 h-2.5'} rounded-full bg-[#0b0816] border border-white/60 relative z-10`}
+        />
+      )}
     </div>
   );
 }
@@ -406,19 +408,11 @@ export default function MonthlyMusicWrappedModal({
                 <Headphones className="w-5 h-5 stroke-[2.4]" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-nowrap">
-                  <h3 className="font-condensed font-black text-[17px] text-white uppercase tracking-[0.05em] leading-none whitespace-nowrap">
-                    Music Wrapped
-                  </h3>
-                  <span
-                    className="px-1.5 py-[3px] rounded text-[8.5px] font-black uppercase tracking-wider leading-none whitespace-nowrap shrink-0"
-                    style={{ background: theme.accent, color: theme.accentText }}
-                  >
-                    {summary.shortLabel}
-                  </span>
-                </div>
-                <p className="text-[10.5px] font-semibold text-white/60 mt-1 tracking-wide uppercase">
-                  {theme.tag}
+                <h3 className="font-condensed font-black text-[17px] text-white uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                  Music Wrapped
+                </h3>
+                <p className="text-[10.5px] font-semibold text-white/65 mt-1 tracking-wide uppercase whitespace-nowrap truncate">
+                  {theme.tag} · {summary.shortLabel}
                 </p>
               </div>
             </div>
