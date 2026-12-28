@@ -11,7 +11,7 @@
 <p>
   <a href="https://tarang18.github.io/tribe/"><img src="https://img.shields.io/badge/Live%20App-Open%20PWA-ff5a1f?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live App" /></a>
   <a href="https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk"><img src="https://img.shields.io/badge/Android-Download%20APK-0e9f8f?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
-  <a href="https://github.com/tarang18/tribe/releases/tag/android-latest"><img src="https://img.shields.io/badge/Version-v1.8.5-16151a?style=for-the-badge" alt="Version v1.8.5" /></a>
+  <a href="https://github.com/tarang18/tribe/releases/tag/android-latest"><img src="https://img.shields.io/badge/Version-v1.8.6-16151a?style=for-the-badge" alt="Version v1.8.6" /></a>
   <img src="https://img.shields.io/badge/Tests-34%20Passing-1DB954?style=for-the-badge" alt="34 Tests Passing" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4a463d?style=for-the-badge" alt="MIT License" /></a>
 </p>
@@ -38,7 +38,7 @@ Most fitness apps force you to juggle four separate apps during a single workout
   <img src="./docs/images/showcase-music-backup.png" alt="TRIBE Spotify Now Playing, Monthly Music Wrapped, and Cloud Backup in Night Ember theme" width="100%" />
 </p>
 
-> Every image above is a real screenshot captured from **TRIBE v1.8.5** (Sunrise Light & Night Ember themes).
+> Every image above is a real screenshot captured from **TRIBE v1.8.6** (Sunrise Light & Night Ember themes).
 
 ---
 
