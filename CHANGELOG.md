@@ -2,6 +2,12 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [2.0.1] — 2026-12-28
+- **Smart Calorie Cooldown**: After applying a new calorie target, TRIBE waits 7 days (`Target locked in`) before suggesting another shift so your body has time to respond instead of nagging immediately.
+- **Focus Mode `TABS` Button**: Browse Routines, Exercises, History, or PRs right in the middle of a live workout without discarding or losing your session — tap **Live Session** to jump straight back.
+- **Dark-Mode Chart Fix**: Fixed `8-Week Volume Progression` empty week bars turning bright white in Night Ember Dark mode.
+- **Accessibility & Plain-English Polish**: Added screen-reader label to the Auto-Update switch, replaced `"Sync server"` offline banner with friendly copy, changed export toast to `"Saved X workouts to file!"`, and added `kg`/`lbs` unit label to `All-Time Volume`.
+
 ## [2.0.0] — 2026-12-28
 - **Next Set Coach (Auto Progressive Overload)**: Analyzes your last session inside active Focus Mode and suggests your exact next working weight & reps, with 1-tap **Use Target** pre-fill and 1-tap **Add Warm-Ups** (`50% / 70% / 85%` plate-rounded ramp sets).
 - **Set Type Toggles (`W` / `#` / `D`)**: Tap any set badge to switch between Warm-Up, Working, and Drop sets. Warm-up sets are now safely excluded from PR detection and progression targets.

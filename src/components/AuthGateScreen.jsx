@@ -510,7 +510,7 @@ export default function AuthGateScreen({
 
           {cloudOffline && (
             <div className="p-3 rounded-2xl bg-[#ffd23f]/25 border border-[#ffd23f] text-[#16151a] text-xs font-medium">
-              Sync server appears unreachable right now.
+              Offline right now — you can still try TRIBE without an account.
             </div>
           )}
 

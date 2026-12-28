@@ -318,7 +318,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '2.0.0'}
+                Version {otaStatus?.webVersion || '2.0.1'}
               </span>
             </div>
           </div>
@@ -362,6 +362,7 @@ export default function GymTrackProfileView({
           <button
             type="button"
             role="switch"
+            aria-label="Update automatically"
             aria-checked={autoOtaOn}
             onClick={() => {
               const next = !autoOtaOn;

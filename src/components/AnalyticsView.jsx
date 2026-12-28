@@ -317,7 +317,7 @@ export default function AnalyticsView({
     a.download = `tribe_workouts_${getLocalDateString()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showSunriseToast(`Exported ${workoutLogs.length} workouts to CSV`);
+    showSunriseToast(`Saved ${workoutLogs.length} workouts to file!`);
   };
 
   return (
@@ -380,8 +380,9 @@ export default function AnalyticsView({
 
         <div className="p-4 rounded-2xl bg-white border border-[#efe8dc] shadow-md">
           <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">All-Time Volume</div>
-          <div className="text-3xl font-condensed font-black text-[#16151a] tabular-nums">
+          <div className="text-3xl font-condensed font-black text-[#16151a] tabular-nums flex items-baseline gap-1">
             {convert(totalVolumeAllTime).toLocaleString()}
+            <span className="text-xs font-mono text-[#8a8578]">{unitLabel}</span>
           </div>
           <div className="text-[11px] text-[#0e9f8f] font-mono font-bold mt-1 flex items-center gap-1">
             {weekDeltaPct !== null ? (
@@ -658,12 +659,15 @@ export default function AnalyticsView({
                   <div
                     className={`w-full rounded-t-lg transition-all duration-300 ${
                       w.volumeKg === 0
-                        ? 'bg-[#f1ebe0]'
+                        ? ''
                         : isSelected
                         ? 'bg-[#ff5a1f] shadow-md shadow-[#ff5a1f]/30'
                         : 'bg-[#ff5a1f]/40 group-hover:bg-[#ff5a1f]/75'
                     }`}
-                    style={{ height: `${pct}%` }}
+                    style={{
+                      height: `${pct}%`,
+                      ...(w.volumeKg === 0 ? { backgroundColor: 'rgba(148,140,126,0.22)' } : {})
+                    }}
                   />
                 </div>
                 <span className={`text-[9px] font-mono font-bold truncate max-w-full ${isSelected ? 'text-[#ff5a1f]' : 'text-[#8a8578]'}`}>

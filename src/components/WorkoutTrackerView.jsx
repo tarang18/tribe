@@ -873,6 +873,15 @@ export default function WorkoutTrackerView({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
+                        onClick={() => setSubTab('routines')}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-[#efe8dc] text-[10px] font-mono font-bold text-[#4a463d] hover:text-[#ff5a1f] hover:border-[#ff5a1f]/50 transition-colors whitespace-nowrap shrink-0"
+                        title="Browse routines, history, exercises, or PRs"
+                        aria-label="Browse all workout tabs"
+                      >
+                        TABS
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setShowPlateModal(true)}
                         className="p-2 rounded-lg bg-white border border-[#efe8dc] text-[#4a463d] hover:text-[#ff5a1f] transition-colors"
                         title="Barbell Plate Calculator"

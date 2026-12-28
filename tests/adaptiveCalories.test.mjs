@@ -79,3 +79,21 @@ test('nudges calories up when lean bulk weight is flat and respects safe floor',
   });
   assert.equal(floorRes.suggestedCalories, 1400);
 });
+
+test('respects 7-day cooldown after user applies a new target', () => {
+  const res = computeAdaptiveCalories({
+    weightLogs: [
+      { date: '2026-12-10', weightKg: 75.0 },
+      { date: '2026-12-18', weightKg: 75.0 },
+      { date: '2026-12-27', weightKg: 75.0 }
+    ],
+    dailyCalorieGoal: 2000,
+    goal: 'cut',
+    lastAdjustDate: '2026-12-26',
+    today
+  });
+  assert.equal(res.status, 'on_track');
+  assert.equal(res.deltaCalories, 0);
+  assert.equal(res.headline, 'Target locked in');
+  assert.equal(res.cooldownDaysLeft, 5);
+});

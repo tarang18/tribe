@@ -965,7 +965,8 @@ export default function NutritionTrackerView({
           targetWeightKg: userProfile?.targetWeightKg || userProfile?.currentWeightKg || 70,
           dailyCalorieGoal: calGoal,
           dailyProteinGoal: proteinGoal,
-          goal: userProfile?.goal
+          goal: userProfile?.goal,
+          lastAdjustDate: userProfile?.lastCalorieAdjustDate || ''
         });
         const isUp = adaptive.status === 'adjust_up';
         const isDown = adaptive.status === 'adjust_down';
@@ -1076,7 +1077,8 @@ export default function NutritionTrackerView({
                         dailyCalorieGoal: adaptive.suggestedCalories,
                         dailyProteinGoal: adaptive.suggestedProtein,
                         dailyCarbsGoal: adaptive.suggestedCarbs,
-                        dailyFatGoal: adaptive.suggestedFat
+                        dailyFatGoal: adaptive.suggestedFat,
+                        lastCalorieAdjustDate: todayDateStr
                       }));
                       if (onRecordActivity) {
                         onRecordActivity({

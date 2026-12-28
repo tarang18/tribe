@@ -38,6 +38,7 @@ export function computeAdaptiveCalories({
   dailyCalorieGoal = 2400,
   dailyProteinGoal = 140,
   goal,
+  lastAdjustDate = '',
   today = new Date(),
   windowDays = 21
 } = {}) {
@@ -47,6 +48,34 @@ export function computeAdaptiveCalories({
 
   const todayUtcMs = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const cutoffMs = todayUtcMs - windowDays * 86400000;
+
+  // Respect a 7-day cooldown after applying a new target so weight trend has time to respond
+  const lastAdjMs = parseIsoDayMs(lastAdjustDate);
+  if (Number.isFinite(lastAdjMs)) {
+    const daysSinceAdjust = Math.floor((todayUtcMs - lastAdjMs) / 86400000);
+    if (daysSinceAdjust >= 0 && daysSinceAdjust < 7) {
+      const waitDays = 7 - daysSinceAdjust;
+      return {
+        ready: true,
+        status: 'on_track',
+        goal: resolvedGoal,
+        goalLabel: cfg.label,
+        logsUsed: 0,
+        spanDays: 0,
+        currentCalories,
+        suggestedCalories: currentCalories,
+        deltaCalories: 0,
+        weeklyRateKg: 0,
+        targetRateKg: cfg.rateKgPerWeek,
+        suggestedProtein: Math.round(Number(dailyProteinGoal) || Math.max(80, Math.round((Number(currentWeightKg) || 70) * 1.9))),
+        suggestedCarbs: 0,
+        suggestedFat: 0,
+        cooldownDaysLeft: waitDays,
+        headline: 'Target locked in',
+        explanation: `You updated your target recently. Give your body ${waitDays} more ${waitDays === 1 ? 'day' : 'days'} before TRIBE suggests another shift.`
+      };
+    }
+  }
 
   // Deduplicate by date keeping the latest weigh-in per day
   const byDate = new Map();

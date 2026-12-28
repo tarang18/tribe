@@ -24,6 +24,7 @@ export function buildDailyCoachInsight({
     dailyCalorieGoal: userProfile?.dailyCalorieGoal || 2400,
     dailyProteinGoal: userProfile?.dailyProteinGoal || 140,
     goal: userProfile?.goal,
+    lastAdjustDate: userProfile?.lastCalorieAdjustDate || '',
     today: now
   });
 
