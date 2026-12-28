@@ -907,14 +907,14 @@ export default function AppleWatchSyncCard({
             </button>
           </div>
         </div>
-        <p className="text-[11px] font-mono text-[#8a8578] mt-1.5 leading-snug">
+        <p className="text-[11px] text-[#8a8578] mt-1.5 leading-snug">
           {isRealSynced
             ? `${w.deviceName || 'Health Sync'} • ${w.date || 'Today'}`
             : isNativeAndroid
             ? nativeHealthState?.allHealthPermissionsGranted === false
-              ? 'Grant Health Connect permissions to auto-sync vitals'
-              : 'Waiting for Health Connect vitals — tap Sync'
-            : 'Ready to sync via Wi-Fi Shortcut or XML import'}
+              ? 'Allow Health Connect access to sync automatically'
+              : 'Waiting for watch data — tap Sync'
+            : 'Connect your watch for heart rate & sleep'}
         </p>
       </div>
 
@@ -930,7 +930,7 @@ export default function AppleWatchSyncCard({
           { label: 'Avg BPM', val: isRealSynced && w.avgHeartRate !== null ? w.avgHeartRate : '--', icon: HeartPulse, iconColor: 'text-rose-400' },
           { label: 'Active Cal', val: isRealSynced && w.activeCalories !== null ? w.activeCalories : '--', icon: Flame, iconColor: 'text-orange-400' },
           { label: 'Exercise', val: isRealSynced && w.exerciseMinutes !== null ? `${w.exerciseMinutes}m` : '--', icon: Clock, iconColor: 'text-[#ff5a1f]' },
-          { label: 'Sleep', val: isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--', icon: Moon, iconColor: 'text-indigo-400' }
+          { label: 'Sleep', val: isRealSynced && w.sleepHours !== null ? `${w.sleepHours}h` : '--', icon: Moon, iconColor: 'text-[#0e9f8f]' }
         ].map((metric) => {
           const MetricIcon = metric.icon;
           return (

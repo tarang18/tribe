@@ -1,8 +1,8 @@
 {
-  "versionCode": 125,
+  "versionCode": 126,
   "minNativeVersionCode": 1,
-  "versionName": "1.8.0",
-  "webVersion": "1.8.0",
+  "versionName": "1.8.1",
+  "webVersion": "1.8.1",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Feature release v1.8.0: Monthly Music Wrapped — real-time Spotify listening tracker (songs played, minutes listened, top songs, top artists, peak time of day, music personality, daily rhythm chart, month switcher, start-of-month ready banner, and 1-tap Share)."
+  "notes": "Design critic pass v1.8.1: studio-grade blurred-artwork Spotify Now Playing deck + enriched Monthly Wrapped strip, cleaner mini-player layout, single-row EAT quick prompts, high-contrast BMI marker dot in dark mode, calmer empty step bars, and cleaner Watch card copy."
 }

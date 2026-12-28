@@ -323,25 +323,25 @@ export default function SpotifyMiniPlayer({
               </motion.div>
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <MiniEqBars playing={isPlaying} />
-                  <p className="text-[12.5px] font-extrabold text-white truncate leading-tight tracking-tight group-hover:text-[#5be49b] transition-colors">
-                    {reconnectRequired && !track ? 'Spotify Session Paused' : track?.title || 'Spotify Connected'}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
-                  <p className="text-[10.5px] text-white/70 truncate leading-tight">
-                    {reconnectRequired
-                      ? 'Tap Reconnect for live audio'
-                      : track?.artist || spotifyState?.spotifyProfile?.displayName || 'Tap Speaker to pick device'}
-                  </p>
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <MiniEqBars playing={isPlaying} />
+                    <p className="text-[12.5px] font-extrabold text-white truncate leading-tight tracking-tight group-hover:text-[#5be49b] transition-colors">
+                      {reconnectRequired && !track ? 'Spotify Session Paused' : track?.title || 'Spotify Connected'}
+                    </p>
+                  </div>
                   {track?.durationMs > 0 && !reconnectRequired && (
-                    <span className="shrink-0 font-mono text-[9px] text-white/45 tabular-nums">
-                      · {formatMiniTime(liveProgressMs)}/{formatMiniTime(track.durationMs)}
+                    <span className="shrink-0 font-mono text-[9px] text-white/55 tabular-nums">
+                      {formatMiniTime(liveProgressMs)}
                     </span>
                   )}
                 </div>
+
+                <p className="text-[10.5px] text-white/75 truncate leading-tight mt-0.5">
+                  {reconnectRequired
+                    ? 'Tap Reconnect for live audio'
+                    : track?.artist || spotifyState?.spotifyProfile?.displayName || 'Tap Speaker to pick device'}
+                </p>
 
                 {deviceLabel && !reconnectRequired && (
                   <div className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-full bg-white/[0.07] border border-white/10 max-w-full">

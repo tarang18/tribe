@@ -353,14 +353,16 @@ export default function WeightTrackerView({
           </div>
           {healthyRange && (
             <div className="mt-2 space-y-1">
-              <div className="relative h-1.5 rounded-full overflow-hidden flex">
-                <div className="h-full bg-amber-400" style={{ width: '14%' }} />
-                <div className="h-full bg-[#0e9f8f]" style={{ width: '25.6%' }} />
-                <div className="h-full bg-[#ff5a1f]" style={{ width: '20.4%' }} />
-                <div className="h-full bg-rose-500 flex-1" />
+              <div className="relative h-1.5">
+                <div className="h-full rounded-full overflow-hidden flex">
+                  <div className="h-full bg-amber-400" style={{ width: '14%' }} />
+                  <div className="h-full bg-[#0e9f8f]" style={{ width: '25.6%' }} />
+                  <div className="h-full bg-[#ff5a1f]" style={{ width: '20.4%' }} />
+                  <div className="h-full bg-rose-500 flex-1" />
+                </div>
                 {bmiInfo.bmi > 0 && (
                   <span
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#16151a] border-2 border-white shadow"
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white border-2 border-[#16151a] shadow-[0_1px_6px_rgba(0,0,0,0.45)]"
                     style={{ left: `${bmiMarkerPct}%` }}
                   />
                 )}

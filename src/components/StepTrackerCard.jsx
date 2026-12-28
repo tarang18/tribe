@@ -787,16 +787,18 @@ export default function StepTrackerCard({
               const dayChar = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()];
               return (
                 <div key={iso} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
-                  <span className="font-mono text-[8px] font-bold text-[#8a8578]">
-                    {stepsVal >= 1000 ? `${(stepsVal / 1000).toFixed(1)}k` : stepsVal}
+                  <span className={`font-mono text-[8px] font-bold ${stepsVal > 0 ? 'text-[#8a8578]' : 'opacity-0'}`}>
+                    {stepsVal >= 1000 ? `${(stepsVal / 1000).toFixed(1)}k` : stepsVal || '0'}
                   </span>
                   <div className="w-full flex-1 flex items-end">
                     <motion.div
                       initial={{ height: '6%' }}
-                      animate={{ height: `${pctH}%` }}
+                      animate={{ height: `${stepsVal > 0 ? Math.max(10, pctH) : 7}%` }}
                       transition={{ ...FLUTTER_SPRING, delay: i * 0.04 }}
                       className={`w-full rounded-t-[10px] rounded-b-[4px] ${
-                        isTodayBar
+                        stepsVal <= 0
+                          ? 'bg-[#efe8dc]'
+                          : isTodayBar
                           ? 'bg-[#0e9f8f]'
                           : 'bg-gradient-to-b from-[#ff5a1f] to-[#ffd23f]'
                       }`}
