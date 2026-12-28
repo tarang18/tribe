@@ -2,6 +2,13 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [1.9.0] — 2026-12-28
+- **Try Without Account**: Start tracking immediately on your phone with zero sign-in friction and zero background network errors; connect an account anytime from Profile without losing your logs.
+- **Import Workouts (Strong / Hevy / FitNotes / TRIBE)**: Bring your past strength sessions right into History with automatic app detection, `kg`/`lbs` conversion, duplicate skipping, and preview confirmation.
+- **Smart Calorie Check-In**: Gentle trend-based daily calorie recommendations computed from your recent weigh-ins and goal (Cut / Maintain / Bulk), with one-tap target updates.
+- **Interactive Muscle Recovery Map**: Tap any muscle group in Progress → Heatmap to see readiness (`Ready` / `Resting` / `Recovering`), freshness percentage, hours since last trained, and weekly set load.
+- **Everyday Indian Meal Staples**: Added `2 Roti + Sabzi`, `Poha Bowl`, and `Curd Rice` to one-tap quick logging in Eat.
+
 ## [1.8.6] — 2026-12-28
 - **Visual Polish & Dark-Mode Contrast**: Fixed dark-mode BMI marker dot visibility, redesigned Body Measurements target silhouette with tap support and neutral theme-safe fills, shortened heading + added `Ideal < 0.5` Waist/Height hint, unclipped Eat quick chips + comma-formatted calorie goal, and switched Sleep icon to Sunrise Teal.
 

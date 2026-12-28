@@ -30,6 +30,7 @@ import {
   computeWeeklyVolume
 } from '../utils/analyticsMetrics';
 import { computeWatchReadiness } from '../utils/watchReadiness';
+import { computeMuscleRecovery } from '../utils/muscleRecovery';
 import { showSunriseToast } from '../utils/celebrate';
 
 const MUSCLE_BY_ID = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.muscle]));
@@ -56,6 +57,9 @@ export default function AnalyticsView({
   const [selectedDayIso, setSelectedDayIso] = useState(null);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(7);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [selectedMuscleZone, setSelectedMuscleZone] = useState(null);
+
+  const recovery = useMemo(() => computeMuscleRecovery(workoutLogs), [workoutLogs]);
 
   // Total volume all-time
   const totalVolumeAllTime = useMemo(
@@ -340,6 +344,215 @@ export default function AnalyticsView({
           </div>
         </div>
       </div>
+
+      {/* Interactive Muscle Recovery Map */}
+      {(() => {
+        const z = recovery.zones;
+        const inspected = selectedMuscleZone ? z[selectedMuscleZone] : null;
+        const toggleZone = (id) => setSelectedMuscleZone((prev) => (prev === id ? null : id));
+        const zoneStyle = (id) => ({
+          fill: z[id]?.fill || 'rgba(14, 159, 143, 0.38)',
+          stroke: z[id]?.stroke || '#0e9f8f',
+          strokeWidth: selectedMuscleZone === id ? 3.2 : 1.3
+        });
+
+        return (
+          <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#efe8dc]">
+              <div>
+                <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base">
+                  Muscle Recovery Map
+                </h3>
+                <p className="text-[11px] text-[#8a8578]">
+                  Tap any muscle group to see how fresh it feels from your last 7 days of training.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-[#0e9f8f]">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#0e9f8f' }} /> Ready
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#d97706]">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#d97706' }} /> Resting
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#ff5a1f]">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#ff5a1f' }} /> Recovering
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div className="md:col-span-5 flex flex-col items-center">
+                <div className="w-40 h-64 relative flex items-center justify-center">
+                  <svg viewBox="0 0 200 350" className="w-full h-full select-none">
+                    {/* Head */}
+                    <circle cx="100" cy="30" r="20" style={{ fill: 'rgba(148,140,126,0.16)', stroke: 'rgba(148,140,126,0.38)', strokeWidth: 1.2 }} />
+                    {/* Shoulders */}
+                    <path
+                      d="M50 74 Q100 60 150 74 L160 96 L40 96 Z"
+                      style={zoneStyle('shoulders')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('shoulders')}
+                    />
+                    {/* Chest */}
+                    <rect
+                      x="60" y="95" width="80" height="38" rx="10"
+                      style={zoneStyle('chest')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('chest')}
+                    />
+                    {/* Arms */}
+                    <rect
+                      x="32" y="98" width="22" height="58" rx="10"
+                      style={zoneStyle('arms')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('arms')}
+                    />
+                    <rect
+                      x="146" y="98" width="22" height="58" rx="10"
+                      style={zoneStyle('arms')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('arms')}
+                    />
+                    {/* Core */}
+                    <rect
+                      x="68" y="138" width="64" height="30" rx="8"
+                      style={zoneStyle('core')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('core')}
+                    />
+                    {/* Hips / Glutes */}
+                    <path
+                      d="M64 173 Q100 178 136 173 L142 204 Q100 214 58 204 Z"
+                      style={zoneStyle('hips')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('hips')}
+                    />
+                    {/* Thighs / Legs */}
+                    <rect
+                      x="63" y="210" width="33" height="72" rx="11"
+                      style={zoneStyle('thighs')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('thighs')}
+                    />
+                    <rect
+                      x="104" y="210" width="33" height="72" rx="11"
+                      style={zoneStyle('thighs')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('thighs')}
+                    />
+                    {/* Calves */}
+                    <rect
+                      x="67" y="287" width="27" height="52" rx="9"
+                      style={zoneStyle('calves')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('calves')}
+                    />
+                    <rect
+                      x="106" y="287" width="27" height="52" rx="9"
+                      style={zoneStyle('calves')}
+                      className="cursor-pointer transition-opacity hover:opacity-85"
+                      onClick={() => toggleZone('calves')}
+                    />
+                  </svg>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleZone('back')}
+                  className="mt-1 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors"
+                  style={{
+                    backgroundColor: z.back?.status === 'recovering' ? 'rgba(255,90,31,0.16)' : z.back?.status === 'resting' ? 'rgba(217,119,6,0.16)' : 'rgba(14,159,143,0.14)',
+                    borderColor: z.back?.stroke || '#0e9f8f',
+                    borderWidth: selectedMuscleZone === 'back' ? 2 : 1,
+                    color: z.back?.color || '#0e9f8f'
+                  }}
+                >
+                  Back · {z.back?.freshnessPct ?? 100}% ready
+                </button>
+              </div>
+
+              <div className="md:col-span-7 space-y-3">
+                {inspected ? (
+                  <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-black text-[#16151a]">{inspected.label}</span>
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white"
+                        style={{ backgroundColor: inspected.color }}
+                      >
+                        {inspected.statusLabel} · {inspected.freshnessPct}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#4a463d]">
+                      {inspected.hoursSince === null
+                        ? 'Not trained in the past 7 days — fully rested and ready to go.'
+                        : `Last trained ${
+                            inspected.hoursSince < 24
+                              ? `${inspected.hoursSince}h ago`
+                              : `${Math.round(inspected.hoursSince / 24)}d ago`
+                          }${inspected.lastExerciseName ? ` (${inspected.lastExerciseName})` : ''} · ${inspected.setsLast7d} sets this week.`}
+                    </p>
+                  </div>
+                ) : null}
+
+                <div>
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#0e9f8f] mb-1.5">
+                    Ready Today ({recovery.readyNow.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {recovery.readyNow.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => toggleZone(item.id)}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-transform active:scale-95"
+                        style={{
+                          backgroundColor: 'rgba(14, 159, 143, 0.12)',
+                          borderColor: selectedMuscleZone === item.id ? '#0e9f8f' : 'rgba(14, 159, 143, 0.3)',
+                          color: '#0e9f8f'
+                        }}
+                      >
+                        {item.label} · {item.freshnessPct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {recovery.recoveringNow.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#ff5a1f] mb-1.5">
+                      Still Recovering ({recovery.recoveringNow.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recovery.recoveringNow.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => toggleZone(item.id)}
+                          className="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-transform active:scale-95"
+                          style={{
+                            backgroundColor: item.status === 'recovering' ? 'rgba(255,90,31,0.16)' : 'rgba(217,119,6,0.16)',
+                            borderColor: item.stroke,
+                            borderWidth: selectedMuscleZone === item.id ? 2 : 1,
+                            color: item.color
+                          }}
+                        >
+                          {item.label} · {item.freshnessPct}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {recovery.totalRecentSessions === 0 && (
+                  <p className="text-[11px] text-[#8a8578]">
+                    Finish or import a workout and TRIBE will automatically track which muscles are recovering vs fresh.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 8-Week Volume Progression Chart */}
       <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md">

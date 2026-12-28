@@ -46,12 +46,12 @@ Most fitness apps force you to juggle four separate apps during a single workout
 
 | Area | Features |
 | :--- | :--- |
-| **Train** | Full 7-day weekly split, live one-handed workout focus mode, set/rep/RPE logging, PR detection, warm-up ramp & barbell plate calculator, rest timer, custom routines, repeat & edit past workouts |
-| **Eat** | Natural-language & voice meal logger, **1-tap Quick Meal Staples**, saved **Favorite Meals** (cloud-synced), copy previous day, daily macro rings, and hydration tracker |
-| **Proof** | Daily weigh-ins with 7-day trend & healthy range indicator, body tape measurements, progress photo slider, 365-day activity heatmap, strength PR board, and **8 real-data Milestones & Badges** |
+| **Train** | Full 7-day weekly split, live one-handed workout focus mode, set/rep/RPE logging, PR detection, warm-up ramp & barbell plate calculator, rest timer, custom routines, repeat & edit past workouts, **Import Workouts (Strong / Hevy / FitNotes / TRIBE CSV)** |
+| **Eat** | Natural-language & voice meal logger, **1-tap Quick Meal Staples (incl. Indian everyday foods)**, **Smart Calorie Check-In** (trend-based adaptive targets), saved **Favorite Meals** (cloud-synced), copy previous day, daily macro rings, and hydration tracker |
+| **Proof** | Daily weigh-ins with 7-day trend & healthy range indicator, **interactive Muscle Recovery Map**, body tape measurements, progress photo slider, 365-day activity heatmap, strength PR board, and **8 real-data Milestones & Badges** |
 | **Health & Steps** | Hardware pedometer step tracking + optional **Android Health Connect** sync (steps, active calories, heart rate, resting HR, sleep hours, and readiness tier) |
 | **Spotify & Monthly Wrapped** | Blurred-artwork Now Playing deck, floating mini-player across tabs, playback device picker, and **Monthly Music Wrapped** (counts real songs played, listening duration, top tracks, top artists, peak listening hours, and 1st–7th of month recap banner) |
-| **Sync, Backup & Updates** | Google Sign-In or email/passcode accounts, per-account isolated cloud sync (Upstash Redis / Vercel KV), safe exit flushes on app close, one-tap **Save Everything Now**, Download/Restore JSON backups, automated daily recap emails, and **silent online delta updates** (no forced APK redownloads) |
+| **Sync, Backup & Updates** | **Try Without Account** local mode (upgrade anytime without losing logs), Google Sign-In or email/passcode accounts, per-account isolated cloud sync (Upstash Redis / Vercel KV), safe exit flushes on app close, one-tap **Save Everything Now**, Download/Restore JSON backups, automated daily recap emails, and **silent online delta updates** (no forced APK redownloads) |
 
 ---
 

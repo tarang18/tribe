@@ -28,6 +28,7 @@ import {
   setStoredAccountSession
 } from '../utils/apiClient';
 import { normalizeEmail } from '../utils/dailyReportFormatter';
+import { createFreshProfileSnapshot } from '../data/defaultData';
 import {
   FlutterCard,
   AnimatedTribeLogo,
@@ -645,6 +646,36 @@ export default function AuthGateScreen({
                 </>
               )}
             </motion.button>
+
+            <button
+              type="button"
+              disabled={isBusy || googleBusy}
+              onClick={() => {
+                clearAllUserDataStorage({ clearSession: true });
+                const guestName = name.trim() || 'Guest';
+                const guestSession = {
+                  token: 'local_guest',
+                  account: {
+                    id: 'guest_local',
+                    name: guestName,
+                    gmail: '',
+                    isGuest: true
+                  }
+                };
+                const freshDb = createFreshProfileSnapshot({
+                  name: guestName,
+                  weightKg: Number(weightKg) || 70,
+                  goal
+                });
+                setStoredAccountSession(guestSession);
+                showSunriseToast('Welcome! Your data stays on this phone.');
+                onAuthenticated?.(guestSession, freshDb);
+              }}
+              className="w-full py-2.5 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-[#4a463d] hover:text-[#16151a] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60"
+            >
+              <User className="w-3.5 h-3.5 text-[#0e9f8f]" />
+              <span>Try Without Account</span>
+            </button>
           </form>
         </FlutterCard>
 

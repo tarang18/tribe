@@ -142,7 +142,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.8.6',
+    webVersion: '1.9.0',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -560,8 +560,8 @@ export default function App() {
   }, [applySnapshotToState]);
 
   const pullFromBackend = useCallback(async () => {
-    // Only authenticated Gmail accounts may read/sync cloud vaults
-    if (!accountSessionRef.current?.token) return;
+    // Only authenticated cloud accounts may read/sync cloud vaults
+    if (!accountSessionRef.current?.token || accountSessionRef.current?.account?.isGuest) return;
     // Wait until any pending local debounced edit finishes pushing
     if (syncTimerRef.current) return;
     const hasUrlStepsOverride =
@@ -953,7 +953,7 @@ export default function App() {
       syncTimerRef.current = null;
     }
     const base = overridePayload || pendingSyncPayloadRef.current;
-    if (!base || !accountSessionRef.current?.token) return null;
+    if (!base || !accountSessionRef.current?.token || accountSessionRef.current?.account?.isGuest) return null;
     pendingSyncPayloadRef.current = null;
     const payload = {
       ...base,
@@ -1082,7 +1082,7 @@ export default function App() {
   const autoEmailInFlightRef = useRef({});
   useEffect(() => {
     const acc = accountSession?.account;
-    if (!accountSession?.token || !acc?.id || !acc?.gmail) return undefined;
+    if (!accountSession?.token || !acc?.id || !acc?.gmail || acc?.isGuest) return undefined;
     if (acc.autoDailySave === false || acc.autoDailyEmail === false) return undefined;
 
     const tryAutonomousDailyEmail = async () => {
@@ -1662,6 +1662,7 @@ export default function App() {
                 setNutritionToday={setNutritionToday}
                 nutritionLogs={nutritionLogs}
                 setNutritionLogs={setNutritionLogs}
+                weightLogs={weightLogs}
                 userProfile={userProfile}
                 setUserProfile={setUserProfile}
                 onRecordActivity={recordActivity}

@@ -1,8 +1,8 @@
 {
-  "versionCode": 131,
+  "versionCode": 132,
   "minNativeVersionCode": 1,
-  "versionName": "1.8.6",
-  "webVersion": "1.8.6",
+  "versionName": "1.9.0",
+  "webVersion": "1.9.0",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/tribe/download.html",
   "privacyUrl": "https://tarang18.github.io/tribe/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/tribe/delete-account.html",
-  "notes": "Visual polish v1.8.6: crisp bright BMI dot in dark mode, sleek tap-friendly Body Measurements silhouette with Ideal < 0.5 guidance, unclipped Eat quick chips with comma-formatted calories, and Sunrise Teal sleep icon."
+  "notes": "Feature release v1.9.0: Try Without Account local mode, Import Workouts from Strong/Hevy/FitNotes/TRIBE, Smart Calorie Check-In adaptive targets, interactive Muscle Recovery Map, and quick Indian meal staples."
 }

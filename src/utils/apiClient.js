@@ -17,6 +17,24 @@ export function getStoredAccountSession() {
   }
 }
 
+export function isGuestSession(session = null) {
+  const active = session || getStoredAccountSession();
+  return Boolean(active?.account?.isGuest);
+}
+
+const GUEST_PUBLIC_API_PREFIXES = [
+  '/health',
+  '/ai/parse-food',
+  '/auth/config',
+  '/auth/login',
+  '/auth/google'
+];
+
+function isPublicForGuest(path) {
+  const p = String(path || '');
+  return GUEST_PUBLIC_API_PREFIXES.some((prefix) => p.startsWith(prefix));
+}
+
 export function setStoredAccountSession(session) {
   if (typeof window === 'undefined') return;
   if (!session?.account?.id || !session?.token) {
@@ -121,6 +139,9 @@ function buildAuthHeaders(extraHeaders = {}) {
 
 async function apiRequestDetailed(path, options = {}) {
   if (isStaticOnlyHost()) return { ok: false, status: 0, error: 'Static host' };
+  if (isGuestSession() && !isPublicForGuest(path)) {
+    return { ok: false, status: 0, guest: true, data: null, error: 'Saved on this phone only' };
+  }
   const timeoutMs = Number(options.timeoutMs || 12000);
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller && !options.signal ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -162,7 +183,8 @@ export function checkBackendHealth() {
 }
 
 export async function fetchBackendData({ cacheBust = true } = {}) {
-  if (!getStoredAccountSession()) return null;
+  const session = getStoredAccountSession();
+  if (!session || isGuestSession(session)) return null;
   const path = cacheBust ? `/data?_t=${Date.now()}` : '/data';
   const res = await apiRequestDetailed(path, { cache: 'no-store' });
   if (res.status === 401) {
@@ -172,7 +194,8 @@ export async function fetchBackendData({ cacheBust = true } = {}) {
 }
 
 export function syncBackendData(payload, { keepalive = false } = {}) {
-  if (!getStoredAccountSession()) return Promise.resolve(null);
+  const session = getStoredAccountSession();
+  if (!session || isGuestSession(session)) return Promise.resolve(null);
   const body = JSON.stringify(payload);
   return apiRequest('/sync', {
     method: 'POST',

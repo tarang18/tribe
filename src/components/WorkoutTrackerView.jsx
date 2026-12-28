@@ -24,11 +24,13 @@ import {
   Edit2,
   Copy,
   Share2,
-  StickyNote
+  StickyNote,
+  Upload
 } from 'lucide-react';
 import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
 import { formatWorkoutShareText } from '../utils/analyticsMetrics';
+import { parseWorkoutCsv } from '../utils/workoutCsvImport';
 import { getLocalDateString } from '../utils/dateUtils';
 const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
@@ -89,6 +91,7 @@ export default function WorkoutTrackerView({
   const [calcWeight, setCalcWeight] = useState(isMetric ? 100 : 225);
   const [calcReps, setCalcReps] = useState(5);
   const [historySearch, setHistorySearch] = useState('');
+  const [importInputKey, setImportInputKey] = useState(0);
   const [showCreateRoutineModal, setShowCreateRoutineModal] = useState(false);
   const [editingRoutineId, setEditingRoutineId] = useState(null);
   const [newRoutineName, setNewRoutineName] = useState('');
@@ -1478,9 +1481,77 @@ export default function WorkoutTrackerView({
           : workoutLogs;
         return (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-[#16151a]">Completed Workout Logbook</h2>
-            <span className="text-xs text-[#8a8578] font-mono font-bold whitespace-nowrap">{filteredLogs.length} / {workoutLogs.length} Sessions</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#16151a]">Completed Workout Logbook</h2>
+              <p className="text-[11px] text-[#8a8578]">
+                Bring past workouts from Strong, Hevy, FitNotes, or TRIBE.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <label
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a] text-xs font-bold shadow-sm cursor-pointer transition-colors"
+                title="Import past workouts from Strong, Hevy, FitNotes, or TRIBE"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                <span>Import Workouts</span>
+                <input
+                  key={importInputKey}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    setImportInputKey((k) => k + 1);
+                    if (!file) return;
+                    try {
+                      const text = await file.text();
+                      const res = parseWorkoutCsv(text, {
+                        existingWorkouts: workoutLogs,
+                        defaultWeightUnit: isMetric ? 'kg' : 'lbs'
+                      });
+                      if (!res.workouts.length) {
+                        const msg =
+                          res.skippedDuplicates > 0
+                            ? `All ${res.skippedDuplicates} workouts from ${res.formatLabel} are already in your log.`
+                            : (res.warnings?.[0] || 'No workouts found in that file.');
+                        showSunriseToast(msg, res.skippedDuplicates > 0 ? 'info' : 'error');
+                        return;
+                      }
+                      setConfirmState({
+                        title: `Import ${res.workouts.length} ${res.workouts.length === 1 ? 'workout' : 'workouts'}?`,
+                        message: `Found ${res.workouts.length} ${res.workouts.length === 1 ? 'session' : 'sessions'} (${res.totalSets} sets) from ${res.formatLabel}${
+                          res.skippedDuplicates > 0 ? ` — skipping ${res.skippedDuplicates} already saved` : ''
+                        }.`,
+                        confirmText: `Import ${res.workouts.length}`,
+                        onConfirm: () => {
+                          setConfirmState(null);
+                          setWorkoutLogs((prev) =>
+                            [...res.workouts, ...(Array.isArray(prev) ? prev : [])].sort((a, b) =>
+                              String(b?.date || '').localeCompare(String(a?.date || ''))
+                            )
+                          );
+                          if (onRecordActivity) {
+                            onRecordActivity({
+                              type: 'workout',
+                              date: getLocalDateString(),
+                              title: `Imported ${res.workouts.length} Workouts`,
+                              description: `Brought over from ${res.formatLabel} (${res.totalSets} sets)`,
+                              icon: 'Dumbbell',
+                              badgeColor: 'teal'
+                            });
+                          }
+                          showSunriseToast(`Imported ${res.workouts.length} workouts from ${res.formatLabel}!`);
+                        }
+                      });
+                    } catch {
+                      showSunriseToast('Could not read that workout file.', 'error');
+                    }
+                  }}
+                />
+              </label>
+              <span className="text-xs text-[#8a8578] font-mono font-bold whitespace-nowrap">{filteredLogs.length} / {workoutLogs.length} Sessions</span>
+            </div>
           </div>
 
           {workoutLogs.length > 0 && (
@@ -1510,7 +1581,9 @@ export default function WorkoutTrackerView({
           <div className="space-y-3">
             {filteredLogs.length === 0 ? (
               <div className="p-8 rounded-2xl bg-white border border-[#efe8dc] text-center text-xs text-[#8a8578]">
-                No workouts matched &ldquo;{historySearch}&rdquo;.
+                {historySearch.trim()
+                  ? <>No workouts matched &ldquo;{historySearch}&rdquo;.</>
+                  : 'No workouts logged yet — finish a session or tap Import Workouts above.'}
               </div>
             ) : filteredLogs.map((log) => {
               const displayVolume = isMetric ? log.totalVolumeKg : Math.round(kgToLbs(log.totalVolumeKg));

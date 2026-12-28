@@ -26,8 +26,12 @@ import {
   RotateCcw,
   Edit2,
   Star,
-  Copy
+  Copy,
+  Scale,
+  TrendingUp,
+  TrendingDown
 } from 'lucide-react';
+import { computeAdaptiveCalories } from '../utils/adaptiveCalories';
 import { 
   parseFoodSentenceWithAI, 
   calculateAthleteMetabolicTargets,
@@ -50,7 +54,10 @@ const QUICK_MEAL_STAPLES = [
   { id: 'q_chicken_rice', name: 'Chicken Rice', category: 'Lunch', calories: 520, protein: 40, carbs: 58, fat: 11 },
   { id: 'q_yogurt', name: 'Greek Yogurt', category: 'Snack', calories: 140, protein: 15, carbs: 8, fat: 5 },
   { id: 'q_paneer', name: 'Paneer Bowl', category: 'Dinner', calories: 380, protein: 24, carbs: 14, fat: 25 },
-  { id: 'q_dal_rice', name: 'Dal & Rice', category: 'Lunch', calories: 420, protein: 14, carbs: 74, fat: 7 }
+  { id: 'q_dal_rice', name: 'Dal & Rice', category: 'Lunch', calories: 420, protein: 14, carbs: 74, fat: 7 },
+  { id: 'q_roti_sabzi', name: '2 Roti + Sabzi', category: 'Dinner', calories: 340, protein: 10, carbs: 56, fat: 9 },
+  { id: 'q_poha', name: 'Poha Bowl', category: 'Breakfast', calories: 250, protein: 5, carbs: 44, fat: 6 },
+  { id: 'q_curd_rice', name: 'Curd Rice', category: 'Lunch', calories: 320, protein: 9, carbs: 54, fat: 7 }
 ];
 
 export default function NutritionTrackerView({
@@ -58,6 +65,7 @@ export default function NutritionTrackerView({
   setNutritionToday,
   nutritionLogs,
   setNutritionLogs,
+  weightLogs = [],
   userProfile,
   setUserProfile,
   onRecordActivity,
@@ -948,6 +956,151 @@ export default function NutritionTrackerView({
         </div>
 
       </div>
+
+      {/* SMART CALORIE CHECK-IN (Adaptive Daily Target) */}
+      {(() => {
+        const adaptive = computeAdaptiveCalories({
+          weightLogs,
+          currentWeightKg: userProfile?.currentWeightKg || 70,
+          targetWeightKg: userProfile?.targetWeightKg || userProfile?.currentWeightKg || 70,
+          dailyCalorieGoal: calGoal,
+          dailyProteinGoal: proteinGoal,
+          goal: userProfile?.goal
+        });
+        const isUp = adaptive.status === 'adjust_up';
+        const isDown = adaptive.status === 'adjust_down';
+        const isReady = adaptive.ready;
+        const canApply = isReady && adaptive.deltaCalories !== 0;
+
+        return (
+          <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: isUp
+                      ? 'rgba(14, 159, 143, 0.14)'
+                      : isDown
+                        ? 'rgba(255, 90, 31, 0.14)'
+                        : 'rgba(14, 159, 143, 0.12)'
+                  }}
+                >
+                  {isUp ? (
+                    <TrendingUp className="w-4 h-4 text-[#0e9f8f]" />
+                  ) : isDown ? (
+                    <TrendingDown className="w-4 h-4 text-[#ff5a1f]" />
+                  ) : (
+                    <Scale className="w-4 h-4 text-[#0e9f8f]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-condensed font-black uppercase tracking-wider text-[#16151a] text-base leading-none">
+                      Smart Calorie Check-In
+                    </h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                        isUp
+                          ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
+                          : isDown
+                            ? 'bg-[#ff5a1f]/15 text-[#ff5a1f]'
+                            : adaptive.status === 'on_track'
+                              ? 'bg-[#0e9f8f]/12 text-[#0e9f8f]'
+                              : 'bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578]'
+                      }`}
+                    >
+                      {adaptive.headline}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#8a8578] mt-1 leading-snug">
+                    {adaptive.explanation}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-full bg-[#faf5ee] border border-[#efe8dc] shrink-0">
+                {[
+                  { id: 'cut', label: 'Cut' },
+                  { id: 'maintain', label: 'Maintain' },
+                  { id: 'lean_bulk', label: 'Bulk' }
+                ].map((opt) => {
+                  const active = adaptive.goal === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setUserProfile((prev) => ({
+                          ...prev,
+                          goal: opt.id
+                        }))
+                      }
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors ${
+                        active ? 'bg-[#ff5a1f] text-white' : 'text-[#8a8578] hover:text-[#16151a]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {isReady && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#efe8dc]">
+                <div className="flex items-center gap-3 text-xs font-mono">
+                  <span className="text-[#8a8578]">
+                    Now <strong className="text-[#16151a]">{adaptive.currentCalories.toLocaleString()}</strong> kcal
+                  </span>
+                  {canApply && (
+                    <>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                      <span className="text-[#ff5a1f] font-bold">
+                        Suggested {adaptive.suggestedCalories.toLocaleString()} kcal
+                      </span>
+                    </>
+                  )}
+                  <span className="text-[10px] text-[#8a8578] hidden sm:inline">
+                    · {adaptive.logsUsed} weigh-ins / {adaptive.spanDays}d
+                  </span>
+                </div>
+
+                {canApply && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserProfile((prev) => ({
+                        ...prev,
+                        goal: adaptive.goal,
+                        dailyCalorieGoal: adaptive.suggestedCalories,
+                        dailyProteinGoal: adaptive.suggestedProtein,
+                        dailyCarbsGoal: adaptive.suggestedCarbs,
+                        dailyFatGoal: adaptive.suggestedFat
+                      }));
+                      if (onRecordActivity) {
+                        onRecordActivity({
+                          type: 'nutrition',
+                          date: todayDateStr,
+                          title: 'Adjusted Daily Target',
+                          description: `${adaptive.suggestedCalories.toLocaleString()} kcal (${adaptive.goalLabel})`,
+                          icon: 'Sparkles',
+                          badgeColor: 'teal'
+                        });
+                      }
+                      showSunriseToast(`Daily target updated to ${adaptive.suggestedCalories.toLocaleString()} kcal!`);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-xs font-bold shadow-sm transition-colors"
+                  >
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <span>Apply Target</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* HYDRATION STATION */}

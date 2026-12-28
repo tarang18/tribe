@@ -839,7 +839,7 @@ export default function AccountSyncModal({
           )}
 
           {/* TAB 3: FRIENDLY ACCOUNT & BACKUP */}
-          {activeTab === 'account' && !activeAccount && (
+          {activeTab === 'account' && (!activeAccount || activeAccount.isGuest) && (
             <motion.form
               key="tab-login"
               initial={{ opacity: 0, y: 10 }}
@@ -850,7 +850,15 @@ export default function AccountSyncModal({
               className="space-y-3"
             >
               <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#4a463d] leading-relaxed">
-                Sign in with your <strong className="text-[#ff5a1f]">Gmail</strong> to automatically keep your workouts, meals, and progress safe on any phone.
+                {activeAccount?.isGuest ? (
+                  <>
+                    Your workouts and meals on this phone will stay with you. Connect your <strong className="text-[#ff5a1f]">Gmail</strong> below to back them up anywhere.
+                  </>
+                ) : (
+                  <>
+                    Sign in with your <strong className="text-[#ff5a1f]">Gmail</strong> to automatically keep your workouts, meals, and progress safe on any phone.
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 text-[11px]">
@@ -939,7 +947,7 @@ export default function AccountSyncModal({
             </motion.form>
           )}
 
-          {activeTab === 'account' && activeAccount && (
+          {activeTab === 'account' && activeAccount && !activeAccount.isGuest && (
             <motion.form
               key="tab-account"
               initial={{ opacity: 0, y: 10 }}

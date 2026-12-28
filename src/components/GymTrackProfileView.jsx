@@ -98,11 +98,18 @@ export default function GymTrackProfileView({
 
   const isImperialProfile = (userProfile?.unitSystem || 'metric') === 'imperial';
   const isImperialForm = (profileForm?.unitSystem || 'metric') === 'imperial';
+  const isGuest = Boolean(accountSession?.account?.isGuest);
   const { themeMode, systemIsDark, setThemeMode } = useAppTheme();
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     setUserProfile(profileForm);
+    if (isGuest) {
+      setSyncStatus('just_saved');
+      setTimeout(() => setSyncStatus('saved'), 2200);
+      showNotice('Saved safely on your phone!');
+      return;
+    }
     setSyncStatus('syncing');
 
     // Sync to cloud backend
@@ -119,6 +126,13 @@ export default function GymTrackProfileView({
   };
 
   const handleForceSync = async () => {
+    if (isGuest) {
+      setSyncStatus('just_saved');
+      setTimeout(() => setSyncStatus('saved'), 2200);
+      showNotice('Saved safely on your phone!');
+      showSunriseToast('Saved on your phone!');
+      return;
+    }
     setSyncStatus('syncing');
     const result = onForceSync ? await onForceSync(allState) : await syncBackendData(allState);
     if (result?.success) {
@@ -304,7 +318,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '1.8.6'}
+                Version {otaStatus?.webVersion || '1.9.0'}
               </span>
             </div>
           </div>
@@ -431,9 +445,32 @@ export default function GymTrackProfileView({
             </motion.button>
           )}
         </div>
-        <p className="text-xs text-[#8a8578] leading-relaxed">
-          Signed in as <strong className="text-[#16151a]">{accountSession?.account?.gmail || 'your email'}</strong>. Everything stays private to you.
-        </p>
+        {isGuest ? (
+          <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[10px] font-bold">
+                <Smartphone className="w-3 h-3" /> On This Phone Only
+              </span>
+            </div>
+            <p className="text-xs text-[#8a8578] leading-relaxed">
+              You are trying TRIBE without an account. Everything saves privately on this phone — connect an account anytime to back it up.
+            </p>
+            {onOpenAccountModal && (
+              <button
+                type="button"
+                onClick={() => onOpenAccountModal('account')}
+                className="w-full py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>Connect Account to Back Up</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-[#8a8578] leading-relaxed">
+            Signed in as <strong className="text-[#16151a]">{accountSession?.account?.gmail || 'your email'}</strong>. Everything stays private to you.
+          </p>
+        )}
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {profiles.map((prof) => {
@@ -588,10 +625,10 @@ export default function GymTrackProfileView({
           { label: 'Photos', count: photosCount, icon: Camera, tint: 'bg-[#ffd23f]/22', color: 'text-[#d97706]' },
           { label: 'Updates', count: updatesCount, icon: Activity, tint: 'bg-rose-500/12', color: 'text-rose-500' }
         ];
-        const isBackedUp = Boolean(backendLive);
+        const isBackedUp = Boolean(backendLive) && !isGuest;
         const isSaving = syncStatus === 'syncing';
         const isJustSaved = syncStatus === 'just_saved';
-        const isSyncError = syncStatus === 'error';
+        const isSyncError = syncStatus === 'error' && !isGuest;
 
         return (
           <FlutterCard interactive={false} accent="teal" className="p-5 space-y-4">
@@ -633,11 +670,13 @@ export default function GymTrackProfileView({
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isSyncError ? 'bg-amber-500' : isBackedUp || isJustSaved ? 'bg-[#0e9f8f]' : 'bg-[#ff5a1f]'} animate-pulse`} />
-                    {backendLive === null ? 'Checking' : isSyncError ? 'Retry Sync' : isJustSaved ? 'All Saved' : isBackedUp ? 'Safe Online' : 'On Phone'}
+                    {isGuest ? 'On This Phone Only' : backendLive === null ? 'Checking' : isSyncError ? 'Retry Sync' : isJustSaved ? 'All Saved' : isBackedUp ? 'Safe Online' : 'On Phone'}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#8a8578] mt-0.5 leading-snug">
-                  Everything saves automatically as you log meals, workouts &amp; photos.
+                  {isGuest
+                    ? 'Saved privately on this phone. Connect an account anytime to back up across devices.'
+                    : 'Everything saves automatically as you log meals, workouts & photos.'}
                 </p>
               </div>
             </div>
@@ -704,7 +743,7 @@ export default function GymTrackProfileView({
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Save Everything Now</span>
+                  <span>{isGuest ? 'Keep Saved on This Phone' : 'Save Everything Now'}</span>
                 </>
               )}
             </motion.button>
@@ -1079,7 +1118,7 @@ export default function GymTrackProfileView({
           setDeleteAccountError('');
           setIsDeletingAccount(true);
           try {
-            if (accountSession?.token && !isStaticOnlyHost()) {
+            if (accountSession?.token && !isGuest && !isStaticOnlyHost()) {
               const res = await apiDeleteAccount();
               if (!res?.ok && res?.status !== 401 && res?.status !== 404) {
                 setDeleteAccountError(

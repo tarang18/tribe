@@ -52,6 +52,7 @@ export function createFreshProfileSnapshot({
   return {
     userProfile: {
       name: (name || 'Athlete').trim(),
+      goal: goal === 'cut' || goal === 'lean_bulk' ? goal : 'maintain',
       streak: 1,
       currentWeightKg: safeWeight,
       weightChangeKg: 0,
