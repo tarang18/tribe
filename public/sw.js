@@ -56,6 +56,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const isStandaloneHtml =
+    /\/(download|privacy|terms|delete-account)\.html$/i.test(url.pathname);
+
+  if (isStandaloneHtml) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+          const fresh = await fetch(new Request(req.url, { cache: 'no-store' }));
+          if (fresh && fresh.ok) {
+            await cache.put(req.url, fresh.clone());
+          }
+          return fresh;
+        } catch {
+          const cached = await cache.match(req.url);
+          if (cached) return cached;
+          return new Response('Offline — reconnect to view this page.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
+        }
+      })()
+    );
+    return;
+  }
+
   const isHtmlNav =
     req.mode === 'navigate' ||
     url.pathname === '/' ||
@@ -78,8 +104,34 @@ self.addEventListener('fetch', (event) => {
             (await cache.match(new URL('./index.html', self.registration.scope).href)) ||
             (await cache.match(req));
           if (fallback) return fallback;
-          throw new Error('Offline and no cached shell');
+          return new Response(
+            '<!doctype html><html><body style="font-family:sans-serif;padding:2rem;background:#faf5ee;color:#16151a;"><h2>TRIBE is offline</h2><p>Reconnect once to load the latest app shell.</p></body></html>',
+            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+          );
         }
+      })()
+    );
+    return;
+  }
+
+  const isStaticShellAsset = /\/(icon-192\.png|icon-512\.png|icon\.svg|manifest\.json)$/i.test(
+    url.pathname
+  );
+
+  if (isStaticShellAsset) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(req);
+        const networkPromise = fetch(req)
+          .then((fresh) => {
+            if (fresh && fresh.ok) {
+              cache.put(req, fresh.clone());
+            }
+            return fresh;
+          })
+          .catch(() => null);
+        return cached || (await networkPromise) || new Response('', { status: 504 });
       })()
     );
     return;

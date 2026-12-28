@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf5ee" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Download TRIBE GymTrack — Free Android APK & Web App" />
+    <meta property="og:description" content="Install TRIBE GymTrack free on Android (signed APK with Health Connect, steps & Spotify) or add to your home screen on iPhone & desktop." />
+    <meta property="og:image" content="https://tarang18.github.io/gymtrack/icon-512.png" />
+    <meta property="og:url" content="https://tarang18.github.io/gymtrack/download.html" />
+    <title>Download TRIBE GymTrack — Free APK &amp; PWA</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('gymtrack_theme');
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = raw === 'dark' || (raw !== 'light' && sysDark);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', isDark ? '#0e1015' : '#faf5ee');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #faf5ee;
+        --card: #ffffff;
+        --soft: #f5eee3;
+        --border: #e8e0d2;
+        --ink: #16151a;
+        --muted: #6e695e;
+        --accent: #ff5a1f;
+        --accent-hover: #e84b12;
+        --teal: #0e9f8f;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e1015;
+        --card: #161922;
+        --soft: #1d212d;
+        --border: #2a3040;
+        --ink: #f4f1ea;
+        --muted: #9aa0ad;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+        background:
+          radial-gradient(circle at 12% -5%, rgba(255, 90, 31, 0.14), transparent 36%),
+          radial-gradient(circle at 90% 10%, rgba(14, 159, 143, 0.1), transparent 30%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+        padding: 20px 16px 40px;
+      }
+      .wrap {
+        max-width: 520px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        font-size: 16px;
+      }
+      .brand img {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        box-shadow: 0 6px 18px rgba(255, 90, 31, 0.25);
+      }
+      .chip {
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--teal);
+        white-space: nowrap;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        padding: 22px;
+        box-shadow: 0 12px 32px rgba(22, 21, 26, 0.06);
+      }
+      .eyebrow {
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.08;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+      }
+      .lead {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 0;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.12s ease, opacity 0.15s ease;
+      }
+      .btn:active { transform: scale(0.98); }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(255, 90, 31, 0.28);
+      }
+      .btn-primary:hover { background: var(--accent-hover); }
+      .btn-secondary {
+        background: var(--soft);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      .btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .meta-pill {
+        padding: 4px 8px;
+        border-radius: 8px;
+        background: var(--soft);
+        border: 1px solid var(--border);
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .steps li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .step-num {
+        min-width: 28px;
+        height: 22px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: rgba(255, 90, 31, 0.14);
+        color: var(--accent);
+        font-family: 'Space Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .steps strong { color: var(--ink); }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .feat {
+        background: var(--soft);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 12px;
+      }
+      .feat b {
+        display: block;
+        font-size: 12px;
+        margin-bottom: 3px;
+      }
+      .feat span {
+        font-size: 11px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .toast {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        color: var(--teal);
+        margin-top: 8px;
+        min-height: 16px;
+        text-align: center;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        color: var(--muted);
+        padding-top: 4px;
+      }
+      footer a { color: var(--muted); text-decoration: underline; }
+      footer a:hover { color: var(--accent); }
+      @media (max-width: 400px) {
+        .btn-row, .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="topbar">
+        <a class="brand" href="./">
+          <img src="./icon-192.png" alt="TRIBE GymTrack" />
+          <span>TRIBE GymTrack</span>
+        </a>
+        <span class="chip" id="versionChip">Free · v1.6.14</span>
+      </header>
+
+      <section class="card">
+        <div class="eyebrow">Direct Free Install · No Store Fee</div>
+        <h1>Get TRIBE on your phone in 30 seconds.</h1>
+        <p class="lead">
+          Train, log macros, track body composition, sync Android Health Connect &amp; steps, and control Spotify while lifting — completely free with silent online updates.
+        </p>
+
+        <a
+          class="btn btn-primary"
+          id="apkBtn"
+          href="https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
+          download="tribe-gymtrack-android.apk"
+        >
+          <span>⬇ Download Signed Android APK</span>
+        </a>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" type="button" id="pwaBtn">Install Web App</button>
+          <a class="btn btn-secondary" href="./">Open Live App →</a>
+        </div>
+
+        <div class="meta-row">
+          <span class="meta-pill">Android 8.0+</span>
+          <span class="meta-pill">~4.7 MB</span>
+          <span class="meta-pill">Health Connect</span>
+          <span class="meta-pill">Auto Online Updates</span>
+        </div>
+
+        <div class="toast" id="statusMsg" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>How to Install on Android (APK)</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <span>Tap <strong>Download Signed Android APK</strong> above and open the downloaded file.</span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>If Android asks, toggle <strong>Allow from this source</strong> once, then tap <strong>Install</strong>. Future web &amp; UI updates sync automatically without reinstalling.</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span>Sign in with <strong>Continue with Google</strong> or email/passcode, and optionally enable <strong>Health Connect</strong> steps &amp; Spotify controls.</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>iPhone &amp; Desktop (No APK Needed)</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-num">iOS</span>
+            <span>Open <a href="./" style="color:var(--accent);font-weight:700;">TRIBE Web App</a> in Safari → tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</span>
+          </li>
+          <li>
+            <span class="step-num">PC</span>
+            <span>In Chrome or Edge, click the <strong>Install Web App</strong> button above (or the install icon in the address bar).</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>What's Inside</h2>
+        <div class="grid">
+          <div class="feat">
+            <b>Live Workout Mode</b>
+            <span>Sets, reps, RPE, PR detection, 1RM &amp; warm-up ramp calculator, rest timer.</span>
+          </div>
+          <div class="feat">
+            <b>AI Macro Nutrition</b>
+            <span>Voice &amp; text food parser, Copy Prev Day, favorites, water tracker.</span>
+          </div>
+          <div class="feat">
+            <b>Weight &amp; Body Tape</b>
+            <span>7-day moving average, Goal ETA, symmetry ratios &amp; progress photos.</span>
+          </div>
+          <div class="feat">
+            <b>Steps &amp; Recovery</b>
+            <span>Hardware pedometer, Health Connect sleep/HR readiness &amp; Spotify player.</span>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-secondary" type="button" id="shareBtn">Share Download Link</button>
+        </div>
+      </section>
+
+      <footer>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="./delete-account.html">Account Deletion</a>
+        <a href="https://github.com/tarang18/gymtrack/releases/tag/android-latest" target="_blank" rel="noopener noreferrer">Release Notes</a>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var deferredPrompt = null;
+        var pwaBtn = document.getElementById('pwaBtn');
+        var shareBtn = document.getElementById('shareBtn');
+        var statusMsg = document.getElementById('statusMsg');
+        var versionChip = document.getElementById('versionChip');
+        var apkBtn = document.getElementById('apkBtn');
+
+        function setStatus(msg) {
+          if (statusMsg) statusMsg.textContent = msg;
+        }
+
+        fetch('./app-version.json?_t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (meta) {
+            if (!meta) return;
+            if (versionChip && meta.webVersion) {
+              versionChip.textContent = 'Free · v' + meta.webVersion;
+            }
+            if (apkBtn && meta.apkUrl) {
+              apkBtn.href = meta.apkUrl;
+            }
+          })
+          .catch(function () {});
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (pwaBtn) pwaBtn.textContent = 'Install App Now';
+        });
+
+        if (pwaBtn) {
+          pwaBtn.addEventListener('click', function () {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              deferredPrompt.userChoice.then(function (choice) {
+                setStatus(choice.outcome === 'accepted' ? 'Installing TRIBE to your home screen!' : '');
+                deferredPrompt = null;
+              });
+            } else {
+              window.location.href = './';
+            }
+          });
+        }
+
+        if (shareBtn) {
+          shareBtn.addEventListener('click', function () {
+            var shareUrl = window.location.origin + window.location.pathname;
+            if (navigator.share) {
+              navigator.share({
+                title: 'TRIBE GymTrack',
+                text: 'Install TRIBE GymTrack free — workouts, macros, steps & Health Connect.',
+                url: shareUrl
+              }).catch(function () {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(function () {
+                setStatus('Copied share link: ' + shareUrl);
+              }).catch(function () {
+                setStatus(shareUrl);
+              });
+            } else {
+              setStatus(shareUrl);
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

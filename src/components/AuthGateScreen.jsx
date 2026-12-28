@@ -11,6 +11,7 @@ import {
   User,
   ChevronDown,
   Smartphone,
+  Download,
   Sun,
   Moon
 } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function AuthGateScreen({
 
   const [isBusy, setIsBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [cloudOffline, setCloudOffline] = useState(false);
   const [authConfig, setAuthConfig] = useState({
@@ -63,6 +65,20 @@ export default function AuthGateScreen({
   const handoffTimerRef = useRef(null);
   const handleTicketRef = useRef(null);
   const { isDark, isAuto, toggleTheme, enableAutoTheme } = useAppTheme();
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    };
+    const onInstalled = () => setInstallPromptEvent(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   const stopHandoffPolling = () => {
     activeHandoffRef.current = '';
@@ -640,23 +656,50 @@ export default function AuthGateScreen({
           return (
             <div className="space-y-2.5 px-1">
               <div
-                className={`flex items-center text-xs text-[#8a8578] font-medium ${
+                className={`flex items-center flex-wrap gap-2 text-xs text-[#8a8578] font-medium ${
                   onOpenMobileModal && !isNativeAndroidShell ? 'justify-between' : 'justify-center'
                 }`}
               >
                 <span>New accounts are created automatically.</span>
-                {onOpenMobileModal && !isNativeAndroidShell && (
-                  <button
-                    type="button"
-                    onClick={onOpenMobileModal}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
-                  >
-                    <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
-                    <span>Android APK</span>
-                  </button>
+                {!isNativeAndroidShell && (
+                  <div className="flex items-center gap-1.5">
+                    {installPromptEvent && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await installPromptEvent.prompt();
+                            await installPromptEvent.userChoice;
+                          } catch {
+                            // Dismissed
+                          }
+                          setInstallPromptEvent(null);
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ff5a1f] text-white font-mono text-[10px] font-bold"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Install App</span>
+                      </button>
+                    )}
+                    {onOpenMobileModal && (
+                      <button
+                        type="button"
+                        onClick={onOpenMobileModal}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16151a] text-white font-mono text-[10px] font-bold"
+                      >
+                        <Smartphone className="w-3.5 h-3.5 text-[#ffd23f]" />
+                        <span>Android APK</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-              <div className="flex items-center justify-center gap-4 text-[11px] font-mono text-[#8a8578]">
+              <div className="flex items-center justify-center flex-wrap gap-4 text-[11px] font-mono text-[#8a8578]">
+                {!isNativeAndroidShell && (
+                  <a href="./download.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff5a1f] underline">
+                    Free Download
+                  </a>
+                )}
                 <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff5a1f] underline">
                   Privacy Policy
                 </a>

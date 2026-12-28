@@ -1501,7 +1501,7 @@ export default function SpotifyMonitorCard({
                 <a
                   href={track.spotifyUrl || 'https://open.spotify.com'}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="px-2.5 py-1.5 rounded-xl bg-[#1DB954] text-white hover:bg-[#17a449] font-black text-[10px] uppercase flex items-center gap-1 transition-colors"
                 >
                   <span>Open</span>
@@ -1714,7 +1714,7 @@ export default function SpotifyMonitorCard({
                 <a
                   href={`https://open.spotify.com/playlist/${pl.id}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-xs text-[#16151a] hover:text-[#1DB954] font-semibold"
                 >
                   {pl.name} <span className="text-[10px] text-[#8a8578]">({pl.tracks})</span>
@@ -1739,7 +1739,7 @@ export default function SpotifyMonitorCard({
                 onClick={() =>
                   isServerOAuth && t.uri
                     ? handlePlaybackCommand('play_track', t.uri)
-                    : window.open(t.spotifyUrl || 'https://open.spotify.com', '_blank', 'noreferrer')
+                    : window.open(t.spotifyUrl || 'https://open.spotify.com', '_blank', 'noopener,noreferrer')
                 }
                 className="px-2.5 py-1.5 rounded-xl bg-white border border-[#efe8dc] hover:border-[#1DB954]/40 text-left flex items-center gap-2 shrink-0 max-w-[180px] transition-colors"
               >
@@ -1884,12 +1884,12 @@ export default function SpotifyMonitorCard({
                       You are viewing TRIBE in a web browser. Install the <strong>TRIBE Android APK</strong> so TRIBE can also read Spotify Media Sessions directly on your phone without extra permissions.
                     </p>
                     <a
-                      href="https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk"
+                      href="./download.html"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="block w-full py-2.5 text-center rounded-xl bg-[#1DB954] text-black font-black uppercase tracking-wider"
                     >
-                      Download TRIBE Android APK
+                      Get TRIBE Android APK (Free)
                     </a>
                   </div>
                 )}
@@ -1997,7 +1997,7 @@ export default function SpotifyMonitorCard({
                           <a
                             href="https://developer.spotify.com/dashboard"
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="text-[#16151a] hover:text-[#1DB954] underline flex items-center gap-1"
                           >
                             <span>Dashboard</span>

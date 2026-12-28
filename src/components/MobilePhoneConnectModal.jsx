@@ -98,7 +98,7 @@ export default function MobilePhoneConnectModal({
             Get Mobile App
           </h3>
           <p className="text-xs text-[#8a8578] mt-1 max-w-[270px]">
-            Download the OnePlus / Android APK with Health Connect step sync, or open the live PWA.
+            Download the free signed Android APK with Health Connect step sync, or install the live PWA.
           </p>
         </div>
 
@@ -131,16 +131,16 @@ export default function MobilePhoneConnectModal({
         )}
 
         {/* High-Contrast QR Code Card */}
-        <div className="my-4 p-4 rounded-3xl bg-white border border-[#efe8dc] flex flex-col items-center justify-center relative">
-          <div className="relative p-2.5 bg-[#ff5a1f] rounded-2xl shadow-xl shadow-[#ff5a1f]/20">
+        <div className="my-3 p-3.5 rounded-3xl bg-white border border-[#efe8dc] flex flex-col items-center justify-center relative">
+          <div className="relative p-2 bg-[#ff5a1f] rounded-2xl shadow-xl shadow-[#ff5a1f]/20">
             {qrCodeDataUrl ? (
               <img
                 src={qrCodeDataUrl}
                 alt="Scan on Phone"
-                className="w-44 h-44 rounded-xl object-contain"
+                className="w-36 h-36 rounded-xl object-contain"
               />
             ) : (
-              <div className="w-44 h-44 flex items-center justify-center text-black font-mono text-xs">
+              <div className="w-36 h-36 flex items-center justify-center text-black font-mono text-xs">
                 Generating QR...
               </div>
             )}
@@ -154,16 +154,27 @@ export default function MobilePhoneConnectModal({
         {/* Direct Android APK Download CTA + Copy Link */}
         <div className="space-y-2.5">
           {!isNativeAndroid && (
-            <a
-              href={ANDROID_APK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              download="tribe-gymtrack-android.apk"
-              className="w-full py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 transition-all"
-            >
-              <Download className="w-4 h-4 stroke-[3]" />
-              <span>Download Latest APK (v1.6.13)</span>
-            </a>
+            <div className="space-y-2">
+              <a
+                href={ANDROID_APK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="tribe-gymtrack-android.apk"
+                className="w-full py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 transition-all"
+              >
+                <Download className="w-4 h-4 stroke-[3]" />
+                <span>Download Latest APK (v1.6.14)</span>
+              </a>
+              <a
+                href="./download.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-[#16151a] font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Share2 className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                <span>Open Free Install &amp; PWA Guide</span>
+              </a>
+            </div>
           )}
 
           <button
@@ -178,7 +189,7 @@ export default function MobilePhoneConnectModal({
             ) : (
               <>
                 <Copy className="w-4 h-4 text-[#ff5a1f] shrink-0" />
-                <span className="truncate max-w-[230px]">{activeUrl}</span>
+                <span>{qrMode === 'apk' && !isNativeAndroid ? 'Copy APK Download Link' : 'Copy Web App Link'}</span>
               </>
             )}
           </button>
@@ -189,7 +200,7 @@ export default function MobilePhoneConnectModal({
               <Share2 className="w-3 h-3 text-[#ff5a1f]" /> Install on Your Phone:
             </div>
             <p className="leading-tight">
-              • <strong className="text-[#16151a]">OnePlus / Android APK:</strong> Tap <span className="text-[#ff5a1f]">Download Android APK</span> above, open file, allow install &amp; grant Health Connect access.
+              • <strong className="text-[#16151a]">Android APK:</strong> Tap <span className="text-[#ff5a1f]">Download Latest APK</span> above, open file, allow install &amp; grant Health Connect access.
             </p>
             <p className="leading-tight">
               • <strong className="text-[#16151a]">iPhone / Browser PWA:</strong> Share → <span className="text-[#ff5a1f]">&quot;Add to Home Screen&quot;</span> (Chrome ⋮ → Install App).

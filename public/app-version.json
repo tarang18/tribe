@@ -1,13 +1,14 @@
 {
-  "versionCode": 113,
+  "versionCode": 114,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.13",
+  "webVersion": "1.6.14",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
   "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
+  "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Android 16 status/nav bar polish (windowLightNavigationBar + applyThemeBars after setContentView) and updated instant cloud+device account deletion documentation."
+  "notes": "Fixes daily email report meals & carbsGoal fields, local-date API handling, offline standalone page caching, accessibility pinch-zoom, social share cards, removes dead legacy code & insecure push script, and adds free APK + PWA launch page."
 }

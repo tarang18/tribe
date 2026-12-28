@@ -26,4 +26,10 @@ dist-ssr
 # Binaries and local tunnels
 bin/
 *.exe
+*.apk
+*.aab
 .vercel
+
+# Runtime local account data
+data/accounts/
+data/accounts-index.json

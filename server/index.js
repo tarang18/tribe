@@ -132,5 +132,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 FitPulse Backend REST API running at http://0.0.0.0:${PORT}`);
+  console.log(`TRIBE GymTrack Backend REST API running at http://0.0.0.0:${PORT}`);
 });

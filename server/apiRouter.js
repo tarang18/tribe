@@ -16,12 +16,12 @@ function appendActivity(db, event) {
   const activity = {
     id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),
-    date: event.date || new Date().toISOString().split('T')[0],
+    date: event.date || getTodayIsoDate(),
     type: event.type || 'general',
     title: event.title,
     description: event.description,
     icon: event.icon || 'Sparkles',
-    badgeColor: event.badgeColor || 'purple',
+    badgeColor: event.badgeColor || 'orange',
     metadata: event.metadata || {}
   };
   db.activityLogs = [activity, ...db.activityLogs].slice(0, 250);
@@ -45,7 +45,7 @@ function parseAppleWatchPayload(body) {
     return {
       deviceName: body.deviceName || 'Apple Watch (Health Auto Export)',
       source: 'health-auto-export',
-      date: body.date || new Date().toISOString().split('T')[0],
+      date: body.date || getTodayIsoDate(),
       steps: pickSum(['step_count', 'steps']),
       activeCalories: pickSum(['active_energy', 'active_calories', 'activeenergyburned']),
       exerciseMinutes: pickSum(['apple_exercise_time', 'exercise_minutes']),
@@ -122,7 +122,7 @@ export async function handleApiRoute({
         status: 'ok',
         serverTime: now.toISOString(),
         dayOfWeek: days[now.getDay()],
-        date: now.toISOString().split('T')[0]
+        date: getTodayIsoDate()
       }
     };
   }
@@ -134,7 +134,7 @@ export async function handleApiRoute({
       status: 200,
       body: {
         iso: now.toISOString(),
-        date: now.toISOString().split('T')[0],
+        date: getTodayIsoDate(),
         dayOfWeek: days[now.getDay()],
         timeString: now.toLocaleTimeString(),
         timestamp: now.getTime()
@@ -166,10 +166,10 @@ export async function handleApiRoute({
       return { status: 400, body: { error: 'URL must start with https://open.spotify.com/' } };
     }
     try {
-      let oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+      let oembedRes = await fetchFn(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
       if (!oembedRes.ok && oembedRes.status >= 500) {
         await new Promise((r) => setTimeout(r, 180));
-        oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+        oembedRes = await fetchFn(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
       }
       if (!oembedRes.ok) {
         return {
@@ -305,7 +305,7 @@ export async function handleApiRoute({
       const body = await getBody();
       const newLog = {
         id: `w_${Date.now()}`,
-        date: body.date || new Date().toISOString().split('T')[0],
+        date: body.date || getTodayIsoDate(),
         weightKg: parseFloat(body.weightKg),
         muscleMassKg: body.muscleMassKg ? parseFloat(body.muscleMassKg) : undefined,
         bodyFatPercent: body.bodyFatPercent ? parseFloat(body.bodyFatPercent) : undefined,
@@ -345,7 +345,7 @@ export async function handleApiRoute({
   if (pathname === '/api/nutrition/meal' && method === 'POST') {
     const db = await loadDb();
     const body = await getBody();
-    const targetDate = body.date || new Date().toISOString().split('T')[0];
+    const targetDate = body.date || getTodayIsoDate();
     const newMeal = {
       id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: body.name,
@@ -367,7 +367,7 @@ export async function handleApiRoute({
     }
     dayLog.meals.push(newMeal);
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIsoDate();
     if (targetDate === today || !db.nutritionToday || !db.nutritionToday.date || targetDate >= db.nutritionToday.date) {
       db.nutritionToday = {
         date: targetDate,
@@ -381,7 +381,7 @@ export async function handleApiRoute({
       title: `Logged ${newMeal.category || 'Meal'}`,
       description: `${newMeal.name} • ${newMeal.calories} kcal (${newMeal.protein}g P)`,
       icon: 'Utensils',
-      badgeColor: 'purple',
+      badgeColor: 'orange',
       date: targetDate
     });
 
@@ -392,7 +392,7 @@ export async function handleApiRoute({
   if (pathname === '/api/nutrition/meal/delete' && method === 'POST') {
     const db = await loadDb();
     const { mealId, date } = await getBody();
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const targetDate = date || getTodayIsoDate();
     if (Array.isArray(db.nutritionLogs)) {
       const dayLog = db.nutritionLogs.find(l => l.date === targetDate);
       if (dayLog) {
@@ -413,7 +413,7 @@ export async function handleApiRoute({
     const explicitWater = typeof body.waterGlasses === 'number' && Number.isFinite(body.waterGlasses)
       ? Math.max(0, Math.round(body.waterGlasses))
       : null;
-    const targetDate = body.date || new Date().toISOString().split('T')[0];
+    const targetDate = body.date || getTodayIsoDate();
 
     if (!Array.isArray(db.nutritionLogs)) {
       db.nutritionLogs = DEFAULT_DATABASE.nutritionLogs ? [...DEFAULT_DATABASE.nutritionLogs] : [];
@@ -426,7 +426,7 @@ export async function handleApiRoute({
     }
     dayLog.waterGlasses = explicitWater !== null ? explicitWater : Math.max(0, (dayLog.waterGlasses || 0) + delta);
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIsoDate();
     if (targetDate === today || !db.nutritionToday || !db.nutritionToday.date || targetDate >= db.nutritionToday.date) {
       db.nutritionToday = {
         date: targetDate,
@@ -463,7 +463,7 @@ export async function handleApiRoute({
         title: 'Updated Weekly Split',
         description: 'Custom training routine schedule updated',
         icon: 'Calendar',
-        badgeColor: 'purple'
+        badgeColor: 'orange'
       });
 
       await saveDb(db);
@@ -481,7 +481,7 @@ export async function handleApiRoute({
       const body = await getBody();
       const newWorkout = {
         id: `wo_${Date.now()}`,
-        date: body.date || new Date().toISOString().split('T')[0],
+        date: body.date || getTodayIsoDate(),
         routineName: body.routineName || 'Custom Workout',
         durationMinutes: body.durationMinutes || 45,
         totalVolumeKg: body.totalVolumeKg || 0,
@@ -495,7 +495,7 @@ export async function handleApiRoute({
         title: `Finished ${newWorkout.routineName}`,
         description: `${newWorkout.durationMinutes} mins • ${newWorkout.totalVolumeKg.toLocaleString()} kg volume • ${newWorkout.exercises.length} exercises completed`,
         icon: 'Dumbbell',
-        badgeColor: 'purple',
+        badgeColor: 'orange',
         date: newWorkout.date
       });
 
@@ -508,14 +508,14 @@ export async function handleApiRoute({
   if (pathname === '/api/steps') {
     const db = await loadDb();
     if (method === 'GET') {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getTodayIsoDate();
       const todaySteps = db.todaySteps || {
         date: today,
-        steps: 8420,
-        goal: 10000,
-        distanceKm: 6.3,
-        caloriesBurned: 337,
-        activeMinutes: 74
+        steps: 0,
+        goal: Number(db.userProfile?.dailyStepGoal) || 10000,
+        distanceKm: 0,
+        caloriesBurned: 0,
+        activeMinutes: 0
       };
       return {
         status: 200,
@@ -527,7 +527,7 @@ export async function handleApiRoute({
     }
     if (method === 'POST') {
       const body = await getBody();
-      const today = body.date || new Date().toISOString().split('T')[0];
+      const today = body.date || getTodayIsoDate();
       const steps = parseInt(body.steps, 10) || 0;
       const goal = parseInt(body.goal, 10) || 10000;
       const heightM = (db.userProfile?.heightCm || 175) / 100;
@@ -640,7 +640,7 @@ export async function handleApiRoute({
           }
         : parseAppleWatchPayload(await getBody());
 
-      const today = rawBody.date || new Date().toISOString().split('T')[0];
+      const today = rawBody.date || getTodayIsoDate();
       const nextWatch = {
         ...(db.appleWatchData || DEFAULT_DATABASE.appleWatchData),
         ...Object.fromEntries(Object.entries(rawBody).filter(([, v]) => v !== undefined && v !== null && !Number.isNaN(v))),

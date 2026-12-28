@@ -41,7 +41,10 @@ export function getTodayIsoDate() {
 export function getIstDateKey(d = new Date()) {
   const istOffsetMs = 330 * 60 * 1000;
   const shifted = new Date(d.getTime() + istOffsetMs);
-  return shifted.toISOString().split('T')[0];
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export function buildPreciseDailyMetrics(snapshot = {}, dateKey = getTodayIsoDate()) {
@@ -282,7 +285,11 @@ export function buildDailyReportHtml(report = {}) {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-  const meals = Array.isArray(m.nutrition?.mealsList) ? m.nutrition.mealsList : [];
+  const meals = Array.isArray(m.nutrition?.meals)
+    ? m.nutrition.meals
+    : Array.isArray(m.nutrition?.mealsList)
+      ? m.nutrition.mealsList
+      : [];
   const sessions = Array.isArray(m.workouts?.sessions) ? m.workouts.sessions : [];
 
   const mealRows = meals.length
@@ -335,7 +342,7 @@ export function buildDailyReportHtml(report = {}) {
 
       <div style="margin-bottom:16px;padding:12px 14px;border-radius:12px;background:#faf5ee;font-family:monospace;font-size:12px;color:#4a463d;">
         Protein: <strong>${m.nutrition?.protein ?? 0}/${m.nutrition?.proteinGoal ?? 120}g</strong> ·
-        Carbs: <strong>${m.nutrition?.carbs ?? 0}/${m.nutrition?.carbGoal ?? 300}g</strong> ·
+        Carbs: <strong>${m.nutrition?.carbs ?? 0}/${m.nutrition?.carbsGoal ?? m.nutrition?.carbGoal ?? 300}g</strong> ·
         Fats: <strong>${m.nutrition?.fat ?? 0}/${m.nutrition?.fatGoal ?? 80}g</strong> ·
         Water: <strong>${m.nutrition?.waterMl ?? 0} ml</strong>
       </div>
