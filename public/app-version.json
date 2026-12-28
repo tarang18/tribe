@@ -1,8 +1,8 @@
 {
-  "versionCode": 134,
+  "versionCode": 135,
   "minNativeVersionCode": 1,
-  "versionName": "2.0.1",
-  "webVersion": "2.0.1",
+  "versionName": "2.1.0",
+  "webVersion": "2.1.0",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/tribe/download.html",
   "privacyUrl": "https://tarang18.github.io/tribe/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/tribe/delete-account.html",
-  "notes": "Reliability & polish v2.0.1: 7-day cooldown after applying Smart Calorie Check-In targets, Focus Mode TABS button to switch routines/history without losing live workouts, dark-mode empty bar fix for 8-Week Volume chart, plain-English offline message, unit suffix on All-Time Volume, and auto-update switch accessibility label."
+  "notes": "TRIBE v2.1.0: Original camera Barcode Food Scanner with offline pantry & portion scaling, instant English / Hindi language switcher, serialized account storage under concurrent load, and fault-isolated batched nightly email reports."
 }

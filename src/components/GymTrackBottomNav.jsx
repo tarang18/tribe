@@ -2,18 +2,20 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Home, Dumbbell, BarChart2, Utensils, User } from 'lucide-react';
 import { FLUTTER_BOUNCE, FLUTTER_SPRING } from './MotionPrimitives';
+import { useAppLanguage } from '../utils/i18n';
 
 export default function GymTrackBottomNav({
   currentTab,
   setCurrentTab,
   hasActiveWorkout = false
 }) {
+  const { t } = useAppLanguage();
   const tabs = [
-    { id: 'home', label: 'HOME', icon: Home },
-    { id: 'workouts', label: 'TRAIN', icon: Dumbbell, dot: hasActiveWorkout },
-    { id: 'progress', label: 'PROOF', icon: BarChart2 },
-    { id: 'nutrition', label: 'EAT', icon: Utensils },
-    { id: 'profile', label: 'PROFILE', icon: User }
+    { id: 'home', label: t('nav_home'), icon: Home },
+    { id: 'workouts', label: t('nav_train'), icon: Dumbbell, dot: hasActiveWorkout },
+    { id: 'progress', label: t('nav_proof'), icon: BarChart2 },
+    { id: 'nutrition', label: t('nav_eat'), icon: Utensils },
+    { id: 'profile', label: t('nav_profile'), icon: User }
   ];
 
   return (

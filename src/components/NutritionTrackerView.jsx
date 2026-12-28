@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Apple, 
@@ -29,9 +29,12 @@ import {
   Copy,
   Scale,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  ScanBarcode
 } from 'lucide-react';
 import { computeAdaptiveCalories } from '../utils/adaptiveCalories';
+import { useAppLanguage } from '../utils/i18n';
+const BarcodeScannerModal = lazy(() => import('./BarcodeScannerModal'));
 import { 
   parseFoodSentenceWithAI, 
   calculateAthleteMetabolicTargets,
@@ -73,9 +76,11 @@ export default function NutritionTrackerView({
   setFavoriteMeals: propSetFavoriteMeals
 }) {
   const todayDateStr = getLocalDateString();
+  const { t } = useAppLanguage();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
   const [mealFilter, setMealFilter] = useState('All');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [localFavoriteMeals, setLocalFavoriteMeals] = useState(() => {
     try {
       const raw = safeGetItem('tribe_favorite_meals', '');
@@ -560,28 +565,46 @@ export default function NutritionTrackerView({
         <div>
           <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
             <Apple className="w-8 h-8 text-[#ff5a1f]" />
-            Food &amp; Nutrition
+            {t('food_title')}
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-            Say or type what you ate — TRIBE finds the calories and protein for you automatically.
+            {t('food_sub')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowBarcodeModal(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-xs font-bold transition-colors font-mono shadow-sm"
+          >
+            <ScanBarcode className="w-3.5 h-3.5" /> {t('scan_barcode')}
+          </button>
           <button
             onClick={() => setShowAdvisor(true)}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f] text-[#4a463d] hover:text-[#ff5a1f] text-xs font-bold transition-colors font-mono"
           >
-            <Calculator className="w-3.5 h-3.5 text-[#ff5a1f]" /> Target Advisor
+            <Calculator className="w-3.5 h-3.5 text-[#ff5a1f]" /> {t('target_advisor')}
           </button>
           <button
             onClick={openAddMealModal}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f] text-[#ff5a1f] text-xs font-bold transition-colors font-mono"
           >
-            <Plus className="w-3.5 h-3.5 text-[#ff5a1f]" /> Manual Entry
+            <Plus className="w-3.5 h-3.5 text-[#ff5a1f]" /> {t('manual_entry')}
           </button>
         </div>
       </div>
+
+      {showBarcodeModal && (
+        <Suspense fallback={null}>
+          <BarcodeScannerModal
+            isOpen={showBarcodeModal}
+            onClose={() => setShowBarcodeModal(false)}
+            defaultCategory={targetCategory}
+            onAddFood={(item) => handleQuickAddFavorite(item)}
+          />
+        </Suspense>
+      )}
 
       {/* ========================================================================= */}
       {/* INTERACTIVE DATE NAVIGATOR & PAST LOGS ACCESS */}

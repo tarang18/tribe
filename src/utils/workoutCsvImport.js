@@ -227,7 +227,7 @@ function finalizeWorkout(rawSession, idx) {
 }
 
 /**
- * Parses workout CSV exports from Strong, Hevy, FitNotes, TRIBE, or generic lift sheets.
+ * Parses workout CSV exports across common strength-log column layouts and TRIBE backups.
  */
 export function parseWorkoutCsv(csvText, { existingWorkouts = [], defaultWeightUnit = 'kg' } = {}) {
   const rows = parseCsvRows(csvText);
@@ -253,7 +253,7 @@ export function parseWorkoutCsv(csvText, { existingWorkouts = [], defaultWeightU
       workouts: [],
       skippedDuplicates: 0,
       totalSets: 0,
-      warnings: ['Could not recognize those columns. Export a workout history file from Strong, Hevy, FitNotes, or TRIBE.']
+      warnings: ['Could not recognize those columns. Choose a workout export file with Date, Exercise, Weight, and Reps columns.']
     };
   }
 
@@ -266,9 +266,9 @@ export function parseWorkoutCsv(csvText, { existingWorkouts = [], defaultWeightU
   };
 
   const formatLabels = {
-    strong: 'Strong',
-    hevy: 'Hevy',
-    fitnotes: 'FitNotes',
+    strong: 'Workout Export',
+    hevy: 'Workout Export',
+    fitnotes: 'Workout Export',
     tribe: 'TRIBE',
     generic: 'Workout File'
   };

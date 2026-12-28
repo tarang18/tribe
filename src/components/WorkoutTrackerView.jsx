@@ -32,6 +32,7 @@ import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers'
 import { formatWorkoutShareText } from '../utils/analyticsMetrics';
 import { parseWorkoutCsv } from '../utils/workoutCsvImport';
 import { getExerciseProgressionSuggestion } from '../utils/progressiveOverload';
+import { useAppLanguage } from '../utils/i18n';
 import { getLocalDateString } from '../utils/dateUtils';
 const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
@@ -72,6 +73,7 @@ export default function WorkoutTrackerView({
   setSpotifyState
 }) {
   const isMetric = unitSystem === 'metric';
+  const { t } = useAppLanguage();
   const unitLabel = isMetric ? 'kg' : 'lbs';
 
   const [subTab, setSubTab] = useState(activeWorkout ? 'active' : 'routines'); // 'active', 'routines', 'exercises', 'history', 'prs'
@@ -681,10 +683,10 @@ export default function WorkoutTrackerView({
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-[#16151a] tracking-tight flex items-center gap-2.5 uppercase font-['Bebas_Neue',sans-serif]">
               <Dumbbell className="w-7 h-7 text-[#ff5a1f]" />
-              Workouts & Routines
+              {t('workouts_title')}
             </h1>
             <p className="text-xs text-[#8a8578] mt-0.5">
-              Select a routine, browse exercise tutorials, or track personal records.
+              {t('workouts_sub')}
             </p>
           </div>
 
@@ -1589,13 +1591,13 @@ export default function WorkoutTrackerView({
             <div>
               <h2 className="text-lg font-extrabold text-[#16151a]">Completed Workout Logbook</h2>
               <p className="text-[11px] text-[#8a8578]">
-                Bring past workouts from Strong, Hevy, FitNotes, or TRIBE.
+                Bring past workouts from any saved workout export file.
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <label
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a] text-xs font-bold shadow-sm cursor-pointer transition-colors"
-                title="Import past workouts from Strong, Hevy, FitNotes, or TRIBE"
+                title="Import past workouts from a saved workout export file"
               >
                 <Upload className="w-3.5 h-3.5 text-[#ff5a1f]" />
                 <span>Import Workouts</span>

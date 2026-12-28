@@ -2,6 +2,11 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [2.1.0] — 2026-12-28
+- **Original Barcode Food Scanner**: Built TRIBE's own camera barcode scanner modal (`BarcodeDetector` + live video reticle) with manual barcode search, an offline packaged-food pantry (including Indian staples), free public nutrition lookup fallback, portion multiplier (`0.5×`–`2×`), and meal category picker.
+- **English / हिन्दी Language Switcher**: Added TRIBE's own lightweight zero-dependency language engine (`English` / `हिन्दी`) toggleable live from Profile → Appearance & Theme.
+- **Neutral Copy & Original Attribution**: Updated workout import descriptions and docs so TRIBE contains zero third-party app credits anywhere.
+
 ## [2.0.1] — 2026-12-28
 - **Smart Calorie Cooldown**: After applying a new calorie target, TRIBE waits 7 days (`Target locked in`) before suggesting another shift so your body has time to respond instead of nagging immediately.
 - **Focus Mode `TABS` Button**: Browse Routines, Exercises, History, or PRs right in the middle of a live workout without discarding or losing your session — tap **Live Session** to jump straight back.
@@ -20,7 +25,7 @@ All notable releases of **TRIBE** are documented here.
 
 ## [1.9.0] — 2026-12-28
 - **Try Without Account**: Start tracking immediately on your phone with zero sign-in friction and zero background network errors; connect an account anytime from Profile without losing your logs.
-- **Import Workouts (Strong / Hevy / FitNotes / TRIBE)**: Bring your past strength sessions right into History with automatic app detection, `kg`/`lbs` conversion, duplicate skipping, and preview confirmation.
+- **Import Workouts (CSV Exports)**: Bring your past strength sessions right into History with automatic layout detection, `kg`/`lbs` conversion, duplicate skipping, and preview confirmation.
 - **Smart Calorie Check-In**: Gentle trend-based daily calorie recommendations computed from your recent weigh-ins and goal (Cut / Maintain / Bulk), with one-tap target updates.
 - **Interactive Muscle Recovery Map**: Tap any muscle group in Progress → Heatmap to see readiness (`Ready` / `Resting` / `Recovering`), freshness percentage, hours since last trained, and weekly set load.
 - **Everyday Indian Meal Staples**: Added `2 Roti + Sabzi`, `Poha Bowl`, and `Curd Rice` to one-tap quick logging in Eat.

@@ -28,6 +28,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useAppTheme } from '../utils/theme';
+import { useAppLanguage, SUPPORTED_LANGUAGES } from '../utils/i18n';
 import { getLocalDateString } from '../utils/dateUtils';
 import { getAutoOtaEnabled, getInstalledNativeShellInfo, setAutoOtaEnabled } from '../utils/otaUpdater';
 import { showSunriseToast } from '../utils/celebrate';
@@ -100,6 +101,7 @@ export default function GymTrackProfileView({
   const isImperialForm = (profileForm?.unitSystem || 'metric') === 'imperial';
   const isGuest = Boolean(accountSession?.account?.isGuest);
   const { themeMode, systemIsDark, setThemeMode } = useAppTheme();
+  const { lang, setLanguage, t } = useAppLanguage();
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -198,10 +200,10 @@ export default function GymTrackProfileView({
       {/* Header */}
       <div>
         <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
-          <User className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff5a1f] shrink-0" /> Athlete Profile & Settings
+          <User className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff5a1f] shrink-0" /> {t('profile_title')}
         </h1>
         <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-          Manage your goals, daily targets, and connected apps.
+          {t('profile_sub')}
         </p>
       </div>
 
@@ -262,7 +264,7 @@ export default function GymTrackProfileView({
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-[#ff5a1f] shrink-0" />
             <h3 className="font-bold text-[#16151a] text-base whitespace-nowrap">
-              Appearance &amp; Theme
+              {t('appearance_title')}
             </h3>
           </div>
           <span className="font-mono text-[10px] font-bold uppercase text-[#ff5a1f] whitespace-nowrap shrink-0">
@@ -304,6 +306,29 @@ export default function GymTrackProfileView({
             ? `Follows your phone automatically (${systemIsDark ? 'Dark' : 'Light'} right now).`
             : 'Choose Auto anytime to match your phone.'}
         </p>
+        <div className="pt-2 border-t border-[#efe8dc] flex items-center justify-between gap-3">
+          <span className="text-xs font-bold text-[#16151a]">{t('language_label')}</span>
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[#faf5ee] border border-[#efe8dc]">
+            {SUPPORTED_LANGUAGES.map((opt) => {
+              const active = lang === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setLanguage(opt.id);
+                    showSunriseToast(opt.id === 'hi' ? 'भाषा हिन्दी सेट हो गई' : 'Language set to English');
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                    active ? 'bg-[#ff5a1f] text-white' : 'text-[#8a8578] hover:text-[#16151a]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </FlutterCard>
 
       {/* App Updates Card */}
@@ -318,7 +343,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '2.0.1'}
+                Version {otaStatus?.webVersion || '2.1.0'}
               </span>
             </div>
           </div>

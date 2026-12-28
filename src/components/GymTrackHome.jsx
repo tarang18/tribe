@@ -76,6 +76,7 @@ import { EXERCISE_LIBRARY } from '../data/initialData';
 import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
 import { computeWatchReadiness } from '../utils/watchReadiness';
 import { buildDailyCoachInsight } from '../utils/dailyCoach';
+import { useAppLanguage } from '../utils/i18n';
 import { 
   getLocalDateString, 
   getFormattedDate, 
@@ -122,6 +123,7 @@ export default function GymTrackHome({
   weightLogs = [],
   onRecordActivity
 }) {
+  const { t } = useAppLanguage();
   const [selectedTutorial, setSelectedTutorial] = useState(null);
   const [selectedMacro, setSelectedMacro] = useState(null);
   const [showSplitEditor, setShowSplitEditor] = useState(false);
@@ -304,7 +306,7 @@ export default function GymTrackHome({
   const activeProfileName = userProfile?.name || activeProfileMeta?.name || 'Athlete';
   const activeProfileColor = activeProfileMeta?.avatarColor || '#ff5a1f';
   const hourNow = new Date().getHours();
-  const greetingLine = hourNow < 12 ? 'Good morning,' : hourNow < 17 ? 'Good afternoon,' : 'Good evening,';
+  const greetingLine = hourNow < 12 ? `${t('good_morning')},` : hourNow < 17 ? `${t('good_afternoon')},` : `${t('good_evening')},`;
   const currentStepsNum =
     typeof todaySteps === 'number'
       ? todaySteps
@@ -609,7 +611,7 @@ export default function GymTrackHome({
           onClick={() => onStartWorkout(activeDaySplit)}
           className="sunrise-btn tribe-interactive-shimmer relative z-10 w-full py-3.5 px-5 text-sm flex items-center justify-center gap-2 group"
         >
-          <span>{activeWorkout ? 'Resume Workout ▸' : 'Start Workout ▸'}</span>
+          <span>{activeWorkout ? t('resume_workout') : t('start_workout')}</span>
         </motion.button>
       </FlutterCard>
 

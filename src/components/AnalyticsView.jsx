@@ -38,6 +38,7 @@ import {
 } from '../utils/progressiveOverload';
 import { renderTribeFlexPosterBlob } from '../utils/sharePoster';
 import { showSunriseToast } from '../utils/celebrate';
+import { useAppLanguage } from '../utils/i18n';
 
 const MUSCLE_BY_ID = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.muscle]));
 
@@ -57,6 +58,7 @@ export default function AnalyticsView({
   unitSystem = 'metric'
 }) {
   const isMetric = unitSystem === 'metric';
+  const { t } = useAppLanguage();
   const unitLabel = isMetric ? 'kg' : 'lbs';
   const convert = (kg) => (isMetric ? Math.round(kg) : Math.round(kgToLbs(kg)));
 
@@ -327,10 +329,10 @@ export default function AnalyticsView({
         <div>
           <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
             <BarChart3 className="w-8 h-8 text-[#ff5a1f]" />
-            Your Progress
+            {t('progress_title')}
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-            See your streaks, weekly progress, and strongest lifts.
+            {t('progress_sub')}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
