@@ -1,5 +1,49 @@
 // Utility functions for TRIBE Gym Tracker
 
+let lastQuotaToastAt = 0;
+
+export function safeGetItem(key, fallback = null) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const val = window.localStorage.getItem(key);
+    return val === null ? fallback : val;
+  } catch {
+    return fallback;
+  }
+}
+
+export function safeSetItem(key, value, { onQuotaExceeded } = {}) {
+  if (typeof window === 'undefined') return { ok: false, quotaExceeded: false };
+  try {
+    window.localStorage.setItem(key, value);
+    return { ok: true, quotaExceeded: false };
+  } catch (err) {
+    const isQuota =
+      err?.name === 'QuotaExceededError' ||
+      err?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err?.code === 22 ||
+      err?.code === 1014;
+    if (isQuota && typeof onQuotaExceeded === 'function') {
+      const now = Date.now();
+      if (now - lastQuotaToastAt > 15000) {
+        lastQuotaToastAt = now;
+        onQuotaExceeded(key, err);
+      }
+    }
+    return { ok: false, quotaExceeded: isQuota, error: err };
+  }
+}
+
+export function safeRemoveItem(key) {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function kgToLbs(kg) {
   return Number((kg * 2.20462).toFixed(1));
 }

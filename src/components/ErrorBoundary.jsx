@@ -50,26 +50,26 @@ export default class ErrorBoundary extends React.Component {
     const message = String(this.state.error?.message || 'An unexpected rendering issue occurred.');
 
     return (
-      <div className="min-h-[100dvh] bg-[#faf5ee] text-[#16151a] flex items-center justify-center p-5 font-['Archivo',sans-serif]">
-        <div className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-6 shadow-xl space-y-4 text-center">
+      <div className="min-h-[100dvh] bg-[#faf5ee] dark:bg-[#0e1015] text-[#16151a] dark:text-[#f4f1ea] flex items-center justify-center p-5 font-['Archivo',sans-serif]">
+        <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#161922] border border-[#efe8dc] dark:border-[#2a3040] p-6 shadow-xl space-y-4 text-center">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#ff5a1f]/15 border border-[#ff5a1f]/30 flex items-center justify-center text-[#ff5a1f]">
             <AlertTriangle className="w-6 h-6" />
           </div>
 
           <div className="space-y-1">
-            <h1 className="text-xl font-black tracking-tight text-[#16151a]">
+            <h1 className="text-xl font-black tracking-tight text-[#16151a] dark:text-[#f4f1ea]">
               Something went wrong
             </h1>
-            <p className="text-xs text-[#8a8578] leading-relaxed">
+            <p className="text-xs text-[#8a8578] dark:text-[#9aa0ad] leading-relaxed">
               TRIBE protected your workout data. Reload to continue right where you left off.
             </p>
           </div>
 
-          <details className="text-left rounded-2xl bg-[#faf5ee] border border-[#efe8dc] px-3 py-2">
-            <summary className="text-[11px] font-mono font-bold text-[#4a463d] cursor-pointer">
+          <details className="text-left rounded-2xl bg-[#faf5ee] dark:bg-[#1d212d] border border-[#efe8dc] dark:border-[#2a3040] px-3 py-2">
+            <summary className="text-[11px] font-mono font-bold text-[#4a463d] dark:text-[#d0d5df] cursor-pointer">
               Technical details
             </summary>
-            <p className="mt-1.5 text-[10.5px] font-mono text-[#8a8578] break-words">
+            <p className="mt-1.5 text-[10.5px] font-mono text-[#8a8578] dark:text-[#9aa0ad] break-words">
               {message}
             </p>
           </details>
@@ -86,7 +86,7 @@ export default class ErrorBoundary extends React.Component {
             <button
               type="button"
               onClick={this.handleResetState}
-              className="w-full py-2.5 rounded-2xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#efe8dc] text-[#4a463d] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full py-2.5 rounded-2xl bg-[#faf5ee] dark:bg-[#1d212d] hover:bg-[#efe8dc] dark:hover:bg-[#262c3b] border border-[#efe8dc] dark:border-[#2a3040] text-[#4a463d] dark:text-[#d0d5df] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear Temporary State &amp; Reload</span>

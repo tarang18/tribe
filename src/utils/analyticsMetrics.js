@@ -247,3 +247,51 @@ export function buildWeeklySummaryText({
   }
   return lines.join('\n');
 }
+
+export function formatWorkoutShareText(workout, { isMetric = true, formatWeight } = {}) {
+  const unitLabel = isMetric ? 'kg' : 'lbs';
+  const fmt =
+    formatWeight ||
+    ((kg) => {
+      const n = Number(kg) || 0;
+      return isMetric ? Math.round(n * 10) / 10 : Math.round(n * 2.20462 * 10) / 10;
+    });
+  const name = workout?.routineName || workout?.name || 'Workout';
+  const date = workout?.date || '';
+  const mins = Number(workout?.durationMinutes || 0);
+  const totalVolKg = Number(workout?.totalVolumeKg || 0);
+  const exercises = Array.isArray(workout?.exercises) ? workout.exercises : [];
+  let totalCompletedSets = 0;
+
+  const exLines = exercises.map((ex) => {
+    const sets = Array.isArray(ex?.sets) ? ex.sets : [];
+    const logged = sets.filter((s) => Number(s?.weightKg) > 0 && Number(s?.reps) > 0);
+    const done = logged.filter((s) => s?.completed !== false);
+    const counted = done.length > 0 ? done : logged;
+    totalCompletedSets += counted.length;
+    const exName = ex?.exerciseName || ex?.displayName || 'Exercise';
+    if (counted.length === 0) {
+      return `• ${exName}: ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`;
+    }
+    let topSet = counted[0];
+    let best1RM = calculate1RM(Number(topSet.weightKg), Number(topSet.reps));
+    for (const s of counted.slice(1)) {
+      const est = calculate1RM(Number(s.weightKg), Number(s.reps));
+      if (est > best1RM) {
+        best1RM = est;
+        topSet = s;
+      }
+    }
+    const wDisp = fmt(topSet.weightKg);
+    const estDisp = Math.round(fmt(best1RM));
+    return `• ${exName}: ${counted.length} ${counted.length === 1 ? 'set' : 'sets'} · Top ${wDisp} ${unitLabel} × ${topSet.reps} (1RM ~${estDisp} ${unitLabel})`;
+  });
+
+  const lines = [
+    `TRIBE Workout — ${name}${date ? ` (${date})` : ''}`,
+    `${mins} min · ${Math.round(fmt(totalVolKg)).toLocaleString()} ${unitLabel} volume · ${totalCompletedSets} ${totalCompletedSets === 1 ? 'set' : 'sets'}`,
+    ...(exLines.length ? ['', ...exLines] : []),
+    ...(String(workout?.notes || '').trim() ? ['', `Note: ${String(workout.notes).trim()}`] : [])
+  ];
+  return lines.join('\n');
+}

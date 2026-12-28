@@ -52,6 +52,7 @@ export default function NutritionTrackerView({
 }) {
   const todayDateStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
+  const [mealFilter, setMealFilter] = useState('All');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [favoriteMeals, setFavoriteMeals] = useState(() => {
     try {
@@ -881,9 +882,11 @@ export default function NutritionTrackerView({
               <span className="text-4xl font-condensed font-black text-[#16151a]">{totalProtein}</span>
               <span className="text-xs font-mono font-bold text-[#8a8578]">/ {proteinGoal}g</span>
             </div>
-            <div className="mt-2 text-xs font-mono text-[#8a8578]">{proteinPct}% of muscle target</div>
+            <div className={`mt-2 text-xs font-mono font-bold ${proteinGoal - totalProtein >= 0 ? 'text-[#ff5a1f]' : 'text-rose-500'}`}>
+              {proteinGoal - totalProtein >= 0 ? `${proteinGoal - totalProtein}g left` : `${totalProtein - proteinGoal}g over`} · {proteinPct}%
+            </div>
           </div>
-          <div className="w-full bg-white border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
+          <div className="w-full bg-[#faf5ee] border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
             <div className="bg-[#ff5a1f] h-full rounded-full transition-all" style={{ width: `${proteinPct}%` }}></div>
           </div>
         </div>
@@ -891,15 +894,17 @@ export default function NutritionTrackerView({
         {/* Carbs */}
         <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl flex flex-col justify-between">
           <div>
-            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#4a463d] mb-1">Carbohydrates</div>
+            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#0e9f8f] mb-1">Carbohydrates</div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-4xl font-condensed font-black text-[#16151a]">{totalCarbs}</span>
               <span className="text-xs font-mono font-bold text-[#8a8578]">/ {carbsGoal}g</span>
             </div>
-            <div className="mt-2 text-xs font-mono text-[#8a8578]">{carbsPct}% of energy fuel</div>
+            <div className={`mt-2 text-xs font-mono font-bold ${carbsGoal - totalCarbs >= 0 ? 'text-[#0e9f8f]' : 'text-rose-500'}`}>
+              {carbsGoal - totalCarbs >= 0 ? `${carbsGoal - totalCarbs}g left` : `${totalCarbs - carbsGoal}g over`} · {carbsPct}%
+            </div>
           </div>
-          <div className="w-full bg-white border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
-            <div className="bg-white/80 h-full rounded-full transition-all" style={{ width: `${carbsPct}%` }}></div>
+          <div className="w-full bg-[#faf5ee] border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
+            <div className="bg-[#0e9f8f] h-full rounded-full transition-all" style={{ width: `${carbsPct}%` }}></div>
           </div>
         </div>
 
@@ -911,9 +916,11 @@ export default function NutritionTrackerView({
               <span className="text-4xl font-condensed font-black text-[#16151a]">{totalFat}</span>
               <span className="text-xs font-mono font-bold text-[#8a8578]">/ {fatGoal}g</span>
             </div>
-            <div className="mt-2 text-xs font-mono text-[#8a8578]">{fatPct}% of hormonal limit</div>
+            <div className={`mt-2 text-xs font-mono font-bold ${fatGoal - totalFat >= 0 ? 'text-[#4a463d]' : 'text-rose-500'}`}>
+              {fatGoal - totalFat >= 0 ? `${fatGoal - totalFat}g left` : `${totalFat - fatGoal}g over`} · {fatPct}%
+            </div>
           </div>
-          <div className="w-full bg-white border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
+          <div className="w-full bg-[#faf5ee] border border-[#efe8dc]/50 h-2 rounded-full overflow-hidden mt-4">
             <div className="bg-[#8e95a5] h-full rounded-full transition-all" style={{ width: `${fatPct}%` }}></div>
           </div>
         </div>
@@ -1030,6 +1037,32 @@ export default function NutritionTrackerView({
           </div>
         )}
 
+        {mealsList.length > 0 && (
+          <div className="px-4 py-2.5 border-b border-[#efe8dc] flex flex-wrap items-center gap-1.5">
+            {['All', 'Breakfast', 'Lunch', 'Dinner', 'Snack'].map((cat) => {
+              const count = cat === 'All'
+                ? mealsList.length
+                : mealsList.filter((m) => String(m.category || '').toLowerCase() === cat.toLowerCase()).length;
+              if (cat !== 'All' && count === 0) return null;
+              const active = mealFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setMealFilter(cat)}
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold transition-colors border ${
+                    active
+                      ? 'bg-[#ff5a1f] border-[#ff5a1f] text-white'
+                      : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:border-[#ff5a1f]/50'
+                  }`}
+                >
+                  {cat} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {mealsList.length === 0 ? (
           <div className="py-12 text-center text-[#8a8578] text-sm">
             {selectedDate === todayDateStr 
@@ -1038,7 +1071,25 @@ export default function NutritionTrackerView({
           </div>
         ) : (
           <div className="divide-y divide-[#efe8dc]">
-            {mealsList.map((meal) => (
+            {(() => {
+              const filteredMeals = mealsList.filter(
+                (meal) => mealFilter === 'All' || String(meal.category || '').toLowerCase() === mealFilter.toLowerCase()
+              );
+              if (filteredMeals.length === 0) {
+                return (
+                  <div className="py-8 text-center text-xs text-[#8a8578] space-y-2">
+                    <div>No {mealFilter} meals logged for this date.</div>
+                    <button
+                      type="button"
+                      onClick={() => setMealFilter('All')}
+                      className="px-3 py-1 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] font-mono font-bold text-[11px]"
+                    >
+                      Show All Meals
+                    </button>
+                  </div>
+                );
+              }
+              return filteredMeals.map((meal) => (
               <div key={meal.id} className="p-4 flex items-center justify-between hover:bg-[#faf5ee] transition-colors">
                 <div>
                   <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
@@ -1085,6 +1136,7 @@ export default function NutritionTrackerView({
                   </button>
                   <button
                     onClick={() => handleDeleteMeal(meal.id)}
+                    aria-label="Delete meal"
                     className="text-[#8a8578] hover:text-rose-400 p-1.5 rounded-lg hover:bg-white transition-colors"
                     title="Delete meal"
                   >
@@ -1092,7 +1144,8 @@ export default function NutritionTrackerView({
                   </button>
                 </div>
               </div>
-            ))}
+              ));
+            })()}
           </div>
         )}
       </div>

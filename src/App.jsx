@@ -49,7 +49,13 @@ import {
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
 import { getLocalDateString } from './utils/dateUtils';
+import { safeGetItem, safeSetItem, safeRemoveItem } from './utils/helpers';
 import { showSunriseToast } from './utils/celebrate';
+
+const notifyStorageFull = () => {
+  showSunriseToast('Device storage is full — delete old progress photos or export a backup.', 'error');
+};
+const writeStorageSafe = (key, value) => safeSetItem(key, value, { onQuotaExceeded: notifyStorageFull });
 import { useAppTheme } from './utils/theme';
 import {
   registerOnlineServiceWorker,
@@ -121,7 +127,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.14',
+    webVersion: '1.6.15',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -138,7 +144,7 @@ export default function App() {
       return {};
     }
   });
-  const [activeProfileId, setActiveProfileId] = useState(() => localStorage.getItem('gymtrack_active_profile_id') || 'profile_1');
+  const [activeProfileId, setActiveProfileId] = useState(() => safeGetItem('gymtrack_active_profile_id', 'profile_1'));
   const [profiles, setProfiles] = useState(() => {
     try {
       const saved = localStorage.getItem('gymtrack_profiles');
@@ -382,8 +388,8 @@ export default function App() {
       const initialList = mergeActiveIntoProfiles([], activeProfileId, userProfile, buildCurrentSnapshot());
       profilesRef.current = initialList;
       setProfiles(initialList);
-      localStorage.setItem('gymtrack_profiles', JSON.stringify(initialList));
-      localStorage.setItem('gymtrack_active_profile_id', activeProfileId);
+      writeStorageSafe('gymtrack_profiles', JSON.stringify(initialList));
+      writeStorageSafe('gymtrack_active_profile_id', activeProfileId);
     }
   }, [accountSession?.token, profiles.length, activeProfileId, userProfile, buildCurrentSnapshot, mergeActiveIntoProfiles]);
 
@@ -406,9 +412,9 @@ export default function App() {
       setProfiles(updatedList);
       setActiveProfileId(targetId);
       setActiveWorkout(null);
-      localStorage.setItem('gymtrack_profiles', JSON.stringify(updatedList));
-      localStorage.setItem('gymtrack_active_profile_id', targetId);
-      localStorage.removeItem('gymtrack_active_workout');
+      writeStorageSafe('gymtrack_profiles', JSON.stringify(updatedList));
+      writeStorageSafe('gymtrack_active_profile_id', targetId);
+      safeRemoveItem('gymtrack_active_workout');
 
       applySnapshotToState(targetProf.data);
     },
@@ -441,9 +447,9 @@ export default function App() {
       setProfiles(updatedList);
       setActiveProfileId(newId);
       setActiveWorkout(null);
-      localStorage.setItem('gymtrack_profiles', JSON.stringify(updatedList));
-      localStorage.setItem('gymtrack_active_profile_id', newId);
-      localStorage.removeItem('gymtrack_active_workout');
+      writeStorageSafe('gymtrack_profiles', JSON.stringify(updatedList));
+      writeStorageSafe('gymtrack_active_profile_id', newId);
+      safeRemoveItem('gymtrack_active_workout');
 
       applySnapshotToState(freshSnap);
     },
@@ -458,14 +464,14 @@ export default function App() {
       localMutationEpochRef.current += 1;
       profilesRef.current = remaining;
       setProfiles(remaining);
-      localStorage.setItem('gymtrack_profiles', JSON.stringify(remaining));
+      writeStorageSafe('gymtrack_profiles', JSON.stringify(remaining));
 
       if (targetId === activeProfileIdRef.current && remaining[0]) {
         const nextProf = remaining[0];
         activeProfileIdRef.current = nextProf.id;
         setActiveProfileId(nextProf.id);
         setActiveWorkout(null);
-        localStorage.setItem('gymtrack_active_profile_id', nextProf.id);
+        writeStorageSafe('gymtrack_active_profile_id', nextProf.id);
         applySnapshotToState(nextProf.data);
       }
     },
@@ -529,18 +535,18 @@ export default function App() {
       if (Array.isArray(data.profiles) && data.profiles.length > 0) {
         profilesRef.current = data.profiles;
         setProfiles(data.profiles);
-        localStorage.setItem('gymtrack_profiles', JSON.stringify(data.profiles));
+        writeStorageSafe('gymtrack_profiles', JSON.stringify(data.profiles));
       }
       if (data.dailyArchives && typeof data.dailyArchives === 'object') {
         const merged = { ...(dailyArchivesRef.current || {}), ...data.dailyArchives };
         dailyArchivesRef.current = merged;
         setDailyArchives(merged);
-        localStorage.setItem('gymtrack_daily_archives', JSON.stringify(merged));
+        writeStorageSafe('gymtrack_daily_archives', JSON.stringify(merged));
       }
       if (data.activeProfileId) {
         activeProfileIdRef.current = data.activeProfileId;
         setActiveProfileId(data.activeProfileId);
-        localStorage.setItem('gymtrack_active_profile_id', data.activeProfileId);
+        writeStorageSafe('gymtrack_active_profile_id', data.activeProfileId);
       }
 
       applySnapshotToState(data, { skipSteps: hasUrlStepsOverride });
@@ -559,17 +565,17 @@ export default function App() {
       if (Array.isArray(accountDb.profiles) && accountDb.profiles.length > 0) {
         profilesRef.current = accountDb.profiles;
         setProfiles(accountDb.profiles);
-        localStorage.setItem('gymtrack_profiles', JSON.stringify(accountDb.profiles));
+        writeStorageSafe('gymtrack_profiles', JSON.stringify(accountDb.profiles));
       }
       if (accountDb.activeProfileId) {
         activeProfileIdRef.current = accountDb.activeProfileId;
         setActiveProfileId(accountDb.activeProfileId);
-        localStorage.setItem('gymtrack_active_profile_id', accountDb.activeProfileId);
+        writeStorageSafe('gymtrack_active_profile_id', accountDb.activeProfileId);
       }
       if (accountDb.dailyArchives && typeof accountDb.dailyArchives === 'object') {
         dailyArchivesRef.current = accountDb.dailyArchives;
         setDailyArchives(accountDb.dailyArchives);
-        localStorage.setItem('gymtrack_daily_archives', JSON.stringify(accountDb.dailyArchives));
+        writeStorageSafe('gymtrack_daily_archives', JSON.stringify(accountDb.dailyArchives));
       } else {
         dailyArchivesRef.current = {};
         setDailyArchives({});
@@ -584,7 +590,7 @@ export default function App() {
     const next = { ...(dailyArchivesRef.current || {}), [dateKey]: reportObj };
     dailyArchivesRef.current = next;
     setDailyArchives(next);
-    localStorage.setItem('gymtrack_daily_archives', JSON.stringify(next));
+    writeStorageSafe('gymtrack_daily_archives', JSON.stringify(next));
   }, []);
 
   useEffect(() => {
@@ -852,7 +858,7 @@ export default function App() {
     for (const [storageKey, sliceVal] of slicePairs) {
       if (!Object.is(persistedSliceRefs.current[storageKey], sliceVal)) {
         persistedSliceRefs.current[storageKey] = sliceVal;
-        localStorage.setItem(storageKey, JSON.stringify(sliceVal));
+        writeStorageSafe(storageKey, JSON.stringify(sliceVal));
       }
     }
 
@@ -863,8 +869,8 @@ export default function App() {
       snapshot
     );
     profilesRef.current = syncedProfiles;
-    localStorage.setItem('gymtrack_profiles', JSON.stringify(syncedProfiles));
-    localStorage.setItem('gymtrack_active_profile_id', activeProfileIdRef.current);
+    writeStorageSafe('gymtrack_profiles', JSON.stringify(syncedProfiles));
+    writeStorageSafe('gymtrack_active_profile_id', activeProfileIdRef.current);
 
     // Maintain daily saved ledger snapshot for today without feedback loops
     const todayKey = getTodayIsoDate();
@@ -879,7 +885,7 @@ export default function App() {
     if (stripSavedAt(prevToday) !== stripSavedAt(todayBuilt)) {
       dailyArchivesRef.current = nextArchives;
       setDailyArchives(nextArchives);
-      localStorage.setItem('gymtrack_daily_archives', JSON.stringify(nextArchives));
+      writeStorageSafe('gymtrack_daily_archives', JSON.stringify(nextArchives));
     }
 
     if (!hasHydratedRef.current) return;
@@ -942,7 +948,7 @@ export default function App() {
         const lockKey = `tribe_auto_mail_${acc.id}_${dateKey}`;
         if (autoEmailInFlightRef.current[dateKey]) continue;
         if (dailyArchivesRef.current?.[dateKey]?.autoEmailedAt) continue;
-        if (typeof localStorage !== 'undefined' && localStorage.getItem(lockKey)) continue;
+        if (safeGetItem(lockKey)) continue;
 
         const built = buildDailyReport(snapshot, dateKey, acc);
         const st = built?.structured || {};
@@ -965,9 +971,7 @@ export default function App() {
             snapshot
           });
           if (res?.ok && (res.data?.delivery?.serverEmailSent || res.data?.delivery?.webhookSent || res.data?.alreadySent)) {
-            if (typeof localStorage !== 'undefined') {
-              localStorage.setItem(lockKey, new Date().toISOString());
-            }
+            writeStorageSafe(lockKey, new Date().toISOString());
             if (res.data?.report) {
               handleUpsertDailyArchive(dateKey, res.data.report);
             }

@@ -209,7 +209,7 @@ export async function checkAndSyncOnlineUpdate({
     return {
       status: 'up_to_date',
       buildId: running.buildId || 'local',
-      webVersion: '1.6.14',
+      webVersion: '1.6.15',
       newAssetsCount: 0,
       totalAssetsCount: 0,
       checkedAt,
@@ -257,7 +257,7 @@ export async function checkAndSyncOnlineUpdate({
       return {
         status: 'up_to_date',
         buildId: remoteBuildId || running.buildId,
-        webVersion: remoteManifest?.webVersion || '1.6.14',
+        webVersion: remoteManifest?.webVersion || '1.6.15',
         newAssetsCount: 0,
         totalAssetsCount: remoteManifest?.assetCount || 0,
         checkedAt,
@@ -281,7 +281,7 @@ export async function checkAndSyncOnlineUpdate({
       return {
         status: 'ready_deferred',
         buildId: remoteBuildId,
-        webVersion: remoteManifest?.webVersion || '1.6.14',
+        webVersion: remoteManifest?.webVersion || '1.6.15',
         newAssetsCount,
         totalAssetsCount,
         checkedAt,
@@ -292,7 +292,7 @@ export async function checkAndSyncOnlineUpdate({
     return {
       status: 'applying',
       buildId: remoteBuildId,
-      webVersion: remoteManifest?.webVersion || '1.6.14',
+      webVersion: remoteManifest?.webVersion || '1.6.15',
       newAssetsCount,
       totalAssetsCount,
       checkedAt,

@@ -62,7 +62,7 @@ export default function ActivityFeedModal({
       case 'weight':
         return <Scale className="w-4 h-4 text-[#ff5a1f]" />;
       case 'split':
-        return <Calendar className="w-4 h-4 text-indigo-400" />;
+        return <Calendar className="w-4 h-4 text-[#0e9f8f]" />;
       case 'spotify':
         return <Music className="w-4 h-4 text-[#1DB954]" />;
       case 'watch':
@@ -85,7 +85,7 @@ export default function ActivityFeedModal({
       case 'weight':
         return 'bg-[#ff5a1f]/15 border-[#ff5a1f]/30 text-[#ff5a1f]';
       case 'split':
-        return 'bg-indigo-500/15 border-indigo-500/30 text-indigo-700';
+        return 'bg-[#0e9f8f]/15 border-[#0e9f8f]/30 text-[#0e9f8f]';
       case 'spotify':
         return 'bg-[#faf5ee] border-[#1DB954]/30 text-[#1DB954]';
       case 'watch':

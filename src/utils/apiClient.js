@@ -1,4 +1,5 @@
 // Frontend API Client for GymTrack Backend (supports local/Vercel /api + optional custom Cloud Backend URL)
+import { safeGetItem, safeSetItem, safeRemoveItem } from './helpers';
 
 const BACKEND_URL_KEY = 'gymtrack_backend_url';
 const ACCOUNT_SESSION_KEY = 'gymtrack_account_session';
@@ -7,7 +8,7 @@ export const DEFAULT_CLOUD_BACKEND_URL = 'https://gymtrack-tribe.vercel.app';
 export function getStoredAccountSession() {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(ACCOUNT_SESSION_KEY);
+    const raw = safeGetItem(ACCOUNT_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed?.account?.id && parsed?.token ? parsed : null;
@@ -19,15 +20,15 @@ export function getStoredAccountSession() {
 export function setStoredAccountSession(session) {
   if (typeof window === 'undefined') return;
   if (!session?.account?.id || !session?.token) {
-    localStorage.removeItem(ACCOUNT_SESSION_KEY);
+    safeRemoveItem(ACCOUNT_SESSION_KEY);
     return;
   }
-  localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(session));
+  safeSetItem(ACCOUNT_SESSION_KEY, JSON.stringify(session));
 }
 
 export function clearStoredAccountSession() {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(ACCOUNT_SESSION_KEY);
+  safeRemoveItem(ACCOUNT_SESSION_KEY);
 }
 
 const USER_DATA_STORAGE_KEYS = [
@@ -50,29 +51,30 @@ const USER_DATA_STORAGE_KEYS = [
   'gymtrack_profiles',
   'gymtrack_active_profile_id',
   'gymtrack_daily_archives',
-  'gymtrack_active_workout'
+  'gymtrack_active_workout',
+  'tribe_favorite_meals'
 ];
 
 export function clearAllUserDataStorage({ clearSession = true } = {}) {
   if (typeof window === 'undefined') return;
-  if (clearSession) localStorage.removeItem(ACCOUNT_SESSION_KEY);
+  if (clearSession) safeRemoveItem(ACCOUNT_SESSION_KEY);
   for (const key of USER_DATA_STORAGE_KEYS) {
-    localStorage.removeItem(key);
+    safeRemoveItem(key);
   }
 }
 
 export function getConfiguredBackendUrl() {
   if (typeof window === 'undefined') return '';
-  return (localStorage.getItem(BACKEND_URL_KEY) || '').trim().replace(/\/+$/, '');
+  return (safeGetItem(BACKEND_URL_KEY, '') || '').trim().replace(/\/+$/, '');
 }
 
 export function setConfiguredBackendUrl(url) {
   if (typeof window === 'undefined') return;
   const cleaned = (url || '').trim().replace(/\/+$/, '');
   if (cleaned) {
-    localStorage.setItem(BACKEND_URL_KEY, cleaned);
+    safeSetItem(BACKEND_URL_KEY, cleaned);
   } else {
-    localStorage.removeItem(BACKEND_URL_KEY);
+    safeRemoveItem(BACKEND_URL_KEY);
   }
 }
 
