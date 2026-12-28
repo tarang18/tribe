@@ -100,7 +100,7 @@ export default function GymTrackProfileView({
     setUserProfile(profileForm);
     setSyncStatus('syncing');
 
-    // Sync to backend disk
+    // Sync to cloud backend
     const result = await syncBackendData({
       ...allState,
       userProfile: profileForm

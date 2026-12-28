@@ -1,8 +1,8 @@
 {
-  "versionCode": 115,
+  "versionCode": 116,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.15",
+  "webVersion": "1.6.16",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
@@ -10,5 +10,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Adds one-tap Share Workout Summary (complete banner & history), live Workout Session Notes, Nutrition meal category filter pills, remaining/over macro targets, fixes invisible Carbs bar, protects localStorage against QuotaExceededError, clears favorite meals on sign-out, and adds dark-mode ErrorBoundary."
+  "notes": "Adds Healthy BMI weight range & color scale bar, fixes invisible 7-Day Smoothed legend dot, adds Edit Body Measurements & missing Left Thigh input, generalizes Android Health Connect sync label, and wraps Spotify/Step localStorage safely."
 }

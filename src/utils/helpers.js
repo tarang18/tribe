@@ -82,6 +82,16 @@ export function calculateBMI(weightKg, heightCm) {
   return { bmi, category, color };
 }
 
+// Healthy weight range corresponding to BMI 18.5 - 24.9
+export function calculateHealthyWeightRange(heightCm) {
+  const h = Number(heightCm);
+  if (!Number.isFinite(h) || h < 80 || h > 260) return null;
+  const hM = h / 100;
+  const minKg = Number((18.5 * hM * hM).toFixed(1));
+  const maxKg = Number((24.9 * hM * hM).toFixed(1));
+  return { minKg, maxKg };
+}
+
 // Brzycki formula for estimated 1-Rep Max
 export function calculate1RM(weight, reps) {
   if (!weight || !reps || reps <= 0) return 0;

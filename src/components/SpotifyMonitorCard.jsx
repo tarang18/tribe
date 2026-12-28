@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { FLUTTER_SPRING } from './MotionPrimitives';
+import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/helpers';
 import {
   Music,
   Play,
@@ -153,10 +154,10 @@ export default function SpotifyMonitorCard({
   );
   const [serverSpotifyEnabled, setServerSpotifyEnabled] = useState(false);
 
-  const [clientId, setClientId] = useState(() => localStorage.getItem(SPOTIFY_CLIENT_KEY) || spotifyState?.clientId || '');
+  const [clientId, setClientId] = useState(() => safeGetItem(SPOTIFY_CLIENT_KEY, '') || spotifyState?.clientId || '');
   const [authData, setAuthData] = useState(() => {
     try {
-      const raw = localStorage.getItem(SPOTIFY_AUTH_KEY);
+      const raw = safeGetItem(SPOTIFY_AUTH_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -387,7 +388,7 @@ export default function SpotifyMonitorCard({
 
   const clearStaleLocalPkce = useCallback(() => {
     try {
-      localStorage.removeItem(SPOTIFY_AUTH_KEY);
+      safeRemoveItem(SPOTIFY_AUTH_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -637,7 +638,7 @@ export default function SpotifyMonitorCard({
         refreshToken: json.refresh_token || refreshToken,
         expiresAt: Date.now() + (json.expires_in || 3600) * 1000
       };
-      localStorage.setItem(SPOTIFY_AUTH_KEY, JSON.stringify(nextAuth));
+      safeSetItem(SPOTIFY_AUTH_KEY, JSON.stringify(nextAuth));
       setAuthData(nextAuth);
       return nextAuth;
     } catch {
@@ -667,8 +668,8 @@ export default function SpotifyMonitorCard({
     }
 
     if (code && state === 'gymtrack_spotify') {
-      const verifier = localStorage.getItem(SPOTIFY_VERIFIER_KEY);
-      const savedClientId = localStorage.getItem(SPOTIFY_CLIENT_KEY) || clientId;
+      const verifier = safeGetItem(SPOTIFY_VERIFIER_KEY);
+      const savedClientId = safeGetItem(SPOTIFY_CLIENT_KEY, '') || clientId;
       params.delete('code');
       params.delete('state');
       const nextSearch = params.toString();
@@ -696,14 +697,14 @@ export default function SpotifyMonitorCard({
       })
         .then((r) => r.json())
         .then((json) => {
-          localStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+          safeRemoveItem(SPOTIFY_VERIFIER_KEY);
           if (json.access_token) {
             const nextAuth = {
               accessToken: json.access_token,
               refreshToken: json.refresh_token || '',
               expiresAt: Date.now() + (json.expires_in || 3600) * 1000
             };
-            localStorage.setItem(SPOTIFY_AUTH_KEY, JSON.stringify(nextAuth));
+            safeSetItem(SPOTIFY_AUTH_KEY, JSON.stringify(nextAuth));
             setAuthData(nextAuth);
             setStatusMsg('Spotify connected! Monitoring live playback.');
             setTimeout(() => setStatusMsg(''), 4000);
@@ -909,9 +910,9 @@ export default function SpotifyMonitorCard({
       setErrorMsg('Enter your Spotify Client ID first (or use Direct Mobile APK / Link mode).');
       return;
     }
-    localStorage.setItem(SPOTIFY_CLIENT_KEY, trimmed);
+    safeSetItem(SPOTIFY_CLIENT_KEY, trimmed);
     const verifier = randomString(64);
-    localStorage.setItem(SPOTIFY_VERIFIER_KEY, verifier);
+    safeSetItem(SPOTIFY_VERIFIER_KEY, verifier);
     const challenge = await pkceChallenge(verifier);
 
     const authUrl = new URL('https://accounts.spotify.com/authorize');
@@ -1163,7 +1164,7 @@ export default function SpotifyMonitorCard({
   };
 
   const handleDisconnect = async () => {
-    localStorage.removeItem(SPOTIFY_AUTH_KEY);
+    safeRemoveItem(SPOTIFY_AUTH_KEY);
     setAuthData(null);
     setDevices([]);
     if (spotifyState?.mode === 'server-oauth') {

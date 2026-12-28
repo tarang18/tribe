@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiSyncSteps } from '../utils/apiClient';
 import { getLocalDateString } from '../utils/dateUtils';
+import { safeGetItem, safeSetItem } from '../utils/helpers';
 import { AnimatedCounter, FLUTTER_SPRING } from './MotionPrimitives';
 import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
 
@@ -281,7 +282,7 @@ export default function StepTrackerCard({
       setSensorStatus('native');
       return;
     }
-    const savedPref = localStorage.getItem('gymtrack_pedometer_enabled');
+    const savedPref = safeGetItem('gymtrack_pedometer_enabled');
     if (savedPref === 'false') {
       setIsSensorActive(false);
       setSensorStatus('idle');
@@ -370,7 +371,7 @@ export default function StepTrackerCard({
     if (isSensorActive) {
       setIsSensorActive(false);
       setSensorStatus('idle');
-      localStorage.setItem('gymtrack_pedometer_enabled', 'false');
+      safeSetItem('gymtrack_pedometer_enabled', 'false');
       return;
     }
 
@@ -378,7 +379,7 @@ export default function StepTrackerCard({
       try {
         const perm = await DeviceMotionEvent.requestPermission();
         if (perm === 'granted') {
-          localStorage.setItem('gymtrack_pedometer_enabled', 'true');
+          safeSetItem('gymtrack_pedometer_enabled', 'true');
           setIsSensorActive(true);
           setSensorStatus('active');
         } else {
@@ -389,7 +390,7 @@ export default function StepTrackerCard({
         setSensorStatus('denied');
       }
     } else if (typeof window.DeviceMotionEvent !== 'undefined') {
-      localStorage.setItem('gymtrack_pedometer_enabled', 'true');
+      safeSetItem('gymtrack_pedometer_enabled', 'true');
       setIsSensorActive(true);
       setSensorStatus('active');
     } else {
@@ -901,7 +902,7 @@ export default function StepTrackerCard({
               <div className="p-3.5 rounded-2xl bg-[#ff5a1f]/10 border border-[#ff5a1f]/40 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-condensed font-black text-[#ff5a1f] uppercase tracking-wider">
-                    OnePlus / Android Direct Sync
+                    Android Health Connect Direct Sync
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#ff5a1f]/20 text-[#ff5a1f]">
                     {nativeBridgeState.source}

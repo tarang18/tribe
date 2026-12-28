@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2, Download } from 'lucide-react';
+import { Ruler, Plus, Calendar, TrendingDown, TrendingUp, Sparkles, Trash2, Download, Edit2 } from 'lucide-react';
 import { cmToInches, inchesToCm } from '../utils/helpers';
 import { getLocalDateString } from '../utils/dateUtils';
 import ConfirmDialog from './ConfirmDialog';
@@ -16,6 +16,7 @@ export default function BodyMeasurementsView({
   const unitLabel = isMetric ? 'cm' : 'in';
 
   const [showLogModal, setShowLogModal] = useState(false);
+  const [editingEntryId, setEditingEntryId] = useState(null);
   const [formDate, setFormDate] = useState(getLocalDateString());
   const [activeHighlight, setActiveHighlight] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
@@ -42,12 +43,51 @@ export default function BodyMeasurementsView({
     setFormFields({ ...formFields, [key]: val });
   };
 
+  const emptyForm = {
+    chest: '',
+    shoulders: '',
+    waist: '',
+    hips: '',
+    armsLeft: '',
+    armsRight: '',
+    thighLeft: '',
+    thighRight: '',
+    calves: '',
+    neck: ''
+  };
+
+  const openNewModal = () => {
+    setEditingEntryId(null);
+    setFormDate(getLocalDateString());
+    setFormFields(emptyForm);
+    setShowLogModal(true);
+  };
+
+  const openEditModal = (entry) => {
+    const fromCm = (val) => (val === undefined || val === null ? '' : String(isMetric ? val : cmToInches(val)));
+    setEditingEntryId(entry.id);
+    setFormDate(entry.date || getLocalDateString());
+    setFormFields({
+      chest: fromCm(entry.chestCm),
+      shoulders: fromCm(entry.shouldersCm),
+      waist: fromCm(entry.waistCm),
+      hips: fromCm(entry.hipsCm),
+      armsLeft: fromCm(entry.armsLeftCm),
+      armsRight: fromCm(entry.armsRightCm),
+      thighLeft: fromCm(entry.thighLeftCm),
+      thighRight: fromCm(entry.thighRightCm),
+      calves: fromCm(entry.calvesCm),
+      neck: fromCm(entry.neckCm)
+    });
+    setShowLogModal(true);
+  };
+
   const handleSave = (e) => {
     e.preventDefault();
     const toCm = (val) => val ? (isMetric ? parseFloat(val) : inchesToCm(parseFloat(val))) : undefined;
 
     const newEntry = {
-      id: `meas_${Date.now()}`,
+      id: editingEntryId || `meas_${Date.now()}`,
       date: formDate,
       chestCm: toCm(formFields.chest),
       shouldersCm: toCm(formFields.shoulders),
@@ -61,7 +101,10 @@ export default function BodyMeasurementsView({
       neckCm: toCm(formFields.neck)
     };
 
-    const updated = [...measurements.filter(m => m.date !== formDate), newEntry];
+    const updated = [
+      ...measurements.filter((m) => m.id !== editingEntryId && m.date !== formDate),
+      newEntry
+    ];
     setMeasurements(updated);
 
     if (onRecordActivity) {
@@ -69,13 +112,14 @@ export default function BodyMeasurementsView({
       onRecordActivity({
         type: 'measurement',
         date: formDate,
-        title: 'Logged Body Measurements',
+        title: editingEntryId ? 'Updated Body Measurements' : 'Logged Body Measurements',
         description: filled.length > 0 ? filled.slice(0, 3).join(' • ') : `Entry saved for ${formDate}`,
         icon: 'Sparkles',
-        badgeColor: 'purple'
+        badgeColor: 'teal'
       });
     }
 
+    setEditingEntryId(null);
     setShowLogModal(false);
   };
 
@@ -165,7 +209,8 @@ export default function BodyMeasurementsView({
             <Download className="w-3.5 h-3.5 text-[#ff5a1f]" /> CSV
           </button>
           <button
-            onClick={() => setShowLogModal(true)}
+            type="button"
+            onClick={openNewModal}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 stroke-[3]" /> Log Measurements
@@ -386,13 +431,26 @@ export default function BodyMeasurementsView({
                   <td className="py-3 px-3">{getDisplayVal(entry.thighRightCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.shouldersCm)}</td>
                   <td className="py-3 px-3 text-right">
-                    <button
-                      onClick={() => handleDelete(entry.id)}
-                      className="text-[#8a8578] hover:text-rose-400 transition-colors"
-                      title="Delete record"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(entry)}
+                        aria-label={`Edit measurements for ${entry.date}`}
+                        className="text-[#8a8578] hover:text-[#ff5a1f] transition-colors"
+                        title="Edit record"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(entry.id)}
+                        aria-label={`Delete measurements for ${entry.date}`}
+                        className="text-[#8a8578] hover:text-rose-400 transition-colors"
+                        title="Delete record"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -412,7 +470,7 @@ export default function BodyMeasurementsView({
             className="w-full max-w-lg bg-white border border-[#efe8dc] rounded-3xl p-6 shadow-2xl max-h-[85dvh] overflow-y-auto no-scrollbar"
           >
             <h2 className="text-xl font-condensed font-black uppercase text-[#16151a] tracking-wider mb-4 flex items-center gap-2">
-              <Ruler className="w-5 h-5 text-[#ff5a1f] font-bold" /> Log Body Circumference ({unitLabel})
+              <Ruler className="w-5 h-5 text-[#ff5a1f] font-bold" /> {editingEntryId ? 'Edit' : 'Log'} Body Circumference ({unitLabel})
             </h2>
 
             <form onSubmit={handleSave} className="space-y-4">
@@ -436,6 +494,7 @@ export default function BodyMeasurementsView({
                   { id: 'armsRight', label: 'Right Bicep' },
                   { id: 'armsLeft', label: 'Left Bicep' },
                   { id: 'thighRight', label: 'Right Thigh' },
+                  { id: 'thighLeft', label: 'Left Thigh' },
                   { id: 'calves', label: 'Calves' },
                   { id: 'neck', label: 'Neck' }
                 ].map(item => (
@@ -465,7 +524,7 @@ export default function BodyMeasurementsView({
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black uppercase tracking-wider text-sm shadow-md shadow-[#ff5a1f]/25 transition-all"
                 >
-                  Save Measurements
+                  Save {editingEntryId ? 'Changes' : 'Measurements'}
                 </button>
               </div>
             </form>

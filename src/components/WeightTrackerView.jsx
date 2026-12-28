@@ -15,7 +15,7 @@ import {
   Check,
   X
 } from 'lucide-react';
-import { calculateBMI, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
+import { calculateBMI, calculateHealthyWeightRange, kgToLbs, lbsToKg, calculateMovingAverage } from '../utils/helpers';
 import { getLocalDateString } from '../utils/dateUtils';
 import { apiLogWeight } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
@@ -115,6 +115,8 @@ export default function WeightTrackerView({
   }, [rateWeekly, targetWeightKg, currentWeightKg, isMetric]);
 
   const bmiInfo = calculateBMI(currentWeightKg, userProfile.heightCm);
+  const healthyRange = calculateHealthyWeightRange(userProfile?.heightCm || 175);
+  const bmiMarkerPct = Math.max(2, Math.min(98, ((Number(bmiInfo.bmi || 22) - 15) / 25) * 100));
 
   // Save new log
   const handleSaveLog = (e) => {
@@ -349,6 +351,25 @@ export default function WeightTrackerView({
           <div className={`mt-1.5 text-xs font-bold truncate ${bmiInfo.color}`}>
             {bmiInfo.category}
           </div>
+          {healthyRange && (
+            <div className="mt-2 space-y-1">
+              <div className="relative h-1.5 rounded-full overflow-hidden flex">
+                <div className="h-full bg-amber-400" style={{ width: '14%' }} />
+                <div className="h-full bg-[#0e9f8f]" style={{ width: '25.6%' }} />
+                <div className="h-full bg-[#ff5a1f]" style={{ width: '20.4%' }} />
+                <div className="h-full bg-rose-500 flex-1" />
+                {bmiInfo.bmi > 0 && (
+                  <span
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#16151a] border-2 border-white shadow"
+                    style={{ left: `${bmiMarkerPct}%` }}
+                  />
+                )}
+              </div>
+              <div className="text-[10px] font-mono text-[#8a8578] whitespace-nowrap">
+                Healthy: {isMetric ? healthyRange.minKg : kgToLbs(healthyRange.minKg)}–{isMetric ? healthyRange.maxKg : kgToLbs(healthyRange.maxKg)} {unitLabel}
+              </div>
+            </div>
+          )}
         </div>
 
       </div>
@@ -365,7 +386,7 @@ export default function WeightTrackerView({
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5a1f]"></span> Daily Weigh-In
               </span>
               <span className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="w-2.5 h-2.5 rounded-full bg-white"></span> 7-Day Smoothed
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0e9f8f]"></span> 7-Day Smoothed
               </span>
               <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="w-3 h-0.5 bg-rose-400 border-b border-dashed border-rose-400"></span> Goal Line
