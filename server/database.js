@@ -43,7 +43,9 @@ export function saveScopedDatabase(data, scopeKey = 'default') {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    fs.writeFileSync(targetPath, JSON.stringify(data, null, 2), 'utf-8');
+    const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, targetPath);
     return true;
   } catch (err) {
     console.error(`Error writing scope "${scopeKey}":`, err);

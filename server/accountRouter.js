@@ -22,6 +22,38 @@ import {
 
 const ACCOUNTS_INDEX_SCOPE = 'accounts_index';
 
+const scopeLocks = new Map();
+
+/**
+ * Serializes async read-modify-write operations on shared scopes (such as accounts_index)
+ * so concurrent signups, logins, updates, or deletions never overwrite each other.
+ */
+async function withScopeLock(scopeKey, fn) {
+  const prev = scopeLocks.get(scopeKey) || Promise.resolve();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => gate, () => gate);
+  scopeLocks.set(scopeKey, tail);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (scopeLocks.get(scopeKey) === tail) {
+      scopeLocks.delete(scopeKey);
+    }
+  }
+}
+
+function maskEmail(raw = '') {
+  const s = String(raw || '').trim();
+  const at = s.indexOf('@');
+  if (at <= 1) return s ? `***${s.slice(Math.max(0, at))}` : '';
+  return `${s[0]}***${s.slice(at)}`;
+}
+
 function hashPasscode(passcode, salt = randomBytes(16).toString('hex')) {
   const hash = scryptSync(String(passcode), salt, 32).toString('hex');
   return { salt, hash };
@@ -350,9 +382,10 @@ export async function findOrCreateGoogleAccount({
     picture: String(picture || '').trim()
   };
 
-  const idx = await loadAccountsIndex(loadScope);
-  const existingId = idx.emailToId[cleanGmail];
-  const today = getTodayIsoDate();
+  return withScopeLock(ACCOUNTS_INDEX_SCOPE, async () => {
+    const idx = await loadAccountsIndex(loadScope);
+    const existingId = idx.emailToId[cleanGmail];
+    const today = getTodayIsoDate();
 
   if (existingId && idx.accountsById[existingId]) {
     const rec = idx.accountsById[existingId];
@@ -551,6 +584,7 @@ export async function findOrCreateGoogleAccount({
       capabilities: getServerCapabilities()
     }
   };
+  });
 }
 
 export async function handleAccountAndReportRoutes({
@@ -942,9 +976,10 @@ export async function handleAccountAndReportRoutes({
       };
     }
 
-    const idx = await loadAccountsIndex(loadScope);
-    const byEmail = gmail ? idx.emailToId[gmail] : null;
-    const byPhone = phoneDigits ? resolvePhoneId(idx, phone) : null;
+    return withScopeLock(ACCOUNTS_INDEX_SCOPE, async () => {
+      const idx = await loadAccountsIndex(loadScope);
+      const byEmail = gmail ? idx.emailToId[gmail] : null;
+      const byPhone = phoneDigits ? resolvePhoneId(idx, phone) : null;
 
     if (byEmail && byPhone && byEmail !== byPhone) {
       return {
@@ -1133,21 +1168,23 @@ function formatDisplayNameFromEmail(gmail) {
         capabilities: getServerCapabilities()
       }
     };
+    });
   }
 
   // C. Update linked Gmail / Mobile Number / delivery settings (requires session)
   if (pathname === '/api/auth/contact' && method === 'POST') {
-    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
-    if (resolved.errorStatus) {
-      return { status: resolved.errorStatus, body: resolved.errorBody };
-    }
-    if (!resolved.authenticated || !resolved.account) {
-      return { status: 401, body: { error: 'Sign in with Gmail or mobile number first.' } };
-    }
-
     const body = await getBody();
-    const idx = resolved.index;
-    const rec = resolved.account;
+    return withScopeLock(ACCOUNTS_INDEX_SCOPE, async () => {
+      const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+      if (resolved.errorStatus) {
+        return { status: resolved.errorStatus, body: resolved.errorBody };
+      }
+      if (!resolved.authenticated || !resolved.account) {
+        return { status: 401, body: { error: 'Sign in with Gmail or mobile number first.' } };
+      }
+
+      const idx = resolved.index;
+      const rec = resolved.account;
 
     const nextGmail = body.gmail !== undefined ? normalizeEmail(body.gmail) : rec.gmail;
     const nextPhone = body.phone !== undefined ? normalizePhone(body.phone) : rec.phone;
@@ -1213,20 +1250,22 @@ function formatDisplayNameFromEmail(gmail) {
         capabilities: getServerCapabilities()
       }
     };
+    });
   }
 
   // C2. Permanently delete authenticated account & cloud vault (required by Google Play Data Safety policy)
   if (pathname === '/api/auth/account' && method === 'DELETE') {
-    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
-    if (resolved.errorStatus) {
-      return { status: resolved.errorStatus, body: resolved.errorBody };
-    }
-    if (!resolved.authenticated || !resolved.account) {
-      return { status: 401, body: { error: 'Sign in first to delete your account.' } };
-    }
+    return withScopeLock(ACCOUNTS_INDEX_SCOPE, async () => {
+      const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+      if (resolved.errorStatus) {
+        return { status: resolved.errorStatus, body: resolved.errorBody };
+      }
+      if (!resolved.authenticated || !resolved.account) {
+        return { status: 401, body: { error: 'Sign in first to delete your account.' } };
+      }
 
-    const idx = resolved.index;
-    const rec = resolved.account;
+      const idx = resolved.index;
+      const rec = resolved.account;
     if (rec.gmail && idx.emailToId[rec.gmail] === rec.id) {
       delete idx.emailToId[rec.gmail];
     }
@@ -1249,6 +1288,7 @@ function formatDisplayNameFromEmail(gmail) {
         message: 'Your TRIBE account and cloud vault data have been permanently deleted.'
       }
     };
+    });
   }
 
   // D. Save/Update a precise daily summary snapshot into persistent vault
@@ -1545,35 +1585,69 @@ async function dispatchDailyReport({
     let sent = 0;
     let skipped = 0;
     let failed = 0;
+    const failures = [];
 
+    const emailCfg = getEmailProviderStatus(process.env);
+    const sandboxOnlyWarning =
+      emailCfg.resendKey &&
+      !emailCfg.smtpUser &&
+      /onboarding@resend\.dev/i.test(emailCfg.fromEmail);
+
+    const eligible = [];
     for (const acc of accounts) {
       if (!acc?.id || !acc.gmail || acc.autoDailySave === false || acc.autoDailyEmail === false) {
         skipped += 1;
         continue;
       }
-      processed += 1;
-      const scopeKey = `acct_${acc.id}`;
-      const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: acc.name });
-      if (rawDb?.dailyArchives?.[dateKey]?.autoEmailedAt) {
-        skipped += 1;
-        continue;
-      }
-      const res = await dispatchDailyReport({
-        account: acc,
-        rawDb,
-        scopeKey,
-        dateKey,
-        channel: 'gmail',
-        auto: true,
-        saveScope,
-        appendActivity,
-        fetchFn
-      });
-      if (res.delivery.serverEmailSent || res.delivery.webhookSent) {
-        sent += 1;
-      } else {
-        failed += 1;
-      }
+      eligible.push(acc);
+    }
+
+    const batchSize = 5;
+    for (let i = 0; i < eligible.length; i += batchSize) {
+      const batch = eligible.slice(i, i + batchSize);
+      await Promise.allSettled(
+        batch.map(async (acc) => {
+          try {
+            const scopeKey = `acct_${acc.id}`;
+            const rawDb = (await loadScope(scopeKey)) || createFreshProfileSnapshot({ name: acc.name });
+            if (rawDb?.dailyArchives?.[dateKey]?.autoEmailedAt) {
+              skipped += 1;
+              return;
+            }
+            processed += 1;
+            const res = await dispatchDailyReport({
+              account: acc,
+              rawDb,
+              scopeKey,
+              dateKey,
+              channel: 'gmail',
+              auto: true,
+              saveScope,
+              appendActivity,
+              fetchFn
+            });
+            if (res.delivery.serverEmailSent || res.delivery.webhookSent) {
+              sent += 1;
+            } else {
+              failed += 1;
+              if (failures.length < 20) {
+                failures.push({
+                  account: maskEmail(acc.gmail),
+                  error: res.delivery.serverEmailError || res.delivery.webhookError || 'Delivery failed'
+                });
+              }
+            }
+          } catch (err) {
+            failed += 1;
+            if (failures.length < 20) {
+              failures.push({
+                account: maskEmail(acc.gmail),
+                error: String(err?.message || 'Unexpected dispatch error')
+              });
+            }
+          }
+        })
+      );
     }
 
     return {
@@ -1581,10 +1655,18 @@ async function dispatchDailyReport({
       body: {
         success: true,
         dateKey,
+        totalAccounts: accounts.length,
         processed,
         sent,
         skipped,
         failed,
+        ...(failures.length ? { failures } : {}),
+        ...(sandboxOnlyWarning
+          ? {
+              warning:
+                'RESEND_FROM_EMAIL is not set — onboarding@resend.dev only delivers to the Resend account owner. Add a verified domain or Gmail SMTP credentials to deliver to all users.'
+            }
+          : {}),
         capabilities: getServerCapabilities()
       }
     };
