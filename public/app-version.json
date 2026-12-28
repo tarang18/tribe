@@ -1,14 +1,15 @@
 {
-  "versionCode": 119,
-  "minNativeVersionCode": 8,
-  "versionName": "1.6.0",
-  "webVersion": "1.6.19",
-  "otaChannel": "incremental-online",
+  "versionCode": 120,
+  "minNativeVersionCode": 1,
+  "versionName": "1.7.0",
+  "webVersion": "1.7.0",
+  "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
+  "requireApkRedownload": false,
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
   "aabUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-play.aab",
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Adds validated Restore Backup (JSON) import with preview confirmation inside Profile, upgrades Export Backup to Blob downloads for large photo backups, and includes backup validation tests."
+  "notes": "Rebuilt Update Engine v2: atomic delta caching, anti-loop reload guard, asset verification before apply, Force Clean Refresh without data loss, and removed forced APK redownload banners (minNativeVersionCode: 1)."
 }

@@ -63,7 +63,8 @@ export default function GymTrackProfileView({
   appleWatchProps,
   otaStatus = null,
   onCheckOnlineUpdate,
-  onApplyOnlineUpdate
+  onApplyOnlineUpdate,
+  onForceCleanRefresh
 }) {
   const [profileForm, setProfileForm] = useState(userProfile);
 
@@ -346,15 +347,15 @@ export default function GymTrackProfileView({
         </div>
 
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
-          TRIBE seamlessly downloads updated features online—keeping your workouts uninterrupted.
+          All new features &amp; fixes sync automatically inside TRIBE — no APK redownload needed.
         </p>
 
         <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
           <span className="truncate">
-            {otaStatus?.message || 'App is up to date online.'}
+            {otaStatus?.message || 'Up to date online — no redownload needed.'}
           </span>
-          <span className="shrink-0 font-bold text-[#16151a]">
-            #{otaStatus?.buildId || 'live'}
+          <span className="shrink-0 font-bold text-[#16151a] whitespace-nowrap">
+            v{otaStatus?.webVersion || '1.7.0'} · #{otaStatus?.buildId || 'live'}
           </span>
         </div>
 
@@ -363,16 +364,8 @@ export default function GymTrackProfileView({
             <span className="whitespace-nowrap">
               Android v{nativeShell.versionName} (#{nativeShell.versionCode})
             </span>
-            <span
-              className={`font-bold whitespace-nowrap ${
-                nativeShell.isPlay || nativeShell.signingScheme === 'release-persistent' ? 'text-[#0e9f8f]' : 'text-[#ff5a1f]'
-              }`}
-            >
-              {nativeShell.isPlay
-                ? 'Managed by Google Play'
-                : nativeShell.signingScheme === 'release-persistent'
-                ? 'Auto-Update Ready'
-                : 'Legacy Update Channel'}
+            <span className="font-bold whitespace-nowrap text-[#0e9f8f]">
+              {nativeShell.isPlay ? 'Managed by Google Play' : 'Updates Online (No Reinstall)'}
             </span>
           </div>
         )}
@@ -406,25 +399,38 @@ export default function GymTrackProfileView({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onCheckOnlineUpdate && (
             <button
               type="button"
               disabled={otaStatus?.status === 'checking'}
               onClick={onCheckOnlineUpdate}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
             >
               <RotateCcw className={`w-3.5 h-3.5 text-[#ff5a1f] ${otaStatus?.status === 'checking' ? 'animate-spin' : ''}`} />
-              <span>{otaStatus?.status === 'checking' ? 'Checking...' : 'Check Updates Online'}</span>
+              <span>{otaStatus?.status === 'checking' ? 'Checking...' : 'Check Updates'}</span>
+            </button>
+          )}
+          {onForceCleanRefresh && (
+            <button
+              type="button"
+              onClick={() => {
+                showSunriseToast('Clearing update cache & refreshing safely...');
+                onForceCleanRefresh();
+              }}
+              className="py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#4a463d] font-bold text-xs whitespace-nowrap transition-colors"
+              title="Clears only app cache — keeps your account, workouts, meals & photos safe"
+            >
+              Clean Refresh
             </button>
           )}
           {otaStatus?.status === 'ready_deferred' && onApplyOnlineUpdate && (
             <button
               type="button"
               onClick={onApplyOnlineUpdate}
-              className="py-2.5 px-4 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs"
             >
-              Apply Now
+              Apply Update Now
             </button>
           )}
         </div>

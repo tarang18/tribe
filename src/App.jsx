@@ -64,6 +64,7 @@ import {
   getInstalledNativeShellInfo,
   checkAndSyncOnlineUpdate,
   applySyncedOnlineUpdate,
+  forceCleanOnlineRefresh,
   checkNativeShellRequirement
 } from './utils/otaUpdater';
 
@@ -127,7 +128,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.6.19',
+    webVersion: '1.7.0',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -757,7 +758,6 @@ export default function App() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         runOnlineUpdateCheck();
-        checkNativeApkRequirement();
       }
     };
     window.addEventListener('focus', onVisible);
@@ -1366,7 +1366,7 @@ export default function App() {
                   if (window.TribeAndroidBridge?.downloadAndInstallApkUpdate) {
                     window.TribeAndroidBridge.downloadAndInstallApkUpdate(apkUpdate.apkUrl);
                   } else {
-                    window.location.href = apkUpdate.apkUrl;
+                    window.open(apkUpdate.apkUrl, '_blank', 'noopener,noreferrer');
                   }
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-60 text-white text-[10px] font-condensed font-black uppercase tracking-wider"
@@ -1665,6 +1665,7 @@ export default function App() {
                 otaStatus={otaStatus}
                 onCheckOnlineUpdate={() => runOnlineUpdateCheck({ manual: true })}
                 onApplyOnlineUpdate={() => applySyncedOnlineUpdate(otaStatus.buildId)}
+                onForceCleanRefresh={() => forceCleanOnlineRefresh()}
               />
             </Suspense>
           </FlutterScreen>

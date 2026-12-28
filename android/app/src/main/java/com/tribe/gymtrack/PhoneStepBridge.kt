@@ -936,6 +936,7 @@ class PhoneStepBridge(
                 put("distribution", dist)
                 put("supportsNativeApkUpdate", !BuildConfig.IS_PLAY_FLAVOR)
                 put("supportsOnlineOtaUpdate", true)
+                put("otaEngine", "v2")
             }.toString()
         } catch (_: Exception) {
             JSONObject().apply {
@@ -945,6 +946,7 @@ class PhoneStepBridge(
                 put("distribution", dist)
                 put("supportsNativeApkUpdate", !BuildConfig.IS_PLAY_FLAVOR)
                 put("supportsOnlineOtaUpdate", true)
+                put("otaEngine", "v2")
             }.toString()
         }
     }
@@ -1070,16 +1072,39 @@ class PhoneStepBridge(
                         emitApkUpdateEvent("error", 0, "Downloaded APK appears incomplete or invalid. Try again.")
                         return@withContext
                     }
+                    val archiveVer = try {
+                        val arch = activity.packageManager.getPackageArchiveInfo(downloadedFile.absolutePath, 0)
+                        arch?.let { PackageInfoCompat.getLongVersionCode(it) } ?: -1L
+                    } catch (_: Exception) {
+                        -1L
+                    }
+                    val installedVer = try {
+                        PackageInfoCompat.getLongVersionCode(
+                            activity.packageManager.getPackageInfo(activity.packageName, 0)
+                        )
+                    } catch (_: Exception) {
+                        -1L
+                    }
+                    if (archiveVer > 0L && installedVer > 0L && archiveVer <= installedVer) {
+                        downloadedFile.delete()
+                        emitApkUpdateEvent(
+                            "up_to_date",
+                            100,
+                            "Already on the latest APK (v$installedVer) — all app updates apply automatically online."
+                        )
+                        return@withContext
+                    }
                     val sigMatch = checkDownloadedApkSignatureMatches(downloadedFile)
                     if (sigMatch == false) {
+                        downloadedFile.delete()
                         emitApkUpdateEvent(
-                            "installing",
-                            100,
-                            "Legacy debug signature detected — uninstall old TRIBE app once if prompted; all future updates install in-place."
+                            "legacy_key_mismatch",
+                            0,
+                            "Your app already updates automatically online with no reinstall needed. Skipping conflicting APK installer."
                         )
-                    } else {
-                        emitApkUpdateEvent("installing", 100, "Installing update in-place (keeps all data)...")
+                        return@withContext
                     }
+                    emitApkUpdateEvent("installing", 100, "Installing update in-place (keeps all data)...")
                     val uri = FileProvider.getUriForFile(
                         activity,
                         "${activity.packageName}.fileprovider",

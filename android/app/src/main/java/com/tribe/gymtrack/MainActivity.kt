@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private val liveAppUrl = "https://tarang18.github.io/gymtrack/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
+    private var retriedMainLoad = false
     private var hasPromptedHealthPermission = false
     private var pendingHealthUserTap = false
     private var pendingGoogleTicket: String? = null
@@ -204,14 +205,25 @@ class MainActivity : AppCompatActivity() {
                 error: WebResourceError
             ) {
                 super.onReceivedError(view, request, error)
-                if (request.isForMainFrame && !loadedFallback && request.url.toString() != offlineFallbackUrl) {
-                    loadedFallback = true
-                    view.loadUrl(offlineFallbackUrl)
+                if (request.isForMainFrame && request.url.toString() != offlineFallbackUrl) {
+                    if (!retriedMainLoad) {
+                        retriedMainLoad = true
+                        view.postDelayed({ view.loadUrl(liveAppUrl) }, 600)
+                        return
+                    }
+                    if (!loadedFallback) {
+                        loadedFallback = true
+                        view.loadUrl(offlineFallbackUrl)
+                    }
                 }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                if (url?.startsWith("https://tarang18.github.io/gymtrack/") == true) {
+                    retriedMainLoad = false
+                    loadedFallback = false
+                }
                 injectSystemThemeToWebView(isPhoneDarkMode())
                 stepBridge.refreshStepsAsync()
                 spotifyBridge.startSessionMonitorIfPermitted()
@@ -301,7 +313,8 @@ class MainActivity : AppCompatActivity() {
         runOnUiThread {
             try {
                 loadedFallback = false
-                webView.clearCache(true)
+                retriedMainLoad = false
+                webView.clearCache(false)
                 webView.loadUrl(safeUrl)
             } catch (_: Exception) {
                 webView.reload()
