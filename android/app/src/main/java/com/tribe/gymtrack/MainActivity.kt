@@ -3,6 +3,7 @@ package com.tribe.gymtrack
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
@@ -12,6 +13,7 @@ import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -25,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stepBridge: PhoneStepBridge
     private lateinit var spotifyBridge: SpotifyMediaBridge
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraPermissionRequest: PermissionRequest? = null
     private val liveAppUrl = "https://tarang18.github.io/tribe/"
     private val offlineFallbackUrl = "https://appassets.androidplatform.net/assets/www/index.html"
     private var loadedFallback = false
@@ -70,6 +74,20 @@ class MainActivity : AppCompatActivity() {
         }
         requestHealthConnectIfAvailable(fromUserTap = wasUserTap)
         stepBridge.refreshStepsAsync()
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val req = pendingCameraPermissionRequest
+        pendingCameraPermissionRequest = null
+        if (req != null) {
+            if (granted) {
+                req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+            } else {
+                req.deny()
+            }
+        }
     }
 
     private val healthPermissionLauncher = registerForActivityResult(
@@ -233,6 +251,37 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val originHost = request.origin?.host ?: ""
+                val trustedOrigin = originHost == "tarang18.github.io" || originHost == "appassets.androidplatform.net"
+                val wantsVideo = request.resources?.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) == true
+                if (!trustedOrigin || !wantsVideo) {
+                    request.deny()
+                    return
+                }
+                val hasCam = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                runOnUiThread {
+                    if (hasCam) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    } else {
+                        pendingCameraPermissionRequest?.deny()
+                        pendingCameraPermissionRequest = request
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest?) {
+                if (pendingCameraPermissionRequest == request) {
+                    pendingCameraPermissionRequest = null
+                }
+                super.onPermissionRequestCanceled(request)
+            }
+
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,

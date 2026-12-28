@@ -109,6 +109,8 @@ self.addEventListener('fetch', (event) => {
     req.mode === 'navigate' ||
     url.pathname === '/' ||
     url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/tribe') ||
+    url.pathname.endsWith('/tribe/') ||
     url.pathname.endsWith('/gymtrack') ||
     url.pathname.endsWith('/gymtrack/');
 
