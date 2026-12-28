@@ -26,6 +26,7 @@ import {
   wakeNativeSpotifyDevice
 } from '../utils/spotifyControls';
 import { FLUTTER_BOUNCE, FLUTTER_SPRING } from './MotionPrimitives';
+import { safeGetItem } from '../utils/helpers';
 
 function MiniDeviceIcon({ device, className = 'w-3.5 h-3.5' }) {
   const cat = getSpotifyDeviceCategory(device);
@@ -133,7 +134,7 @@ export default function SpotifyMiniPlayer({
 
   const getPkceToken = async () => {
     try {
-      const raw = localStorage.getItem(SPOTIFY_TOKEN_KEY);
+      const raw = safeGetItem(SPOTIFY_TOKEN_KEY, '');
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       return parsed?.accessToken || null;

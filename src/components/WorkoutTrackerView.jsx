@@ -95,10 +95,14 @@ export default function WorkoutTrackerView({
   const [newRoutineCategory, setNewRoutineCategory] = useState('Custom Split');
   const [newRoutineExIds, setNewRoutineExIds] = useState(['bench_press', 'incline_db_press']);
   const [showPRModal, setShowPRModal] = useState(false);
+  const [editingHistoryLog, setEditingHistoryLog] = useState(null);
+  const [editHistName, setEditHistName] = useState('');
+  const [editHistDuration, setEditHistDuration] = useState('');
+  const [editHistNotes, setEditHistNotes] = useState('');
 
   // Close open workout modals on Escape key
   useEffect(() => {
-    if (!showPlateModal && !showWarmupModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal) {
+    if (!showPlateModal && !showWarmupModal && !showCreateRoutineModal && !showPRModal && !showExerciseDrawer && !showAddExerciseModal && !editingHistoryLog) {
       return undefined;
     }
     const onKeyDown = (e) => {
@@ -109,6 +113,7 @@ export default function WorkoutTrackerView({
         setEditingRoutineId(null);
         setShowCreateRoutineModal(false);
       } else if (showPRModal) setShowPRModal(false);
+      else if (editingHistoryLog) setEditingHistoryLog(null);
       else if (showExerciseDrawer) setShowExerciseDrawer(false);
       else if (showAddExerciseModal) setShowAddExerciseModal(false);
     };
@@ -481,6 +486,30 @@ export default function WorkoutTrackerView({
   };
 
   // Delete completed workout from history
+  const openEditHistoryModal = (log) => {
+    setEditingHistoryLog(log);
+    setEditHistName(log.routineName || '');
+    setEditHistDuration(String(log.durationMinutes ?? 0));
+    setEditHistNotes(log.notes || '');
+  };
+
+  const handleSaveHistoryEdit = (e) => {
+    e.preventDefault();
+    if (!editingHistoryLog) return;
+    const cleanName = editHistName.trim() || editingHistoryLog.routineName || 'Workout';
+    const cleanDur = Math.max(1, Math.min(600, parseInt(editHistDuration, 10) || editingHistoryLog.durationMinutes || 1));
+    const cleanNotes = editHistNotes.trim();
+    setWorkoutLogs((prev) =>
+      prev.map((l) =>
+        l.id === editingHistoryLog.id
+          ? { ...l, routineName: cleanName, durationMinutes: cleanDur, notes: cleanNotes }
+          : l
+      )
+    );
+    showSunriseToast('Workout updated!');
+    setEditingHistoryLog(null);
+  };
+
   const handleDeleteWorkout = (id) => {
     setConfirmState({
       title: 'Delete Workout Log?',
@@ -1493,6 +1522,15 @@ export default function WorkoutTrackerView({
                         <span className="text-xs font-mono font-bold text-[#0e9f8f]">{log.date}</span>
                         <button
                           type="button"
+                          onClick={() => openEditHistoryModal(log)}
+                          className="p-1 rounded text-[#8a8578] hover:text-[#ff5a1f] transition-colors"
+                          title="Edit workout details"
+                          aria-label="Edit workout details"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleDeleteWorkout(log.id)}
                           className="p-1 rounded text-[#8a8578] hover:text-rose-400 transition-colors"
                           title="Delete workout log"
@@ -2205,6 +2243,78 @@ export default function WorkoutTrackerView({
                 className="w-full py-3 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-black text-xs uppercase tracking-wider"
               >
                 Save Personal Record
+              </button>
+            </form>
+          </div>
+        </div>,
+        document.body
+      ) : null)}
+
+      {/* Edit Past Workout Modal */}
+      {editingHistoryLog && (typeof document !== 'undefined' ? createPortal(
+        <div
+          onClick={() => setEditingHistoryLog(null)}
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-[#ff5a1f]" />
+                <h3 className="font-condensed font-black text-base text-[#16151a] uppercase tracking-wider">
+                  Edit Workout
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close edit workout"
+                onClick={() => setEditingHistoryLog(null)}
+                className="w-8 h-8 rounded-full bg-[#faf5ee] border border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveHistoryEdit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Workout Name</label>
+                <input
+                  type="text"
+                  value={editHistName}
+                  onChange={(e) => setEditHistName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs font-bold text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Duration (minutes)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="600"
+                  value={editHistDuration}
+                  onChange={(e) => setEditHistDuration(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono font-bold text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Session Notes</label>
+                <textarea
+                  rows={3}
+                  value={editHistNotes}
+                  onChange={(e) => setEditHistNotes(e.target.value)}
+                  placeholder="How did the session feel?"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none resize-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-bold text-xs shadow-md shadow-[#ff5a1f]/20"
+              >
+                Save Changes
               </button>
             </form>
           </div>

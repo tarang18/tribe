@@ -1,8 +1,8 @@
 {
-  "versionCode": 123,
+  "versionCode": 124,
   "minNativeVersionCode": 1,
-  "versionName": "1.7.3",
-  "webVersion": "1.7.3",
+  "versionName": "1.7.4",
+  "webVersion": "1.7.4",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Redesigned Profile hub v1.7.3 (background animations completely untouched): simple interactive Your Day & Sharing, Your Data & Backup with live saved counts, animated save button, plain-English Download/Restore Copy cards, and cleaner App Updates card."
+  "notes": "Feature release v1.7.4 (background animations untouched): added Milestones & Badges earned from real logs, 1-Tap Quick Meal Staples in Eat tab, Edit Past Workout (name/duration/notes) in Train History, safe storage wrappers in Meals & Mini-Player, and dead code cleanup."
 }

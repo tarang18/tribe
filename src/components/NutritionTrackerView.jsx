@@ -40,6 +40,18 @@ import {
 } from '../utils/dateUtils';
 import { apiDeleteMeal, apiLogMeal, apiUpdateWater } from '../utils/apiClient';
 import { launchSunriseConfetti, showSunriseToast } from '../utils/celebrate';
+import { safeGetItem, safeSetItem } from '../utils/helpers';
+
+const QUICK_MEAL_STAPLES = [
+  { id: 'q_eggs', name: '2 Boiled Eggs', category: 'Breakfast', calories: 155, protein: 13, carbs: 1, fat: 11 },
+  { id: 'q_whey', name: 'Whey Shake', category: 'Snack', calories: 130, protein: 25, carbs: 3, fat: 2 },
+  { id: 'q_banana', name: 'Banana', category: 'Snack', calories: 105, protein: 1, carbs: 27, fat: 0 },
+  { id: 'q_oats', name: 'Oats & Milk', category: 'Breakfast', calories: 310, protein: 12, carbs: 49, fat: 7 },
+  { id: 'q_chicken_rice', name: 'Chicken Rice', category: 'Lunch', calories: 520, protein: 40, carbs: 58, fat: 11 },
+  { id: 'q_yogurt', name: 'Greek Yogurt', category: 'Snack', calories: 140, protein: 15, carbs: 8, fat: 5 },
+  { id: 'q_paneer', name: 'Paneer Bowl', category: 'Dinner', calories: 380, protein: 24, carbs: 14, fat: 25 },
+  { id: 'q_dal_rice', name: 'Dal & Rice', category: 'Lunch', calories: 420, protein: 14, carbs: 74, fat: 7 }
+];
 
 export default function NutritionTrackerView({
   nutritionToday,
@@ -56,7 +68,7 @@ export default function NutritionTrackerView({
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [favoriteMeals, setFavoriteMeals] = useState(() => {
     try {
-      const raw = localStorage.getItem('tribe_favorite_meals');
+      const raw = safeGetItem('tribe_favorite_meals', '');
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch {
@@ -65,11 +77,7 @@ export default function NutritionTrackerView({
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('tribe_favorite_meals', JSON.stringify(favoriteMeals.slice(0, 12)));
-    } catch {
-      // ignore storage errors
-    }
+    safeSetItem('tribe_favorite_meals', JSON.stringify(favoriteMeals.slice(0, 12)));
   }, [favoriteMeals]);
 
   // Active day log resolution (lookup from nutritionLogs or fallback to nutritionToday/empty)
@@ -1017,6 +1025,24 @@ export default function NutritionTrackerView({
               {mealsList.length === 1 ? '1 Item Logged' : `${mealsList.length} Items Logged`}
             </span>
           </div>
+        </div>
+
+        {/* 1-Tap Quick Add Staples */}
+        <div className="px-4 py-2.5 bg-[#faf5ee]/50 border-b border-[#efe8dc] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#8a8578] shrink-0 flex items-center gap-1 pr-1">
+            <Plus className="w-3 h-3 text-[#0e9f8f]" /> Quick:
+          </span>
+          {QUICK_MEAL_STAPLES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleQuickAddFavorite(item)}
+              className="shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#efe8dc] hover:border-[#0e9f8f] text-[11px] font-bold text-[#16151a] transition-colors active:scale-95"
+              title={`Add ${item.name} (${item.protein}g protein)`}
+            >
+              + {item.name} <span className="font-mono text-[#0e9f8f]">{item.calories}</span>
+            </button>
+          ))}
         </div>
 
         {favoriteMeals.length > 0 && (

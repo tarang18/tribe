@@ -24,6 +24,7 @@ import {
   buildWeeklySummaryText,
   buildWorkoutsCsv,
   computeAdherenceStats,
+  computeMilestones,
   computeTopPRs,
   computeTrainingStreaks,
   computeWeeklyVolume
@@ -43,6 +44,7 @@ export default function AnalyticsView({
   nutritionToday = null,
   dailyStepGoal = 10000,
   dailyCalorieGoal = 2400,
+  dailyProteinGoal = 120,
   athleteName = 'Athlete',
   appleWatchData = null,
   unitSystem = 'metric'
@@ -93,6 +95,23 @@ export default function AnalyticsView({
       }),
     [stepLogs, todaySteps, nutritionLogs, nutritionToday, dailyStepGoal, dailyCalorieGoal]
   );
+
+  // Real earned milestones & badges
+  const milestones = useMemo(
+    () =>
+      computeMilestones({
+        workoutLogs,
+        weightLogs,
+        personalRecords,
+        stepLogs,
+        todaySteps,
+        nutritionLogs,
+        nutritionToday,
+        dailyProteinGoal
+      }),
+    [workoutLogs, weightLogs, personalRecords, stepLogs, todaySteps, nutritionLogs, nutritionToday, dailyProteinGoal]
+  );
+  const unlockedMilestonesCount = milestones.filter((m) => m.unlocked).length;
 
   // Muscle group frequency with EXERCISE_LIBRARY lookup fallback
   const muscleDistribution = useMemo(() => {
@@ -492,7 +511,7 @@ export default function AnalyticsView({
                   </div>
                 </div>
                 <div className="p-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc]">
-                  <Moon className="w-3.5 h-3.5 text-indigo-500 mx-auto mb-0.5" />
+                  <Moon className="w-3.5 h-3.5 text-[#0e9f8f] mx-auto mb-0.5" />
                   <div className="text-sm font-condensed font-black text-[#16151a]">
                     {appleWatchData?.sleepHours != null ? `${appleWatchData.sleepHours}h` : '--'}
                   </div>
@@ -664,6 +683,69 @@ export default function AnalyticsView({
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Earned Milestones & Achievement Badges */}
+      <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-4">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#efe8dc]">
+          <div>
+            <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#ff5a1f]" />
+              Milestones &amp; Badges
+            </h3>
+            <p className="text-xs text-[#8a8578]">Real goals unlocked from your training, steps &amp; meals</p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-[#ff5a1f]/12 text-[#ff5a1f] text-[11px] font-bold whitespace-nowrap shrink-0">
+            {unlockedMilestonesCount} / {milestones.length}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {milestones.map((m) => (
+            <div
+              key={m.id}
+              className={`p-3 rounded-2xl border transition-all flex flex-col gap-1.5 ${
+                m.unlocked
+                  ? 'bg-[#ff5a1f]/10 border-[#ff5a1f]/40 shadow-sm'
+                  : 'bg-[#faf5ee] border-[#efe8dc] opacity-85'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+                    m.unlocked ? 'bg-[#ff5a1f] text-white shadow-sm' : 'bg-white border border-[#efe8dc] text-[#8a8578]'
+                  }`}
+                >
+                  {m.unlocked ? <Trophy className="w-3.5 h-3.5" /> : <Award className="w-3.5 h-3.5" />}
+                </span>
+                {m.unlocked && (
+                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#0e9f8f]/15 text-[#0e9f8f]">
+                    Done
+                  </span>
+                )}
+              </div>
+              <div className="text-xs font-extrabold text-[#16151a] leading-tight">
+                {m.title}
+              </div>
+              <div className="text-[10px] text-[#8a8578] leading-snug">
+                {m.desc}
+              </div>
+              <div className="mt-auto pt-1 space-y-1">
+                <div className="w-full h-1.5 rounded-full bg-[#efe8dc] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      m.unlocked ? 'bg-[#0e9f8f]' : 'bg-[#ff5a1f]'
+                    }`}
+                    style={{ width: `${m.progressPct}%` }}
+                  />
+                </div>
+                <div className="text-[9.5px] font-mono font-bold text-[#4a463d]">
+                  {m.progressLabel}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

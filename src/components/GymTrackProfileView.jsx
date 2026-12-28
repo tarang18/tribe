@@ -33,13 +33,10 @@ import { getAutoOtaEnabled, getInstalledNativeShellInfo, setAutoOtaEnabled } fro
 import { showSunriseToast } from '../utils/celebrate';
 import {
   syncBackendData,
-  getConfiguredBackendUrl,
-  setConfiguredBackendUrl,
   checkBackendHealth,
   isStaticOnlyHost,
   clearAllUserDataStorage,
-  apiDeleteAccount,
-  DEFAULT_CLOUD_BACKEND_URL
+  apiDeleteAccount
 } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
 import { calculateBMI, kgToLbs, lbsToKg, validateTribeBackup } from '../utils/helpers';
@@ -74,11 +71,9 @@ export default function GymTrackProfileView({
   useEffect(() => {
     setProfileForm(userProfile);
   }, [userProfile]);
-  const [syncStatus, setSyncStatus] = useState('saved'); // 'saved', 'syncing', 'error'
+  const [syncStatus, setSyncStatus] = useState('saved'); // 'saved', 'syncing', 'just_saved', 'error'
   const [successMsg, setSuccessMsg] = useState('');
-  const [backendUrlInput, setBackendUrlInput] = useState(() => getConfiguredBackendUrl());
   const [backendLive, setBackendLive] = useState(null); // null = checking, true = online, false = offline/static
-  const [showCloudConfig, setShowCloudConfig] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState('');
@@ -181,42 +176,6 @@ export default function GymTrackProfileView({
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 4000);
   };
-
-  const handleTestAndSaveBackendUrl = async (e) => {
-    e.preventDefault();
-    const cleaned = backendUrlInput.trim().replace(/\/+$/, '');
-    setConfiguredBackendUrl(cleaned);
-    setBackendUrlInput(cleaned);
-    if (!cleaned) {
-      if (isStaticOnlyHost()) {
-        setBackendLive(false);
-        showNotice('Cleared custom backend URL — using local device storage.');
-      } else {
-        const res = await checkBackendHealth();
-        setBackendLive(Boolean(res?.status === 'ok'));
-        showNotice(res?.status === 'ok' ? 'Connected to default /api backend!' : 'Default /api backend offline.');
-      }
-      return;
-    }
-    setSyncStatus('syncing');
-    const health = await checkBackendHealth();
-    if (health?.status === 'ok') {
-      setBackendLive(true);
-      await syncBackendData(allState);
-      setSyncStatus('saved');
-      showNotice(`Connected & synced to ${cleaned}!`);
-    } else {
-      setBackendLive(false);
-      setSyncStatus('error');
-      showNotice(`Could not reach ${cleaned}/api/health — saved offline locally.`);
-    }
-  };
-
-  const host = typeof window !== 'undefined' ? window.location.hostname : '';
-  const isAndroidNative = typeof window !== 'undefined' && (Boolean(window.TribeAndroidBridge) || host === 'appassets.androidplatform.net');
-  const configuredUrl = getConfiguredBackendUrl();
-  const effectiveCloudUrl = configuredUrl || ((host.endsWith('github.io') || isAndroidNative) ? DEFAULT_CLOUD_BACKEND_URL : '');
-  const isStaticCloud = host.endsWith('github.io') && backendLive === false;
 
   return (
     <div className="space-y-5 pb-24 animate-fade-in select-none">
@@ -344,7 +303,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '1.7.3'}
+                Version {otaStatus?.webVersion || '1.7.4'}
               </span>
             </div>
           </div>

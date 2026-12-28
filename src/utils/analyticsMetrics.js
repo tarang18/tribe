@@ -295,3 +295,109 @@ export function formatWorkoutShareText(workout, { isMetric = true, formatWeight 
   ];
   return lines.join('\n');
 }
+
+export function computeMilestones({
+  workoutLogs = [],
+  weightLogs = [],
+  personalRecords = {},
+  stepLogs = [],
+  todaySteps = null,
+  nutritionLogs = [],
+  nutritionToday = null,
+  dailyProteinGoal = 120,
+  today = new Date()
+} = {}) {
+  const workoutsCount = Array.isArray(workoutLogs) ? workoutLogs.length : 0;
+  const prsCount =
+    personalRecords && typeof personalRecords === 'object'
+      ? Object.values(personalRecords).filter((p) => Number(p?.weightKg) > 0).length
+      : 0;
+  const streaks = computeTrainingStreaks(workoutLogs, weightLogs, today);
+
+  let maxSteps = Number(todaySteps?.steps ?? todaySteps?.count ?? 0) || 0;
+  for (const s of stepLogs || []) {
+    const val = Number(s?.steps || 0);
+    if (val > maxSteps) maxSteps = val;
+  }
+
+  const pGoal = Math.max(40, Number(dailyProteinGoal) || 120);
+  const sumProtein = (day) =>
+    Array.isArray(day?.meals)
+      ? Math.round(day.meals.reduce((acc, m) => acc + (Number(m?.protein) || 0), 0))
+      : 0;
+  let maxProtein = sumProtein(nutritionToday);
+  for (const d of nutritionLogs || []) {
+    const p = sumProtein(d);
+    if (p > maxProtein) maxProtein = p;
+  }
+
+  const clampPct = (val, target) =>
+    target > 0 ? Math.min(100, Math.round((Math.max(0, val) / target) * 100)) : 0;
+
+  return [
+    {
+      id: 'first_workout',
+      title: 'First Workout',
+      desc: 'Finish 1 training session',
+      unlocked: workoutsCount >= 1,
+      progressPct: clampPct(workoutsCount, 1),
+      progressLabel: `${Math.min(workoutsCount, 1)} / 1`
+    },
+    {
+      id: 'streak_3',
+      title: '3-Day Streak',
+      desc: 'Show up 3 days in a row',
+      unlocked: streaks.bestStreak >= 3,
+      progressPct: clampPct(streaks.bestStreak, 3),
+      progressLabel: `${Math.min(streaks.bestStreak, 3)} / 3 days`
+    },
+    {
+      id: 'streak_7',
+      title: '7-Day Streak',
+      desc: 'Full week of momentum',
+      unlocked: streaks.bestStreak >= 7,
+      progressPct: clampPct(streaks.bestStreak, 7),
+      progressLabel: `${Math.min(streaks.bestStreak, 7)} / 7 days`
+    },
+    {
+      id: 'workouts_10',
+      title: '10 Sessions',
+      desc: 'Build a real lifting habit',
+      unlocked: workoutsCount >= 10,
+      progressPct: clampPct(workoutsCount, 10),
+      progressLabel: `${Math.min(workoutsCount, 10)} / 10`
+    },
+    {
+      id: 'steps_10k',
+      title: '10k Steps Club',
+      desc: 'Hit 10,000 steps in a day',
+      unlocked: maxSteps >= 10000,
+      progressPct: clampPct(maxSteps, 10000),
+      progressLabel: `${Math.min(maxSteps, 10000).toLocaleString()} / 10,000`
+    },
+    {
+      id: 'protein_hit',
+      title: 'Protein Goal',
+      desc: `Reach ${pGoal}g protein in a day`,
+      unlocked: maxProtein >= pGoal,
+      progressPct: clampPct(maxProtein, pGoal),
+      progressLabel: `${Math.min(maxProtein, pGoal)} / ${pGoal}g`
+    },
+    {
+      id: 'first_pr',
+      title: 'First Best Lift',
+      desc: 'Record a personal best',
+      unlocked: prsCount >= 1,
+      progressPct: clampPct(prsCount, 1),
+      progressLabel: `${Math.min(prsCount, 1)} / 1`
+    },
+    {
+      id: 'active_week',
+      title: 'Consistent',
+      desc: '5 active days in last 30 days',
+      unlocked: streaks.activeDays30d >= 5,
+      progressPct: clampPct(streaks.activeDays30d, 5),
+      progressLabel: `${Math.min(streaks.activeDays30d, 5)} / 5 days`
+    }
+  ];
+}
