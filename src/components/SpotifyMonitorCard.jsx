@@ -1966,6 +1966,16 @@ export default function SpotifyMonitorCard({
           isOpen={showWrappedModal}
           initialMonthKey={wrappedInitialMonth}
           athleteName={athleteName}
+          spotifyState={spotifyState}
+          onSpotifyMonthlySync={(payload) => {
+            if (!payload) return;
+            setSpotifyState?.((prev) => ({
+              ...(prev || {}),
+              ...(Array.isArray(payload.topTracks) && payload.topTracks.length > 0 ? { topTracks: payload.topTracks } : {}),
+              ...(Array.isArray(payload.topArtists) && payload.topArtists.length > 0 ? { topArtists: payload.topArtists } : {}),
+              ...(payload.monthlySyncedAt ? { monthlySyncedAt: payload.monthlySyncedAt, monthlyWindow: 'short_term' } : {})
+            }));
+          }}
           onClose={() => setShowWrappedModal(false)}
         />
       )}

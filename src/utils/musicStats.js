@@ -477,6 +477,179 @@ export function mergeMusicStats(localStats, remoteStats) {
   };
 }
 
+/**
+ * Deduplicates and imports Spotify's recently-played tracks (max 50 returned by Spotify Web API)
+ * into their exact calendar-month buckets using each item's real playedAt timestamp and durationMs.
+ */
+export function mergeRecentPlaysIntoMusicStats(prevStats, recentTracks = []) {
+  const base =
+    prevStats && typeof prevStats === 'object'
+      ? {
+          version: 1,
+          months: JSON.parse(JSON.stringify(prevStats.months || {})),
+          lastSeen: prevStats.lastSeen ? { ...prevStats.lastSeen } : null
+        }
+      : createEmptyMusicStats();
+
+  if (!Array.isArray(recentTracks) || recentTracks.length === 0) {
+    return { stats: base, addedCount: 0, changed: false };
+  }
+
+  let addedCount = 0;
+  for (const item of recentTracks) {
+    if (!item || !item.title || !item.playedAt) continue;
+    const playedMs = Date.parse(item.playedAt);
+    if (!Number.isFinite(playedMs) || playedMs <= 0) continue;
+
+    const playedDate = new Date(playedMs);
+    const monthKey = getMonthKey(playedDate);
+    const dayKey = getLocalDayKey(playedDate);
+    const hourKey = String(playedDate.getHours());
+    const songKey = getTrackSongKey(item);
+    if (!songKey) continue;
+
+    const dedupeKey = `${songKey}@${item.playedAt}`;
+    const bucket = ensureMonthBucket(base.months, monthKey);
+    if (!Array.isArray(bucket.seenPlays)) bucket.seenPlays = [];
+    if (bucket.seenPlays.includes(dedupeKey)) continue;
+
+    bucket.seenPlays.push(dedupeKey);
+    if (bucket.seenPlays.length > 400) {
+      bucket.seenPlays = bucket.seenPlays.slice(-400);
+    }
+
+    const durationMs = Math.max(0, Math.min(Number(item.durationMs) || 0, 20 * 60_000));
+    const artistName = String(item.artist || 'Unknown Artist').trim() || 'Unknown Artist';
+    const artistKey = normKey(artistName) || 'unknown artist';
+
+    if (!bucket.songs[songKey]) {
+      bucket.songs[songKey] = {
+        title: String(item.title).trim(),
+        artist: artistName,
+        albumArt: item.albumArt || '',
+        plays: 0,
+        listenMs: 0
+      };
+    } else if (item.albumArt && !bucket.songs[songKey].albumArt) {
+      bucket.songs[songKey].albumArt = item.albumArt;
+    }
+
+    if (!bucket.artists[artistKey]) {
+      bucket.artists[artistKey] = { name: artistName, plays: 0, listenMs: 0 };
+    }
+    if (!bucket.days[dayKey]) {
+      bucket.days[dayKey] = { listenMs: 0, plays: 0 };
+    }
+
+    bucket.totalPlays += 1;
+    bucket.totalMs += durationMs;
+    bucket.songs[songKey].plays += 1;
+    bucket.songs[songKey].listenMs += durationMs;
+    bucket.artists[artistKey].plays += 1;
+    bucket.artists[artistKey].listenMs += durationMs;
+    bucket.days[dayKey].plays += 1;
+    bucket.days[dayKey].listenMs += durationMs;
+    bucket.hours[hourKey] = (bucket.hours[hourKey] || 0) + durationMs;
+    bucket.hasSpotifyBackfill = true;
+    addedCount += 1;
+  }
+
+  return { stats: base, addedCount, changed: addedCount > 0 };
+}
+
+/**
+ * Imports official Spotify Privacy Export JSON files (Extended Streaming History OR Account Data
+ * StreamingHistory_music_*.json) into exact calendar-month buckets.
+ * Mirrors Spotify Wrapped by counting plays >= 30 seconds.
+ */
+export function importSpotifyExtendedHistoryJson(prevStats, records = [], { minPlayMs = 30_000 } = {}) {
+  const base =
+    prevStats && typeof prevStats === 'object'
+      ? {
+          version: 1,
+          months: JSON.parse(JSON.stringify(prevStats.months || {})),
+          lastSeen: prevStats.lastSeen ? { ...prevStats.lastSeen } : null
+        }
+      : createEmptyMusicStats();
+
+  if (!Array.isArray(records) || records.length === 0) {
+    return { stats: base, importedPlays: 0, monthsTouched: [], changed: false };
+  }
+
+  let importedPlays = 0;
+  const touched = new Set();
+
+  for (const row of records) {
+    if (!row || typeof row !== 'object') continue;
+    // Supports both Extended Streaming History and standard Account Data format
+    const rawTitle = row.master_metadata_track_name ?? row.trackName ?? '';
+    const rawArtist = row.master_metadata_album_artist_name ?? row.artistName ?? '';
+    const rawTs = row.ts ?? row.endTime ?? '';
+    const msPlayed = Number(row.ms_played ?? row.msPlayed ?? 0);
+
+    if (!rawTitle || !rawTs || !Number.isFinite(msPlayed) || msPlayed < minPlayMs) continue;
+    const normalizedTs = String(rawTs).includes('T')
+      ? String(rawTs)
+      : String(rawTs).replace(' ', 'T') + ':00Z';
+    const playedMs = Date.parse(normalizedTs);
+    if (!Number.isFinite(playedMs) || playedMs <= 0) continue;
+
+    const playedDate = new Date(playedMs);
+    const monthKey = getMonthKey(playedDate);
+    const dayKey = getLocalDayKey(playedDate);
+    const hourKey = String(playedDate.getHours());
+    const artistName = String(rawArtist || 'Unknown Artist').trim() || 'Unknown Artist';
+    const trackUri = String(row.spotify_track_uri || '').replace(/^spotify:track:/, '');
+    const songKey = trackUri ? `id:${trackUri}` : `t:${normKey(rawTitle)}::${normKey(artistName)}`;
+    const artistKey = normKey(artistName) || 'unknown artist';
+
+    const dedupeKey = `${songKey}@${playedDate.toISOString()}`;
+    const bucket = ensureMonthBucket(base.months, monthKey);
+    if (!Array.isArray(bucket.seenImports)) bucket.seenImports = [];
+    if (bucket.seenImports.includes(dedupeKey)) continue;
+    bucket.seenImports.push(dedupeKey);
+    if (bucket.seenImports.length > 5000) {
+      bucket.seenImports = bucket.seenImports.slice(-5000);
+    }
+
+    if (!bucket.songs[songKey]) {
+      bucket.songs[songKey] = {
+        title: String(rawTitle).trim(),
+        artist: artistName,
+        albumArt: '',
+        plays: 0,
+        listenMs: 0
+      };
+    }
+    if (!bucket.artists[artistKey]) {
+      bucket.artists[artistKey] = { name: artistName, plays: 0, listenMs: 0 };
+    }
+    if (!bucket.days[dayKey]) {
+      bucket.days[dayKey] = { listenMs: 0, plays: 0 };
+    }
+
+    bucket.totalPlays += 1;
+    bucket.totalMs += msPlayed;
+    bucket.songs[songKey].plays += 1;
+    bucket.songs[songKey].listenMs += msPlayed;
+    bucket.artists[artistKey].plays += 1;
+    bucket.artists[artistKey].listenMs += msPlayed;
+    bucket.days[dayKey].plays += 1;
+    bucket.days[dayKey].listenMs += msPlayed;
+    bucket.hours[hourKey] = (bucket.hours[hourKey] || 0) + msPlayed;
+    bucket.hasFullImport = true;
+    touched.add(monthKey);
+    importedPlays += 1;
+  }
+
+  return {
+    stats: base,
+    importedPlays,
+    monthsTouched: [...touched].sort(),
+    changed: importedPlays > 0
+  };
+}
+
 export function formatMonthlyWrappedShareText(summary, athleteName = 'Athlete') {
   if (!summary || !summary.hasData) {
     return `My ${summary?.monthLabel || 'Monthly'} Music Wrapped on TRIBE — start playing Spotify to build yours!`;

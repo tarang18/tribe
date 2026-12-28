@@ -57,6 +57,7 @@ import {
   getMusicStatsSyncKey,
   loadMusicStats,
   mergeMusicStats,
+  mergeRecentPlaysIntoMusicStats,
   recordListeningTick,
   saveMusicStats
 } from './utils/musicStats';
@@ -141,7 +142,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.8.3',
+    webVersion: '1.8.4',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -930,6 +931,21 @@ export default function App() {
     spotifyState?.currentTrack?.isPlaying,
     spotifyState?.currentTrack?.progressMs
   ]);
+
+  // Automatically backfill Spotify's recent plays (up to 50) into exact calendar-month buckets (deduplicated)
+  useEffect(() => {
+    if (!accountSession?.token) return;
+    const recents = spotifyState?.recentTracks;
+    if (!Array.isArray(recents) || recents.length === 0) return;
+    const base = musicStatsRef.current?.months ? musicStatsRef.current : loadMusicStats();
+    const res = mergeRecentPlaysIntoMusicStats(base, recents);
+    if (res.changed) {
+      musicStatsRef.current = res.stats;
+      musicStatsStateRef.current = res.stats;
+      setMusicStats(res.stats);
+      saveMusicStats(res.stats);
+    }
+  }, [accountSession?.token, spotifyState?.recentTracks]);
 
   const flushPendingSync = useCallback(async ({ overridePayload = null, keepalive = false } = {}) => {
     if (syncTimerRef.current) {

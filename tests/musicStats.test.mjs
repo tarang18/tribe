@@ -8,8 +8,11 @@ import {
   formatMonthlyWrappedShareText,
   clearMonthStats,
   getMusicStatsSyncKey,
-  mergeMusicStats
+  mergeMusicStats,
+  mergeRecentPlaysIntoMusicStats,
+  importSpotifyExtendedHistoryJson
 } from '../src/utils/musicStats.js';
+import { fetchCompleteSpotifyData } from '../server/spotifyRouter.js';
 
 test('recordListeningTick counts new songs once and tracks real elapsed minutes accurately without double-counting', () => {
   let stats = createEmptyMusicStats();
@@ -115,4 +118,105 @@ test('getMusicStatsSyncKey ignores lastSeen ticks and mergeMusicStats keeps high
   assert.equal(merged.months['2026-11'].totalPlays, 1);
   assert.equal(merged.months['2026-10'].totalPlays, 4);
   assert.equal(merged.lastSeen.timestamp, 100);
+});
+
+test('mergeRecentPlaysIntoMusicStats deduplicates Spotify recently-played items into exact calendar months', () => {
+  const recentTracks = [
+    { id: 't1', title: 'Track A', artist: 'Artist One', durationMs: 180_000, playedAt: '2026-12-20T14:30:00.000Z' },
+    { id: 't2', title: 'Track B', artist: 'Artist Two', durationMs: 210_000, playedAt: '2026-11-29T10:00:00.000Z' }
+  ];
+  const first = mergeRecentPlaysIntoMusicStats(createEmptyMusicStats(), recentTracks);
+  assert.equal(first.changed, true);
+  assert.equal(first.addedCount, 2);
+  assert.equal(first.stats.months['2026-12'].totalPlays, 1);
+  assert.equal(first.stats.months['2026-12'].totalMs, 180_000);
+  assert.equal(first.stats.months['2026-11'].totalPlays, 1);
+
+  // Calling again with identical items adds 0 (strict deduplication)
+  const second = mergeRecentPlaysIntoMusicStats(first.stats, recentTracks);
+  assert.equal(second.changed, false);
+  assert.equal(second.addedCount, 0);
+  assert.equal(second.stats.months['2026-12'].totalPlays, 1);
+});
+
+test('importSpotifyExtendedHistoryJson imports >=30s plays across both Spotify export formats and skips short skips', () => {
+  const records = [
+    {
+      ts: '2026-12-05T18:10:00Z',
+      ms_played: 240_000,
+      master_metadata_track_name: 'Power Song',
+      master_metadata_album_artist_name: 'Hero Band',
+      spotify_track_uri: 'spotify:track:abc123'
+    },
+    {
+      ts: '2026-12-05T18:14:00Z',
+      ms_played: 8_000,
+      master_metadata_track_name: 'Skipped Track',
+      master_metadata_album_artist_name: 'Skip Artist'
+    },
+    {
+      endTime: '2026-11-15 09:20',
+      msPlayed: 195_000,
+      trackName: 'Classic Run',
+      artistName: 'Pace Setter'
+    }
+  ];
+  const res = importSpotifyExtendedHistoryJson(createEmptyMusicStats(), records);
+  assert.equal(res.changed, true);
+  assert.equal(res.importedPlays, 2);
+  assert.deepEqual(res.monthsTouched, ['2026-11', '2026-12']);
+  assert.equal(res.stats.months['2026-12'].totalMs, 240_000);
+  assert.equal(res.stats.months['2026-12'].hasFullImport, true);
+  assert.equal(res.stats.months['2026-11'].totalPlays, 1);
+
+  // Re-importing the exact same file skips duplicates
+  const dup = importSpotifyExtendedHistoryJson(res.stats, records);
+  assert.equal(dup.changed, false);
+  assert.equal(dup.importedPlays, 0);
+});
+
+test('fetchCompleteSpotifyData requests limit=50 recent plays plus short_term top tracks and top artists', async () => {
+  const calledUrls = [];
+  const mockFetch = async (url) => {
+    calledUrls.push(String(url));
+    const u = String(url);
+    if (u.includes('/me/top/artists')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [{ id: 'ar1', name: 'Eminem', genres: ['hip hop', 'rap'], images: [{ url: 'https://img/em.jpg' }], popularity: 90 }]
+        })
+      };
+    }
+    if (u.includes('/me/top/tracks')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [{ id: 'tr1', name: 'Lose Yourself', artists: [{ name: 'Eminem' }], duration_ms: 326000, album: { images: [{ url: 'https://img/ly.jpg' }] } }]
+        })
+      };
+    }
+    if (u.includes('/recently-played')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] })
+      };
+    }
+    if (u.includes('/v1/me/player?')) return { ok: false, status: 204, json: async () => ({}) };
+    if (u.includes('/currently-playing')) return { ok: false, status: 204, json: async () => ({}) };
+    if (u.includes('/devices')) return { ok: true, status: 200, json: async () => ({ devices: [] }) };
+    if (u.includes('/playlists')) return { ok: true, status: 200, json: async () => ({ items: [] }) };
+    return { ok: true, status: 200, json: async () => ({ id: 'u1', display_name: 'Tarang' }) };
+  };
+  const data = await fetchCompleteSpotifyData('tok', { fetchFn: mockFetch });
+  assert.ok(calledUrls.some((u) => u.includes('recently-played?limit=50')));
+  assert.ok(calledUrls.some((u) => u.includes('/me/top/tracks?limit=20&time_range=short_term')));
+  assert.ok(calledUrls.some((u) => u.includes('/me/top/artists?limit=20&time_range=short_term')));
+  assert.equal(data.monthlyWindow, 'short_term');
+  assert.equal(data.topArtists[0].name, 'Eminem');
+  assert.equal(data.topArtists[0].genres[0], 'hip hop');
+  assert.equal(data.topTracks[0].title, 'Lose Yourself');
 });

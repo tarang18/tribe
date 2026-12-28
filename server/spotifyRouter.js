@@ -6,6 +6,7 @@ import {
   verifyHmacState
 } from './cryptoVault.js';
 import { DEFAULT_DATABASE, createFreshProfileSnapshot } from '../src/data/defaultData.js';
+import { mergeRecentPlaysIntoMusicStats } from '../src/utils/musicStats.js';
 
 export const SPOTIFY_OAUTH_SCOPES = [
   'user-read-email',
@@ -253,13 +254,14 @@ function buildSpotifyControlRequest({ action, payload, isCurrentlyPlaying, devic
 export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } = {}) {
   const headers = { Authorization: `Bearer ${accessToken}` };
 
-  const [meRes, playerRes, devicesRes, playlistsRes, recentRes, topTracksRes] = await Promise.all([
+  const [meRes, playerRes, devicesRes, playlistsRes, recentRes, topTracksRes, topArtistsRes] = await Promise.all([
     fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me', { headers }),
     fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player?additional_types=track,episode', { headers }),
     fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/devices', { headers }),
     fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/playlists?limit=20', { headers }),
-    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/recently-played?limit=15', { headers }),
-    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/tracks?limit=10&time_range=short_term', { headers })
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/recently-played?limit=50', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/tracks?limit=20&time_range=short_term', { headers }),
+    fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/artists?limit=20&time_range=short_term', { headers })
   ]);
 
   if (meRes.status === 401 || playerRes.status === 401) {
@@ -375,6 +377,21 @@ export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } 
       .filter(Boolean);
   }
 
+  let topArtists = [];
+  if (topArtistsRes?.ok) {
+    const aJson = await topArtistsRes.json().catch(() => ({}));
+    topArtists = (aJson.items || [])
+      .map((artist) => ({
+        id: artist.id || '',
+        name: artist.name || 'Artist',
+        image: artist.images?.[0]?.url || '',
+        genres: Array.isArray(artist.genres) ? artist.genres.slice(0, 3) : [],
+        popularity: typeof artist.popularity === 'number' ? artist.popularity : null,
+        spotifyUrl: artist.external_urls?.spotify || 'https://open.spotify.com'
+      }))
+      .filter((a) => a.name);
+  }
+
   // Enrich active track with tempo (BPM) + energy if permitted cleanly
   if (activeTrack?.id && !String(activeTrack.id).startsWith('sp_')) {
     try {
@@ -405,6 +422,9 @@ export async function fetchCompleteSpotifyData(accessToken, { fetchFn = fetch } 
     playlists,
     recentTracks,
     topTracks,
+    topArtists,
+    monthlyWindow: 'short_term',
+    monthlySyncedAt: new Date().toISOString(),
     lastSyncedAt: new Date().toISOString()
   };
 }
@@ -781,10 +801,23 @@ export async function handleSpotifyOAuthRoutes({
       ...fetched,
       reconnectRequired: false
     };
+    if (Array.isArray(fetched?.recentTracks) && fetched.recentTracks.length > 0) {
+      const merged = mergeRecentPlaysIntoMusicStats(db.musicStats, fetched.recentTracks);
+      if (merged.changed) {
+        db.musicStats = merged.stats;
+      }
+    }
     if (Array.isArray(db.profiles) && db.activeProfileId) {
       db.profiles = db.profiles.map((p) =>
         p.id === db.activeProfileId && p.data
-          ? { ...p, data: { ...p.data, spotifyState: db.spotifyState } }
+          ? {
+              ...p,
+              data: {
+                ...p.data,
+                spotifyState: db.spotifyState,
+                ...(db.musicStats ? { musicStats: db.musicStats } : {})
+              }
+            }
           : p
       );
     }
@@ -794,7 +827,126 @@ export async function handleSpotifyOAuthRoutes({
       status: 200,
       body: {
         ...db.spotifyState,
+        musicStats: db.musicStats || null,
         hasServerToken: true
+      }
+    };
+  }
+
+  // 3c. Dedicated Monthly Spotify Snapshot (4-week Top Tracks, 4-week Top Artists + max 50 recent plays)
+  if (pathname === '/api/integrations/spotify/monthly' && method === 'GET') {
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    if (resolved.errorStatus) return { status: resolved.errorStatus, body: resolved.errorBody };
+    if (!resolved.authenticated || !resolved.account) {
+      return { status: 401, body: { error: 'Authentication required.' } };
+    }
+
+    const tokenCtx = await getValidServerSpotifyToken({
+      accountId: resolved.account.id,
+      headers,
+      loadScope,
+      saveScope,
+      fetchFn
+    });
+    if (!tokenCtx?.token) {
+      return {
+        status: 401,
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          error: 'Connect Spotify to pull your 4-week Top Tracks, Top Artists, and recent plays.'
+        }
+      };
+    }
+
+    let activeToken = tokenCtx.token;
+    const spHeaders = (tok) => ({ Authorization: `Bearer ${tok}` });
+    let [topTracksRes, topArtistsRes, recentRes] = await Promise.all([
+      fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/tracks?limit=20&time_range=short_term', { headers: spHeaders(activeToken) }),
+      fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/artists?limit=20&time_range=short_term', { headers: spHeaders(activeToken) }),
+      fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/recently-played?limit=50', { headers: spHeaders(activeToken) })
+    ]);
+
+    if (
+      (topTracksRes.status === 401 || topArtistsRes.status === 401 || recentRes.status === 401) &&
+      tokenCtx.stored?.refreshToken
+    ) {
+      const refreshed = await refreshServerSpotifyToken({
+        refreshToken: tokenCtx.stored.refreshToken,
+        settings: tokenCtx.settings,
+        fetchFn
+      });
+      if (refreshed?.accessToken) {
+        await saveScope(encryptSecretJson(refreshed), secretScopeKey(resolved.account.id));
+        activeToken = refreshed.accessToken;
+        [topTracksRes, topArtistsRes, recentRes] = await Promise.all([
+          fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/tracks?limit=20&time_range=short_term', { headers: spHeaders(activeToken) }),
+          fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/top/artists?limit=20&time_range=short_term', { headers: spHeaders(activeToken) }),
+          fetchSpotifyWithRetry(fetchFn, 'https://api.spotify.com/v1/me/player/recently-played?limit=50', { headers: spHeaders(activeToken) })
+        ]);
+      }
+    }
+
+    if (topTracksRes.status === 401 && topArtistsRes.status === 401) {
+      return {
+        status: 401,
+        body: {
+          code: 'SPOTIFY_RECONNECT_REQUIRED',
+          reconnectRequired: true,
+          error: 'Spotify session expired. Please reconnect Spotify in 1 tap.'
+        }
+      };
+    }
+
+    const topTracksJson = topTracksRes.ok ? await topTracksRes.json().catch(() => ({})) : {};
+    const topArtistsJson = topArtistsRes.ok ? await topArtistsRes.json().catch(() => ({})) : {};
+    const recentJson = recentRes.ok ? await recentRes.json().catch(() => ({})) : {};
+
+    const topTracks = (topTracksJson.items || [])
+      .map((item) => normalizeSpotifyTrackItem(item, { isPlaying: false, progressMs: 0 }))
+      .filter(Boolean);
+    const topArtists = (topArtistsJson.items || [])
+      .map((artist) => ({
+        id: artist.id || '',
+        name: artist.name || 'Artist',
+        image: artist.images?.[0]?.url || '',
+        genres: Array.isArray(artist.genres) ? artist.genres.slice(0, 3) : [],
+        popularity: typeof artist.popularity === 'number' ? artist.popularity : null,
+        spotifyUrl: artist.external_urls?.spotify || 'https://open.spotify.com'
+      }))
+      .filter((a) => a.name);
+    const recentTracks = (recentJson.items || [])
+      .map((row) => ({
+        ...normalizeSpotifyTrackItem(row.track, { isPlaying: false, progressMs: 0 }),
+        playedAt: row.played_at
+      }))
+      .filter(Boolean);
+
+    const db = (await loadScope(resolved.scopeKey)) || createFreshProfileSnapshot({ name: resolved.account.name });
+    const syncedAt = new Date().toISOString();
+    const backfilled = mergeRecentPlaysIntoMusicStats(db.musicStats, recentTracks);
+    db.musicStats = backfilled.stats;
+    db.spotifyState = {
+      ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),
+      topTracks: topTracks.length > 0 ? topTracks : (db.spotifyState?.topTracks || []),
+      topArtists: topArtists.length > 0 ? topArtists : (db.spotifyState?.topArtists || []),
+      recentTracks: recentTracks.length > 0 ? recentTracks : (db.spotifyState?.recentTracks || []),
+      monthlyWindow: 'short_term',
+      monthlySyncedAt: syncedAt
+    };
+    await saveScope(db, resolved.scopeKey);
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        monthlyWindow: 'short_term',
+        monthlySyncedAt: syncedAt,
+        addedRecentPlays: backfilled.addedCount,
+        topTracks: db.spotifyState.topTracks,
+        topArtists: db.spotifyState.topArtists,
+        recentCount: recentTracks.length,
+        musicStats: db.musicStats
       }
     };
   }

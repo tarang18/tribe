@@ -390,6 +390,10 @@ export function apiFetchSpotifyLive() {
   return apiRequestDetailed(`/integrations/spotify/live?_t=${Date.now()}`, { cache: 'no-store' });
 }
 
+export function apiFetchSpotifyMonthly() {
+  return apiRequestDetailed(`/integrations/spotify/monthly?_t=${Date.now()}`, { cache: 'no-store' });
+}
+
 export function apiControlSpotifyPlayback(payload) {
   return apiRequestDetailed('/integrations/spotify/control', {
     method: 'POST',

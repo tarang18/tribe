@@ -17,18 +17,23 @@ import {
   Trash2,
   Crown,
   Headphones,
-  Zap
+  Zap,
+  RefreshCw,
+  Upload
 } from 'lucide-react';
 import {
   clearMonthStats,
   formatMonthlyWrappedShareText,
   getMonthKey,
   getMonthWrappedSummary,
+  importSpotifyExtendedHistoryJson,
   listAvailableMonths,
   loadMusicStats,
+  mergeMusicStats,
   saveMusicStats,
   MUSIC_STATS_EVENT
 } from '../utils/musicStats';
+import { apiFetchSpotifyMonthly } from '../utils/apiClient';
 import { showSunriseToast } from '../utils/celebrate';
 import { FLUTTER_SPRING, FLUTTER_BOUNCE, AnimatedCounter } from './MotionPrimitives';
 import ConfirmDialog from './ConfirmDialog';
@@ -137,7 +142,9 @@ export default function MonthlyMusicWrappedModal({
   isOpen,
   onClose,
   initialMonthKey = null,
-  athleteName = 'Athlete'
+  athleteName = 'Athlete',
+  spotifyState = null,
+  onSpotifyMonthlySync = null
 }) {
   const [stats, setStats] = useState(() => loadMusicStats());
   const currentMonth = getMonthKey();
@@ -145,6 +152,81 @@ export default function MonthlyMusicWrappedModal({
   const [slideIdx, setSlideIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [syncingSpotify, setSyncingSpotify] = useState(false);
+  const [syncNote, setSyncNote] = useState('');
+  const [rankSource, setRankSource] = useState('spotify'); // 'spotify' | 'tracked'
+  const [importInputKey, setImportInputKey] = useState(0);
+
+  const isServerSpotifyConnected = Boolean(
+    spotifyState?.mode === 'server-oauth' && spotifyState?.connected
+  );
+  const spotifyTopTracks = Array.isArray(spotifyState?.topTracks) ? spotifyState.topTracks : [];
+  const spotifyTopArtists = Array.isArray(spotifyState?.topArtists) ? spotifyState.topArtists : [];
+  const hasSpotifyMonthly =
+    selectedMonth === currentMonth && (spotifyTopTracks.length > 0 || spotifyTopArtists.length > 0);
+  const useSpotifyRanking = hasSpotifyMonthly && rankSource === 'spotify';
+
+  const handleSyncSpotifyMonthly = async ({ silent = false } = {}) => {
+    if (!isServerSpotifyConnected || syncingSpotify) return;
+    setSyncingSpotify(true);
+    if (!silent) setSyncNote('');
+    try {
+      const res = await apiFetchSpotifyMonthly();
+      if (res?.ok && res.data) {
+        if (res.data.musicStats?.months) {
+          const merged = mergeMusicStats(loadMusicStats(), res.data.musicStats);
+          saveMusicStats(merged);
+          setStats(merged);
+        }
+        onSpotifyMonthlySync?.(res.data);
+        const tracksN = res.data.topTracks?.length || 0;
+        const artistsN = res.data.topArtists?.length || 0;
+        const addedN = res.data.addedRecentPlays || 0;
+        const msg =
+          addedN > 0
+            ? `Synced ${tracksN} top songs, ${artistsN} artists & +${addedN} plays`
+            : `Synced ${tracksN} top songs & ${artistsN} artists from Spotify`;
+        setSyncNote(msg);
+        if (!silent) showSunriseToast('Monthly Spotify data updated!');
+      } else if (!silent) {
+        setSyncNote(res?.error || 'Could not refresh Spotify monthly stats.');
+      }
+    } catch {
+      if (!silent) setSyncNote('Spotify sync is temporarily unreachable.');
+    } finally {
+      setSyncingSpotify(false);
+    }
+  };
+
+  const handleImportSpotifyFile = async (e) => {
+    const file = e.target.files?.[0];
+    setImportInputKey((k) => k + 1);
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const records = Array.isArray(parsed) ? parsed : [];
+      if (records.length === 0) {
+        showSunriseToast('Expected a Spotify Streaming History JSON array', 'error');
+        return;
+      }
+      const res = importSpotifyExtendedHistoryJson(loadMusicStats(), records);
+      if (!res.changed) {
+        showSunriseToast('No new plays (>=30s) found in that file');
+        return;
+      }
+      saveMusicStats(res.stats);
+      setStats(res.stats);
+      const msg = `Imported ${res.importedPlays.toLocaleString()} plays across ${res.monthsTouched.length} month${res.monthsTouched.length === 1 ? '' : 's'}!`;
+      setSyncNote(msg);
+      showSunriseToast(msg);
+      if (res.monthsTouched.length > 0 && !res.monthsTouched.includes(selectedMonth)) {
+        setSelectedMonth(res.monthsTouched[res.monthsTouched.length - 1]);
+      }
+    } catch {
+      showSunriseToast('Could not read that JSON file — use Spotify Streaming History JSON.', 'error');
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -153,6 +235,10 @@ export default function MonthlyMusicWrappedModal({
     setSelectedMonth(initialMonthKey || currentMonth);
     setSlideIdx(0);
     setCopied(false);
+    setSyncNote('');
+    if (isServerSpotifyConnected) {
+      handleSyncSpotifyMonthly({ silent: true });
+    }
   }, [isOpen, initialMonthKey, currentMonth]);
 
   useEffect(() => {
@@ -186,8 +272,43 @@ export default function MonthlyMusicWrappedModal({
 
   const theme = SLIDE_THEMES[slideIdx] || SLIDE_THEMES[0];
   const workoutEq = Math.floor(summary.totalMinutes / 45);
-  const topSongPlays = Math.max(1, summary.topSongs[0]?.plays || 1);
   const cleanAthlete = (athleteName || 'Athlete').trim().split(/\s+/)[0] || 'Athlete';
+  const monthBucket = stats?.months?.[selectedMonth] || null;
+  const hasFullImport = Boolean(monthBucket?.hasFullImport);
+
+  const displayedTopSongs = useSpotifyRanking
+    ? spotifyTopTracks.slice(0, 5).map((t, i) => ({
+        key: t.id || `sp_${i}`,
+        title: t.title,
+        artist: t.artist,
+        albumArt: t.albumArt || '',
+        rank: i + 1,
+        fromSpotify: true,
+        plays: null,
+        minutes: Math.round((t.durationMs || 0) / 60_000)
+      }))
+    : summary.topSongs.map((s, i) => ({ ...s, rank: i + 1, fromSpotify: false }));
+
+  const displayedTopArtists = useSpotifyRanking
+    ? spotifyTopArtists.slice(0, 5).map((a, i) => ({
+        key: a.id || `sa_${i}`,
+        name: a.name,
+        image: a.image || '',
+        genres: Array.isArray(a.genres) ? a.genres : [],
+        rank: i + 1,
+        sharePct: Math.max(28, 100 - i * 16),
+        fromSpotify: true
+      }))
+    : summary.topArtists.map((a, i) => ({ ...a, rank: i + 1, fromSpotify: false }));
+
+  const topSongPlays = Math.max(1, summary.topSongs[0]?.plays || 1);
+  const posterTopSong = displayedTopSongs[0] || summary.topSongs[0] || null;
+  const posterTopArtist = displayedTopArtists[0] || summary.topArtists[0] || null;
+  const sourceCaption = hasFullImport
+    ? 'Full Spotify history imported'
+    : hasSpotifyMonthly
+      ? 'Spotify 4-week Top + last 50 plays'
+      : 'Tracked while listening';
 
   const handleShare = async () => {
     const text = formatMonthlyWrappedShareText(summary, athleteName);
@@ -302,15 +423,30 @@ export default function MonthlyMusicWrappedModal({
               </div>
             </div>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.88 }}
-              onClick={onClose}
-              aria-label="Close Monthly Wrapped"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white flex items-center justify-center shrink-0 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </motion.button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isServerSpotifyConnected && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => handleSyncSpotifyMonthly({ silent: false })}
+                  disabled={syncingSpotify}
+                  aria-label="Sync monthly data from Spotify"
+                  title="Refresh 4-week Top Tracks, Top Artists & last 50 plays from Spotify"
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[#ccff00] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingSpotify ? 'animate-spin' : ''}`} />
+                </motion.button>
+              )}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                onClick={onClose}
+                aria-label="Close Monthly Wrapped"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </motion.button>
+            </div>
           </div>
 
           {/* Month Selector Pills */}
@@ -473,6 +609,9 @@ export default function MonthlyMusicWrappedModal({
                         <div className="text-base font-condensed font-black uppercase tracking-wider text-white truncate">
                           {summary.personality.title}
                         </div>
+                        <div className="text-[10px] text-white/60 truncate mt-0.5">
+                          {syncNote || sourceCaption}
+                        </div>
                       </div>
                       <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
                         <Sparkles className="w-4 h-4 text-[#ccff00]" />
@@ -486,7 +625,7 @@ export default function MonthlyMusicWrappedModal({
             {/* SLIDE 1: TOP SONGS */}
             {slideIdx === 1 && (
               <motion.div
-                key={`s1-${selectedMonth}`}
+                key={`s1-${selectedMonth}-${rankSource}`}
                 initial={{ opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -24 }}
@@ -499,22 +638,51 @@ export default function MonthlyMusicWrappedModal({
                       Top Tracks
                     </h4>
                     <p className="text-[11px] text-white/60 mt-1">
-                      Most replayed in {summary.monthLabel}
+                      {useSpotifyRanking
+                        ? 'Ranked by Spotify (last ~4 weeks)'
+                        : `Most replayed in ${summary.monthLabel}`}
                     </p>
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#ff3b8d]">
-                    Top {Math.max(1, summary.topSongs.length)}
+                    Top {Math.max(1, displayedTopSongs.length)}
                   </span>
                 </div>
 
-                {summary.topSongs.length === 0 ? (
+                {hasSpotifyMonthly && (
+                  <div className="inline-flex p-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setRankSource('spotify')}
+                      className={`px-2.5 py-1 rounded-full transition-all ${
+                        rankSource === 'spotify'
+                          ? 'bg-[#ccff00] text-[#0b0816]'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      Spotify 4-Week
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRankSource('tracked')}
+                      className={`px-2.5 py-1 rounded-full transition-all ${
+                        rankSource === 'tracked'
+                          ? 'bg-[#ff3b8d] text-white'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      Play Counts
+                    </button>
+                  </div>
+                )}
+
+                {displayedTopSongs.length === 0 ? (
                   <div className="p-8 rounded-3xl bg-white/[0.06] border border-white/15 text-center text-xs text-white/65">
-                    Listen to a song on Spotify to unlock your Top 5 soundtrack!
+                    Connect Spotify or play a song to unlock your Top 5 soundtrack!
                   </div>
                 ) : (
                   <div className="space-y-2.5">
                     {/* #1 Hero Song Card with Spinning Neon Vinyl */}
-                    {summary.topSongs[0] && (
+                    {displayedTopSongs[0] && (
                       <motion.div
                         initial={{ opacity: 0, y: 14, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -522,8 +690,8 @@ export default function MonthlyMusicWrappedModal({
                         className="relative p-4 rounded-3xl border border-[#ff3b8d]/45 bg-gradient-to-br from-[#ff3b8d]/28 via-[#1e0b24]/90 to-[#0d0a1a] overflow-hidden flex items-center gap-3.5 shadow-[0_14px_38px_rgba(255,59,141,0.22)]"
                       >
                         <NeonVinylDisc
-                          art={summary.topSongs[0].albumArt}
-                          title={summary.topSongs[0].title}
+                          art={displayedTopSongs[0].albumArt}
+                          title={displayedTopSongs[0].title}
                           size="lg"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
@@ -531,17 +699,23 @@ export default function MonthlyMusicWrappedModal({
                             <Crown className="w-2.5 h-2.5" /> #1 Anthem
                           </span>
                           <div className="font-condensed font-black text-xl text-white leading-tight truncate">
-                            {summary.topSongs[0].title}
+                            {displayedTopSongs[0].title}
                           </div>
                           <div className="text-xs text-white/70 truncate">
-                            {summary.topSongs[0].artist}
+                            {displayedTopSongs[0].artist}
                           </div>
                           <div className="flex items-center gap-2 pt-0.5 text-[10.5px] font-bold">
-                            <span className="text-[#ccff00]">{summary.topSongs[0].plays}× plays</span>
-                            <span className="text-white/35">·</span>
-                            <span className="text-white/70">
-                              {summary.topSongs[0].minutes > 0 ? `${summary.topSongs[0].minutes} min` : '<1 min'}
-                            </span>
+                            {displayedTopSongs[0].fromSpotify ? (
+                              <span className="text-[#ccff00]">Spotify #1 this month</span>
+                            ) : (
+                              <>
+                                <span className="text-[#ccff00]">{displayedTopSongs[0].plays}× plays</span>
+                                <span className="text-white/35">·</span>
+                                <span className="text-white/70">
+                                  {displayedTopSongs[0].minutes > 0 ? `${displayedTopSongs[0].minutes} min` : '<1 min'}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </motion.div>
@@ -549,8 +723,10 @@ export default function MonthlyMusicWrappedModal({
 
                     {/* #2 - #5 Ranked Rows */}
                     <div className="space-y-2">
-                      {summary.topSongs.slice(1).map((s, idx) => {
-                        const pct = Math.max(18, Math.round((s.plays / topSongPlays) * 100));
+                      {displayedTopSongs.slice(1).map((s, idx) => {
+                        const pct = s.fromSpotify
+                          ? Math.max(24, 92 - idx * 18)
+                          : Math.max(18, Math.round((s.plays / topSongPlays) * 100));
                         return (
                           <motion.div
                             key={s.key}
@@ -585,10 +761,18 @@ export default function MonthlyMusicWrappedModal({
                               <div className="text-[10.5px] text-white/60 truncate">{s.artist}</div>
                             </div>
                             <div className="relative z-10 text-right shrink-0">
-                              <div className="text-xs font-black text-[#ccff00]">{s.plays}×</div>
-                              <div className="text-[10px] text-white/50">
-                                {s.minutes > 0 ? `${s.minutes}m` : '<1m'}
-                              </div>
+                              {s.fromSpotify ? (
+                                <span className="text-[10px] font-black uppercase text-[#ccff00]">
+                                  Top #{idx + 2}
+                                </span>
+                              ) : (
+                                <>
+                                  <div className="text-xs font-black text-[#ccff00]">{s.plays}×</div>
+                                  <div className="text-[10px] text-white/50">
+                                    {s.minutes > 0 ? `${s.minutes}m` : '<1m'}
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </motion.div>
                         );
@@ -602,7 +786,7 @@ export default function MonthlyMusicWrappedModal({
             {/* SLIDE 2: TOP ARTISTS */}
             {slideIdx === 2 && (
               <motion.div
-                key={`s2-${selectedMonth}`}
+                key={`s2-${selectedMonth}-${rankSource}`}
                 initial={{ opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -24 }}
@@ -613,12 +797,42 @@ export default function MonthlyMusicWrappedModal({
                   <h4 className="font-condensed font-black text-3xl text-white uppercase tracking-wide leading-none">
                     Top Artists
                   </h4>
-                  <p className="text-[11px] text-white/60">Who fueled every set &amp; rest timer</p>
+                  <p className="text-[11px] text-white/60">
+                    {useSpotifyRanking
+                      ? 'Your Spotify Top Artists (last ~4 weeks)'
+                      : 'Who fueled every set & rest timer'}
+                  </p>
+                  {hasSpotifyMonthly && (
+                    <div className="inline-flex p-0.5 mt-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => setRankSource('spotify')}
+                        className={`px-2.5 py-1 rounded-full transition-all ${
+                          rankSource === 'spotify'
+                            ? 'bg-[#ccff00] text-[#0b0816]'
+                            : 'text-white/70 hover:text-white'
+                        }`}
+                      >
+                        Spotify 4-Week
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRankSource('tracked')}
+                        className={`px-2.5 py-1 rounded-full transition-all ${
+                          rankSource === 'tracked'
+                            ? 'bg-[#22d3ee] text-[#07141d]'
+                            : 'text-white/70 hover:text-white'
+                        }`}
+                      >
+                        Play Counts
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {summary.topArtists.length === 0 ? (
+                {displayedTopArtists.length === 0 ? (
                   <div className="p-8 rounded-3xl bg-white/[0.06] border border-white/15 text-center text-xs text-white/65">
-                    Your top artists light up here as soon as songs play.
+                    Your top artists light up here once Spotify syncs or songs play.
                   </div>
                 ) : (
                   <>
@@ -635,10 +849,18 @@ export default function MonthlyMusicWrappedModal({
                           transition={{ duration: 3, repeat: Infinity }}
                           className="absolute inset-0 rounded-full border-2 border-[#22d3ee]"
                         />
-                        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#8b5cf6] via-[#22d3ee] to-[#ccff00] p-[2px]">
-                          <div className="w-full h-full rounded-full bg-[#12092b] flex items-center justify-center font-condensed font-black text-2xl text-[#ccff00]">
-                            {(summary.topArtists[0].name || 'A').slice(0, 1).toUpperCase()}
-                          </div>
+                        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#8b5cf6] via-[#22d3ee] to-[#ccff00] p-[2px] overflow-hidden">
+                          {displayedTopArtists[0].image ? (
+                            <img
+                              src={displayedTopArtists[0].image}
+                              alt={displayedTopArtists[0].name}
+                              className="w-full h-full rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full rounded-full bg-[#12092b] flex items-center justify-center font-condensed font-black text-2xl text-[#ccff00]">
+                              {(displayedTopArtists[0].name || 'A').slice(0, 1).toUpperCase()}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -646,19 +868,21 @@ export default function MonthlyMusicWrappedModal({
                           <Crown className="w-3 h-3 text-[#ccff00]" /> #1 Artist
                         </span>
                         <div className="font-condensed font-black text-2xl text-white uppercase tracking-wide truncate leading-tight">
-                          {summary.topArtists[0].name}
+                          {displayedTopArtists[0].name}
                         </div>
-                        <div className="text-[11px] font-bold text-white/70 mt-0.5">
-                          {summary.topArtists[0].plays}{' '}
-                          {summary.topArtists[0].plays === 1 ? 'play' : 'plays'}
-                          {summary.topArtists[0].minutes > 0 ? ` · ${summary.topArtists[0].minutes} min` : ''}
+                        <div className="text-[11px] font-bold text-white/70 mt-0.5 truncate">
+                          {displayedTopArtists[0].fromSpotify
+                            ? (displayedTopArtists[0].genres?.length > 0
+                                ? displayedTopArtists[0].genres.join(' · ')
+                                : 'Spotify #1 this month')
+                            : `${displayedTopArtists[0].plays} ${displayedTopArtists[0].plays === 1 ? 'play' : 'plays'}${displayedTopArtists[0].minutes > 0 ? ` · ${displayedTopArtists[0].minutes} min` : ''}`}
                         </div>
                       </div>
                     </motion.div>
 
                     {/* Neon Spectrum Bars */}
                     <div className="space-y-3 pt-1">
-                      {summary.topArtists.map((a, idx) => (
+                      {displayedTopArtists.map((a, idx) => (
                         <motion.div
                           key={a.key}
                           initial={{ opacity: 0, x: -12 }}
@@ -672,8 +896,9 @@ export default function MonthlyMusicWrappedModal({
                               {a.name}
                             </span>
                             <span className="text-[10.5px] font-bold text-white/60 shrink-0">
-                              {a.plays} {a.plays === 1 ? 'play' : 'plays'}
-                              {a.minutes > 0 ? ` · ${a.minutes}m` : ''}
+                              {a.fromSpotify
+                                ? (a.genres?.[0] || `Rank #${idx + 1}`)
+                                : `${a.plays} ${a.plays === 1 ? 'play' : 'plays'}${a.minutes > 0 ? ` · ${a.minutes}m` : ''}`}
                             </span>
                           </div>
                           <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
@@ -843,8 +1068,8 @@ export default function MonthlyMusicWrappedModal({
                         </div>
                       </div>
                       <NeonVinylDisc
-                        art={summary.topSongs[0]?.albumArt}
-                        title={summary.topSongs[0]?.title || cleanAthlete}
+                        art={posterTopSong?.albumArt}
+                        title={posterTopSong?.title || cleanAthlete}
                         size="sm"
                       />
                     </div>
@@ -855,10 +1080,10 @@ export default function MonthlyMusicWrappedModal({
                           #1 Song
                         </div>
                         <div className="text-xs font-black text-white truncate mt-0.5">
-                          {summary.topSongs[0]?.title || '—'}
+                          {posterTopSong?.title || '—'}
                         </div>
                         <div className="text-[10px] text-white/60 truncate">
-                          {summary.topSongs[0]?.artist || 'Play to unlock'}
+                          {posterTopSong?.artist || 'Play to unlock'}
                         </div>
                       </div>
                       <div className="min-w-0">
@@ -866,7 +1091,7 @@ export default function MonthlyMusicWrappedModal({
                           #1 Artist
                         </div>
                         <div className="text-xs font-black text-white truncate mt-0.5">
-                          {summary.topArtists[0]?.name || '—'}
+                          {posterTopArtist?.name || '—'}
                         </div>
                         <div className="text-[10px] text-white/60 truncate">
                           {summary.peakTime.label}
@@ -895,6 +1120,22 @@ export default function MonthlyMusicWrappedModal({
                   {copied ? <Check className="w-4 h-4 stroke-[3]" /> : <Share2 className="w-4 h-4 stroke-[2.5]" />}
                   <span>{copied ? 'Copied to Share!' : 'Share My Wrapped'}</span>
                 </motion.button>
+
+                <label className="w-full py-2.5 px-3 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 text-[11px] font-bold text-white/85 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-[#22d3ee]" />
+                  <span>Import Full Spotify History (.json)</span>
+                  <input
+                    key={importInputKey}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleImportSpotifyFile}
+                    className="sr-only"
+                  />
+                </label>
+
+                <p className="text-[9.5px] text-white/45 text-center leading-snug px-2">
+                  Spotify shares your 4-week Top Songs/Artists &amp; last 50 plays automatically. Import your Spotify privacy export JSON for every minute of the month.
+                </p>
 
                 {summary.hasData && (
                   <button

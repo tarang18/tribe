@@ -2,6 +2,12 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [1.8.4] — 2026-12-28
+- **Spotify 4-Week Monthly Sync**: Expanded backend fetch to pull Spotify's `short_term` (~4-week) Top 20 Tracks, Top 20 Artists (with photos & genres), and max 50 recent plays — deduplicated automatically into exact calendar-month buckets.
+- **On-Demand Monthly Endpoint**: Added `GET /api/integrations/spotify/monthly` and a 1-tap refresh button inside the Wrapped modal.
+- **Spotify 4-Week vs Play Counts Toggle**: Switch between Spotify's official 4-week monthly rankings and TRIBE's play counts right on Top Tracks & Top Artists.
+- **Full Spotify History JSON Import**: Drop an official Spotify `Streaming_History_Audio_*.json` / `StreamingHistory_music_*.json` privacy export inside Wrapped to import every single `>=30s` play from the entire month (and past months).
+
 ## [1.8.3] — 2026-12-28
 - **Monthly Music Wrapped Redesign (Midnight Aurora Theme)**: Completely new obsidian plum, electric violet, hot magenta, cyan, and acid lime aesthetic with distinct mood gradients across all 5 slides.
 - **Creative Poster Slides**: Spinning neon vinyl `#1` anthem spotlight, artist halo, equalizer-style daily rhythm chart with peak indicator, workout soundtrack count (`≈ X full workouts`), and holographic collectible share poster card.
