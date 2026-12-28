@@ -60,13 +60,15 @@ export default function NutritionTrackerView({
   setNutritionLogs,
   userProfile,
   setUserProfile,
-  onRecordActivity
+  onRecordActivity,
+  favoriteMeals: propFavoriteMeals,
+  setFavoriteMeals: propSetFavoriteMeals
 }) {
   const todayDateStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
   const [mealFilter, setMealFilter] = useState('All');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [favoriteMeals, setFavoriteMeals] = useState(() => {
+  const [localFavoriteMeals, setLocalFavoriteMeals] = useState(() => {
     try {
       const raw = safeGetItem('tribe_favorite_meals', '');
       const parsed = raw ? JSON.parse(raw) : [];
@@ -75,10 +77,15 @@ export default function NutritionTrackerView({
       return [];
     }
   });
+  const isFavoritesControlled = typeof propSetFavoriteMeals === 'function';
+  const favoriteMeals = Array.isArray(propFavoriteMeals) ? propFavoriteMeals : localFavoriteMeals;
+  const setFavoriteMeals = isFavoritesControlled ? propSetFavoriteMeals : setLocalFavoriteMeals;
 
   useEffect(() => {
-    safeSetItem('tribe_favorite_meals', JSON.stringify(favoriteMeals.slice(0, 12)));
-  }, [favoriteMeals]);
+    if (!isFavoritesControlled) {
+      safeSetItem('tribe_favorite_meals', JSON.stringify(localFavoriteMeals.slice(0, 12)));
+    }
+  }, [isFavoritesControlled, localFavoriteMeals]);
 
   // Active day log resolution (lookup from nutritionLogs or fallback to nutritionToday/empty)
   const activeDayLog = (nutritionLogs && nutritionLogs.find(l => l.date === selectedDate)) || 

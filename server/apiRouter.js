@@ -270,7 +270,13 @@ export async function handleApiRoute({
     if (resolvedSession.account?.autoDailySave !== false) {
       upsertDailyArchiveOnDb(db, getTodayIsoDate(), resolvedSession.account || {});
     }
-    await scopedSaveDb(db);
+    const saved = await scopedSaveDb(db);
+    if (saved === false) {
+      return {
+        status: 503,
+        body: { error: 'Could not save your data to cloud storage right now. Please try again.' }
+      };
+    }
     return {
       status: 200,
       body: {
@@ -485,6 +491,7 @@ export async function handleApiRoute({
         routineName: body.routineName || 'Custom Workout',
         durationMinutes: body.durationMinutes || 45,
         totalVolumeKg: body.totalVolumeKg || 0,
+        notes: typeof body.notes === 'string' ? body.notes : '',
         exercises: body.exercises || []
       };
       db.workoutLogs = [newWorkout, ...(db.workoutLogs || [])];

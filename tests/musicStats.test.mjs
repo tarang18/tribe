@@ -6,7 +6,9 @@ import {
   getMonthWrappedSummary,
   shouldShowMonthlyWrappedBanner,
   formatMonthlyWrappedShareText,
-  clearMonthStats
+  clearMonthStats,
+  getMusicStatsSyncKey,
+  mergeMusicStats
 } from '../src/utils/musicStats.js';
 
 test('recordListeningTick counts new songs once and tracks real elapsed minutes accurately without double-counting', () => {
@@ -79,4 +81,38 @@ test('shouldShowMonthlyWrappedBanner triggers during first 7 days of a new month
   // Clear month removes data cleanly
   const cleared = clearMonthStats(stats, '2026-11');
   assert.equal(getMonthWrappedSummary(cleared, '2026-11').hasData, false);
+});
+
+test('getMusicStatsSyncKey ignores lastSeen ticks and mergeMusicStats keeps higher listening progress per month', () => {
+  const local = {
+    version: 1,
+    months: {
+      '2026-12': { totalMs: 120_000, totalPlays: 3, songs: {}, artists: {}, days: {}, hours: {} },
+      '2026-11': { totalMs: 60_000, totalPlays: 1, songs: {}, artists: {}, days: {}, hours: {} }
+    },
+    lastSeen: { songKey: 'id:a', progressMs: 1000, timestamp: 100 }
+  };
+  const sameBucketDiffAnchor = {
+    ...local,
+    months: {
+      ...local.months,
+      '2026-12': { ...local.months['2026-12'], totalMs: 135_000 }
+    },
+    lastSeen: { songKey: 'id:a', progressMs: 16000, timestamp: 15_100 }
+  };
+  assert.equal(getMusicStatsSyncKey(local), getMusicStatsSyncKey(sameBucketDiffAnchor));
+
+  const remote = {
+    version: 1,
+    months: {
+      '2026-12': { totalMs: 240_000, totalPlays: 5, songs: {}, artists: {}, days: {}, hours: {} },
+      '2026-10': { totalMs: 180_000, totalPlays: 4, songs: {}, artists: {}, days: {}, hours: {} }
+    },
+    lastSeen: null
+  };
+  const merged = mergeMusicStats(local, remote);
+  assert.equal(merged.months['2026-12'].totalPlays, 5);
+  assert.equal(merged.months['2026-11'].totalPlays, 1);
+  assert.equal(merged.months['2026-10'].totalPlays, 4);
+  assert.equal(merged.lastSeen.timestamp, 100);
 });

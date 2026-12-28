@@ -1,8 +1,8 @@
 {
-  "versionCode": 126,
+  "versionCode": 127,
   "minNativeVersionCode": 1,
-  "versionName": "1.8.1",
-  "webVersion": "1.8.1",
+  "versionName": "1.8.2",
+  "webVersion": "1.8.2",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Design critic pass v1.8.1: studio-grade blurred-artwork Spotify Now Playing deck + enriched Monthly Wrapped strip, cleaner mini-player layout, single-row EAT quick prompts, high-contrast BMI marker dot in dark mode, calmer empty step bars, and cleaner Watch card copy."
+  "notes": "Full persistence & cloud sync release v1.8.2: Monthly Music Wrapped and Favorite Meals now sync across devices and save in backup files, pending edits flush immediately when closing or hiding the app, offline edits before hydration are protected, server /api/sync verifies cloud writes honestly, and workout notes persist on direct API saves."
 }

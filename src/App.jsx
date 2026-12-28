@@ -51,7 +51,15 @@ import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter'
 import { getLocalDateString } from './utils/dateUtils';
 import { safeGetItem, safeSetItem, safeRemoveItem } from './utils/helpers';
 import { showSunriseToast } from './utils/celebrate';
-import { loadMusicStats, recordListeningTick, saveMusicStats } from './utils/musicStats';
+import {
+  MUSIC_STATS_EVENT,
+  createEmptyMusicStats,
+  getMusicStatsSyncKey,
+  loadMusicStats,
+  mergeMusicStats,
+  recordListeningTick,
+  saveMusicStats
+} from './utils/musicStats';
 
 const notifyStorageFull = () => {
   showSunriseToast('Device storage is full — delete old progress photos or export a backup.', 'error');
@@ -122,6 +130,10 @@ export default function App() {
   const [spotifyState, setSpotifyState] = useState(() => readUserKey('gymtrack_spotify_state', CLEAN_BASELINE.spotifyState));
 
   const [appleWatchData, setAppleWatchData] = useState(() => readUserKey('gymtrack_apple_watch', CLEAN_BASELINE.appleWatchData));
+  const [favoriteMeals, setFavoriteMeals] = useState(() => readUserKey('tribe_favorite_meals', []));
+  const [musicStats, setMusicStats] = useState(() =>
+    getStoredAccountSession() ? loadMusicStats() : createEmptyMusicStats()
+  );
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
@@ -129,7 +141,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.8.1',
+    webVersion: '1.8.2',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -226,8 +238,13 @@ export default function App() {
   const hasHydratedRef = useRef(false);
   const suppressNextUploadRef = useRef(false);
   const lastSyncedFingerprintRef = useRef('');
+  const preHydrationFingerprintRef = useRef(null);
   const syncTimerRef = useRef(null);
+  const pendingSyncPayloadRef = useRef(null);
   const persistedSliceRefs = useRef({});
+  const musicStatsRef = useRef(musicStats);
+  const musicStatsStateRef = useRef(musicStats);
+  musicStatsStateRef.current = musicStats;
 
   const activeProfileIdRef = useRef(activeProfileId);
   activeProfileIdRef.current = activeProfileId;
@@ -256,7 +273,9 @@ export default function App() {
         stepLogs: obj.stepLogs,
         customRoutines: obj.customRoutines,
         spotifyState: obj.spotifyState,
-        appleWatchData: obj.appleWatchData
+        appleWatchData: obj.appleWatchData,
+        favoriteMeals: Array.isArray(obj.favoriteMeals) ? obj.favoriteMeals : [],
+        musicStatsKey: getMusicStatsSyncKey(obj.musicStats)
       });
     } catch {
       return '';
@@ -280,7 +299,9 @@ export default function App() {
       stepLogs,
       customRoutines,
       spotifyState,
-      appleWatchData
+      appleWatchData,
+      favoriteMeals,
+      musicStats: musicStatsRef.current || musicStats
     }),
     [
       userProfile,
@@ -298,11 +319,13 @@ export default function App() {
       stepLogs,
       customRoutines,
       spotifyState,
-      appleWatchData
+      appleWatchData,
+      favoriteMeals,
+      musicStats
     ]
   );
 
-  const applySnapshotToState = useCallback((data, { skipSteps = false } = {}) => {
+  const applySnapshotToState = useCallback((data, { skipSteps = false, replaceMusic = false } = {}) => {
     if (!data) return;
     if (data.userProfile) setUserProfile(data.userProfile);
     if (data.weeklySplit) setWeeklySplit(data.weeklySplit);
@@ -317,6 +340,26 @@ export default function App() {
     if (data.photos) setPhotos(data.photos);
     if (data.customRoutines) setCustomRoutines(data.customRoutines);
     if (data.spotifyState) setSpotifyState(data.spotifyState);
+    if (Array.isArray(data.favoriteMeals)) setFavoriteMeals(data.favoriteMeals.slice(0, 12));
+    if (data.musicStats && typeof data.musicStats === 'object' && typeof data.musicStats.months === 'object') {
+      const nextMusic = replaceMusic
+        ? {
+            version: 1,
+            months: data.musicStats.months || {},
+            lastSeen: data.musicStats.lastSeen || null
+          }
+        : mergeMusicStats(musicStatsRef.current, data.musicStats);
+      musicStatsRef.current = nextMusic;
+      musicStatsStateRef.current = nextMusic;
+      setMusicStats(nextMusic);
+      saveMusicStats(nextMusic);
+    } else if (replaceMusic) {
+      const emptyMusic = createEmptyMusicStats();
+      musicStatsRef.current = emptyMusic;
+      musicStatsStateRef.current = emptyMusic;
+      setMusicStats(emptyMusic);
+      saveMusicStats(emptyMusic);
+    }
     if (data.appleWatchData) {
       setAppleWatchData((prev) => {
         const localToday = getLocalDateString();
@@ -489,22 +532,30 @@ export default function App() {
       clearTimeout(syncTimerRef.current);
       syncTimerRef.current = null;
     }
+    pendingSyncPayloadRef.current = null;
+    persistedSliceRefs.current = {};
+    preHydrationFingerprintRef.current = null;
     hasHydratedRef.current = false;
     suppressNextUploadRef.current = false;
     lastSyncedFingerprintRef.current = '';
     clearAllUserDataStorage({ clearSession: true });
 
     const blank = createFreshProfileSnapshot({ name: 'Athlete' });
+    const emptyMusic = createEmptyMusicStats();
+    musicStatsRef.current = emptyMusic;
+    musicStatsStateRef.current = emptyMusic;
     profilesRef.current = [];
     dailyArchivesRef.current = {};
     setProfiles([]);
     setDailyArchives({});
     setActiveWorkout(null);
+    setFavoriteMeals([]);
+    setMusicStats(emptyMusic);
     setAccountSession(null);
     setProfileModalState({ isOpen: false, mode: 'list' });
     setAccountModalState({ isOpen: false, tab: 'account' });
     setCurrentTab('home');
-    applySnapshotToState(blank);
+    applySnapshotToState(blank, { replaceMusic: true });
   }, [applySnapshotToState]);
 
   const pullFromBackend = useCallback(async () => {
@@ -582,7 +633,7 @@ export default function App() {
         dailyArchivesRef.current = {};
         setDailyArchives({});
       }
-      applySnapshotToState(accountDb);
+      applySnapshotToState(accountDb, { replaceMusic: true });
     },
     [applySnapshotToState, computeSyncFingerprint]
   );
@@ -834,12 +885,27 @@ export default function App() {
     };
   }, [accountSession?.token, spotifyState?.mode, spotifyState?.connected, currentTab, refreshSpotifyLiveGlobal]);
 
+  // Listen for music stats updates (e.g. MonthlyMusicWrappedModal month clear) without 10s cloud spam
+  useEffect(() => {
+    if (!accountSession?.token || typeof window === 'undefined') return undefined;
+    const onMusicStatsUpdated = (e) => {
+      const next = e?.detail || loadMusicStats();
+      if (!next || typeof next !== 'object') return;
+      musicStatsRef.current = next;
+      if (getMusicStatsSyncKey(next) !== getMusicStatsSyncKey(musicStatsStateRef.current)) {
+        musicStatsStateRef.current = next;
+        setMusicStats(next);
+      }
+    };
+    window.addEventListener(MUSIC_STATS_EVENT, onMusicStatsUpdated);
+    return () => window.removeEventListener(MUSIC_STATS_EVENT, onMusicStatsUpdated);
+  }, [accountSession?.token]);
+
   // Global real-time Monthly Music Wrapped tracker (counts songs & minutes only while actively playing)
-  const musicStatsRef = useRef(null);
   useEffect(() => {
     if (!accountSession?.token) return undefined;
     const track = spotifyState?.currentTrack;
-    if (!musicStatsRef.current) {
+    if (!musicStatsRef.current || !musicStatsRef.current.months) {
       musicStatsRef.current = loadMusicStats();
     }
     const tick = () => {
@@ -865,6 +931,41 @@ export default function App() {
     spotifyState?.currentTrack?.progressMs
   ]);
 
+  const flushPendingSync = useCallback(async ({ overridePayload = null, keepalive = false } = {}) => {
+    if (syncTimerRef.current) {
+      clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    const base = overridePayload || pendingSyncPayloadRef.current;
+    if (!base || !accountSessionRef.current?.token) return null;
+    pendingSyncPayloadRef.current = null;
+    const payload = {
+      ...base,
+      musicStats: musicStatsRef.current || base.musicStats,
+      lastUpdated: new Date().toISOString()
+    };
+    return syncBackendData(payload, { keepalive });
+  }, []);
+
+  // Flush any pending debounced edit immediately when app hides or tab closes
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onHide = () => {
+      if (pendingSyncPayloadRef.current) {
+        flushPendingSync({ keepalive: true }).catch(() => {});
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') onHide();
+    };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [flushPendingSync]);
+
   // 2. Differential localStorage persistence (skips unchanged slices like base64 photos) & debounced backend sync
   useEffect(() => {
     if (!accountSession?.token) return;
@@ -885,7 +986,8 @@ export default function App() {
       ['gymtrack_step_logs', stepLogs],
       ['gymtrack_custom_routines', customRoutines],
       ['gymtrack_spotify_state', spotifyState],
-      ['gymtrack_apple_watch', appleWatchData]
+      ['gymtrack_apple_watch', appleWatchData],
+      ['tribe_favorite_meals', favoriteMeals]
     ];
     for (const [storageKey, sliceVal] of slicePairs) {
       if (!Object.is(persistedSliceRefs.current[storageKey], sliceVal)) {
@@ -920,8 +1022,6 @@ export default function App() {
       writeStorageSafe('gymtrack_daily_archives', JSON.stringify(nextArchives));
     }
 
-    if (!hasHydratedRef.current) return;
-
     const fullSnapshot = {
       ...snapshot,
       activeProfileId: activeProfileIdRef.current,
@@ -929,6 +1029,18 @@ export default function App() {
       dailyArchives: dailyArchivesRef.current
     };
     const localFingerprint = computeSyncFingerprint(fullSnapshot);
+
+    if (!hasHydratedRef.current) {
+      if (preHydrationFingerprintRef.current === null) {
+        preHydrationFingerprintRef.current = localFingerprint;
+      } else if (preHydrationFingerprintRef.current !== localFingerprint) {
+        localMutationEpochRef.current += 1;
+        preHydrationFingerprintRef.current = localFingerprint;
+        pendingSyncPayloadRef.current = fullSnapshot;
+      }
+      return;
+    }
+
     if (suppressNextUploadRef.current) {
       suppressNextUploadRef.current = false;
       lastSyncedFingerprintRef.current = localFingerprint;
@@ -937,20 +1049,18 @@ export default function App() {
 
     lastSyncedFingerprintRef.current = localFingerprint;
     localMutationEpochRef.current += 1;
+    pendingSyncPayloadRef.current = fullSnapshot;
 
-    // Debounced sync to backend / Vercel Blob / disk
+    // Debounced sync to backend / Upstash Redis / disk
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(async () => {
       try {
-        await syncBackendData({
-          ...fullSnapshot,
-          lastUpdated: new Date().toISOString()
-        });
+        await flushPendingSync();
       } finally {
         syncTimerRef.current = null;
       }
     }, 900);
-  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, activeProfileId, buildCurrentSnapshot, computeSyncFingerprint, mergeActiveIntoProfiles]);
+  }, [userProfile, weeklySplit, nutritionToday, nutritionLogs, aiSuggestion, weightLogs, workoutLogs, personalRecords, activityLogs, measurements, photos, todaySteps, stepLogs, customRoutines, spotifyState, appleWatchData, favoriteMeals, musicStats, activeProfileId, buildCurrentSnapshot, computeSyncFingerprint, flushPendingSync, mergeActiveIntoProfiles]);
 
   // 2B. Autonomous Daily Email Report Scheduler (no prompts — silently mails daily summary to linked Gmail)
   const autoEmailInFlightRef = useRef({});
@@ -1539,6 +1649,8 @@ export default function App() {
                 userProfile={userProfile}
                 setUserProfile={setUserProfile}
                 onRecordActivity={recordActivity}
+                favoriteMeals={favoriteMeals}
+                setFavoriteMeals={setFavoriteMeals}
               />
             </Suspense>
           </FlutterScreen>
@@ -1666,15 +1778,27 @@ export default function App() {
                   stepLogs,
                   customRoutines,
                   spotifyState,
-                  appleWatchData
+                  appleWatchData,
+                  favoriteMeals,
+                  musicStats: musicStatsRef.current || musicStats
                 }}
                 onOpenActivityFeed={() => setShowActivityFeed(true)}
                 onResetDatabase={() => setShowResetConfirm(true)}
                 onImportDatabase={(restoredData) => {
                   if (!restoredData) return;
                   localMutationEpochRef.current += 1;
-                  applySnapshotToState(restoredData);
+                  applySnapshotToState(restoredData, { replaceMusic: true });
                 }}
+                onForceSync={(overridePayload) =>
+                  flushPendingSync({
+                    overridePayload: overridePayload || {
+                      ...buildCurrentSnapshot(),
+                      activeProfileId: activeProfileIdRef.current,
+                      profiles: profilesRef.current,
+                      dailyArchives: dailyArchivesRef.current
+                    }
+                  })
+                }
                 spotifyProps={{
                   spotifyState,
                   setSpotifyState,

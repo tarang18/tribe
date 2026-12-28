@@ -64,7 +64,8 @@ export default function GymTrackProfileView({
   otaStatus = null,
   onCheckOnlineUpdate,
   onApplyOnlineUpdate,
-  onForceCleanRefresh
+  onForceCleanRefresh,
+  onForceSync
 }) {
   const [profileForm, setProfileForm] = useState(userProfile);
 
@@ -105,31 +106,31 @@ export default function GymTrackProfileView({
     setSyncStatus('syncing');
 
     // Sync to cloud backend
-    const result = await syncBackendData({
-      ...allState,
-      userProfile: profileForm
-    });
+    const nextPayload = { ...allState, userProfile: profileForm };
+    const result = onForceSync ? await onForceSync(nextPayload) : await syncBackendData(nextPayload);
 
     if (result?.success) {
       setSyncStatus('saved');
       showNotice('Profile saved and backed up!');
     } else {
-      setSyncStatus('saved');
-      showNotice('Saved on your phone.');
+      setSyncStatus(backendLive ? 'error' : 'saved');
+      showNotice(backendLive ? 'Saved on your phone · cloud sync busy.' : 'Saved on your phone.');
     }
   };
 
   const handleForceSync = async () => {
     setSyncStatus('syncing');
-    const result = await syncBackendData(allState);
-    setSyncStatus('just_saved');
-    setTimeout(() => setSyncStatus('saved'), 2400);
+    const result = onForceSync ? await onForceSync(allState) : await syncBackendData(allState);
     if (result?.success) {
+      setSyncStatus('just_saved');
+      setTimeout(() => setSyncStatus('saved'), 2400);
       showNotice('Everything is backed up!');
       showSunriseToast('Everything is backed up!');
     } else {
-      showNotice('Saved safely on your phone.');
-      showSunriseToast('Saved on your phone');
+      setSyncStatus(backendLive ? 'error' : 'saved');
+      setTimeout(() => setSyncStatus('saved'), 3000);
+      showNotice(backendLive ? 'Saved on phone · cloud unreachable right now.' : 'Saved safely on your phone.');
+      showSunriseToast(backendLive ? 'Saved on phone — try again when online' : 'Saved on your phone');
     }
   };
 
@@ -303,7 +304,7 @@ export default function GymTrackProfileView({
                 App Updates
               </h3>
               <span className="text-[10.5px] text-[#8a8578]">
-                Version {otaStatus?.webVersion || '1.8.1'}
+                Version {otaStatus?.webVersion || '1.8.2'}
               </span>
             </div>
           </div>
@@ -590,6 +591,7 @@ export default function GymTrackProfileView({
         const isBackedUp = Boolean(backendLive);
         const isSaving = syncStatus === 'syncing';
         const isJustSaved = syncStatus === 'just_saved';
+        const isSyncError = syncStatus === 'error';
 
         return (
           <FlutterCard interactive={false} accent="teal" className="p-5 space-y-4">
@@ -599,16 +601,18 @@ export default function GymTrackProfileView({
                 animate={isSaving ? { rotate: 360 } : isJustSaved ? { scale: [1, 1.15, 1] } : {}}
                 transition={isSaving ? { duration: 1, repeat: Infinity, ease: 'linear' } : FLUTTER_SPRING}
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                  isJustSaved || isBackedUp
-                    ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
-                    : 'bg-[#ff5a1f]/15 text-[#ff5a1f]'
+                  isSyncError
+                    ? 'bg-amber-500/15 text-amber-600'
+                    : isJustSaved || isBackedUp
+                      ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
+                      : 'bg-[#ff5a1f]/15 text-[#ff5a1f]'
                 }`}
               >
                 {isSaving ? (
                   <RefreshCw className="w-6 h-6" />
                 ) : isJustSaved ? (
                   <CheckCircle2 className="w-6 h-6" />
-                ) : isBackedUp ? (
+                ) : isBackedUp && !isSyncError ? (
                   <Cloud className="w-6 h-6" />
                 ) : (
                   <Smartphone className="w-6 h-6" />
@@ -621,13 +625,15 @@ export default function GymTrackProfileView({
                   </h3>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 whitespace-nowrap ${
-                      isBackedUp || isJustSaved
-                        ? 'bg-[#0e9f8f]/12 text-[#0e9f8f]'
-                        : 'bg-[#ff5a1f]/12 text-[#ff5a1f]'
+                      isSyncError
+                        ? 'bg-amber-500/15 text-amber-600'
+                        : isBackedUp || isJustSaved
+                          ? 'bg-[#0e9f8f]/12 text-[#0e9f8f]'
+                          : 'bg-[#ff5a1f]/12 text-[#ff5a1f]'
                     }`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${isBackedUp || isJustSaved ? 'bg-[#0e9f8f]' : 'bg-[#ff5a1f]'} animate-pulse`} />
-                    {backendLive === null ? 'Checking' : isJustSaved ? 'All Saved' : isBackedUp ? 'Safe Online' : 'On Phone'}
+                    <span className={`w-1.5 h-1.5 rounded-full ${isSyncError ? 'bg-amber-500' : isBackedUp || isJustSaved ? 'bg-[#0e9f8f]' : 'bg-[#ff5a1f]'} animate-pulse`} />
+                    {backendLive === null ? 'Checking' : isSyncError ? 'Retry Sync' : isJustSaved ? 'All Saved' : isBackedUp ? 'Safe Online' : 'On Phone'}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#8a8578] mt-0.5 leading-snug">

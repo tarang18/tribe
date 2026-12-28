@@ -433,6 +433,50 @@ export function shouldShowMonthlyWrappedBanner(stats, today = new Date(), dismis
   };
 }
 
+export function getMusicStatsSyncKey(stats) {
+  const months = stats?.months && typeof stats.months === 'object' ? stats.months : {};
+  const keys = Object.keys(months).sort();
+  return keys
+    .map((k) => {
+      const b = months[k] || {};
+      const mins = Math.floor(Math.max(0, Number(b.totalMs) || 0) / 60_000);
+      const plays = Math.max(0, Number(b.totalPlays) || 0);
+      return `${k}:${plays}:${mins}`;
+    })
+    .join('|');
+}
+
+export function mergeMusicStats(localStats, remoteStats) {
+  const local = localStats && typeof localStats === 'object' && localStats.months ? localStats : createEmptyMusicStats();
+  const remote = remoteStats && typeof remoteStats === 'object' && remoteStats.months ? remoteStats : createEmptyMusicStats();
+  const allMonthKeys = new Set([...Object.keys(local.months || {}), ...Object.keys(remote.months || {})]);
+  const mergedMonths = {};
+  for (const mk of allMonthKeys) {
+    const lm = local.months?.[mk];
+    const rm = remote.months?.[mk];
+    if (lm && !rm) {
+      mergedMonths[mk] = lm;
+    } else if (rm && !lm) {
+      mergedMonths[mk] = rm;
+    } else if (lm && rm) {
+      const lMs = Number(lm.totalMs || 0);
+      const rMs = Number(rm.totalMs || 0);
+      const lPlays = Number(lm.totalPlays || 0);
+      const rPlays = Number(rm.totalPlays || 0);
+      if (rMs > lMs || (rMs === lMs && rPlays > lPlays)) {
+        mergedMonths[mk] = rm;
+      } else {
+        mergedMonths[mk] = lm;
+      }
+    }
+  }
+  return {
+    version: 1,
+    months: mergedMonths,
+    lastSeen: local.lastSeen || remote.lastSeen || null
+  };
+}
+
 export function formatMonthlyWrappedShareText(summary, athleteName = 'Athlete') {
   if (!summary || !summary.hasData) {
     return `My ${summary?.monthLabel || 'Monthly'} Music Wrapped on TRIBE — start playing Spotify to build yours!`;

@@ -101,7 +101,8 @@ const BACKUP_ARRAY_KEYS = [
   'measurements',
   'photos',
   'stepLogs',
-  'customRoutines'
+  'customRoutines',
+  'favoriteMeals'
 ];
 
 const BACKUP_OBJECT_KEYS = [
@@ -111,7 +112,8 @@ const BACKUP_OBJECT_KEYS = [
   'personalRecords',
   'todaySteps',
   'spotifyState',
-  'appleWatchData'
+  'appleWatchData',
+  'musicStats'
 ];
 
 export function validateTribeBackup(parsed) {
@@ -149,7 +151,12 @@ export function validateTribeBackup(parsed) {
       weights: Array.isArray(clean.weightLogs) ? clean.weightLogs.length : 0,
       measurements: Array.isArray(clean.measurements) ? clean.measurements.length : 0,
       photos: Array.isArray(clean.photos) ? clean.photos.length : 0,
-      nutritionDays: Array.isArray(clean.nutritionLogs) ? clean.nutritionLogs.length : 0
+      nutritionDays: Array.isArray(clean.nutritionLogs) ? clean.nutritionLogs.length : 0,
+      favoriteMeals: Array.isArray(clean.favoriteMeals) ? clean.favoriteMeals.length : 0,
+      musicMonths:
+        clean.musicStats?.months && typeof clean.musicStats.months === 'object'
+          ? Object.keys(clean.musicStats.months).length
+          : 0
     }
   };
 }

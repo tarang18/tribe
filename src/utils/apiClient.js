@@ -171,12 +171,14 @@ export async function fetchBackendData({ cacheBust = true } = {}) {
   return res.ok ? res.data : null;
 }
 
-export function syncBackendData(payload) {
+export function syncBackendData(payload, { keepalive = false } = {}) {
   if (!getStoredAccountSession()) return Promise.resolve(null);
+  const body = JSON.stringify(payload);
   return apiRequest('/sync', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body,
+    ...(keepalive && body.length < 60000 ? { keepalive: true } : {})
   });
 }
 
