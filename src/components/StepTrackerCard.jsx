@@ -557,7 +557,7 @@ export default function StepTrackerCard({
                   ? 'bg-amber-500/15 border-amber-400/60 text-amber-700 animate-pulse'
                   : 'bg-white border-[#efe8dc] text-[#8a8578] hover:text-[#16151a] hover:border-[#ff5a1f]/40'
               }`}
-              title="Toggle Live Mobile Accelerometer Sensor"
+              title="Turn on phone step counter"
             >
               <span className={`w-2 h-2 rounded-full ${isSensorActive ? 'bg-[#ff5a1f] animate-ping' : 'bg-slate-600'}`} />
               <span>
@@ -884,7 +884,7 @@ export default function StepTrackerCard({
                   <Smartphone className="w-5 h-5 text-[#ff5a1f]" /> Fetch Steps From Phone
                 </h3>
                 <p className="text-[11px] text-[#8a8578]">
-                  Live accelerometer tracking + Apple Health / Google Fit sync
+                  Phone step counter + Apple Health &amp; Google Fit
                 </p>
               </div>
               <button
@@ -932,7 +932,7 @@ export default function StepTrackerCard({
             <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-condensed font-black text-[#16151a] uppercase tracking-wider">
-                  1. Live Hardware Motion Pedometer
+                  1. Live Phone Step Counter
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase ${
@@ -945,7 +945,7 @@ export default function StepTrackerCard({
                 </span>
               </div>
               <p className="text-[11px] text-[#8a8578]">
-                Counts live walking steps directly from your phone&apos;s built-in accelerometer while open (auto-enabled on Android; tap Enable once on iPhone).
+                Counts walking steps using your phone&apos;s motion sensor while open (auto-on for Android; tap Enable once on iPhone).
               </p>
               <button
                 onClick={handleToggleSensor}
@@ -961,7 +961,7 @@ export default function StepTrackerCard({
                 2. Direct Apple Health / Android Shortcut Sync
               </div>
               <p className="text-[11px] text-[#8a8578] leading-relaxed">
-                Web browsers sandbox OS health apps, so use a 1-tap <span className="text-[#16151a] font-semibold">Apple Shortcut</span> (Find Health Samples → Steps → Open URL) to send your exact OS step count straight into TRIBE:
+                On web, use a quick <span className="text-[#16151a] font-semibold">Apple Shortcut</span> (Find Health Samples → Steps → Open Link) to send your steps right into TRIBE:
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 px-2.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-[10px] font-mono text-[#ff5a1f] truncate">
@@ -983,7 +983,7 @@ export default function StepTrackerCard({
                 3. Import Health Export File
               </div>
               <p className="text-[11px] text-[#8a8578]">
-                Upload an <span className="text-[#16151a]">Apple Health (.xml)</span> or <span className="text-[#16151a]">Google Fit (.csv / .json)</span> export to pull today&apos;s step total.
+                Upload a saved file from <span className="text-[#16151a]">Apple Health</span> or <span className="text-[#16151a]">Google Fit</span> to bring in today&apos;s steps.
               </p>
               <label className="w-full py-2.5 rounded-xl bg-white border border-dashed border-[#d8cfc0] hover:border-[#ff5a1f]/60 text-xs font-mono text-[#4a463d] hover:text-[#ff5a1f] flex items-center justify-center gap-2 cursor-pointer transition-colors">
                 <Upload className="w-4 h-4" />

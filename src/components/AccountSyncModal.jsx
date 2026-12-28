@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Mail,
@@ -15,11 +16,19 @@ import {
   MessageCircle,
   MessageSquare,
   FileText,
-  Archive,
-  Webhook,
+  BookmarkCheck,
   ExternalLink,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Flame,
+  Utensils,
+  Dumbbell,
+  Footprints,
+  Scale,
+  Droplets,
+  ChevronDown,
+  Sparkles,
+  History
 } from 'lucide-react';
 import {
   apiAccountLogin,
@@ -39,6 +48,20 @@ import {
   normalizePhone,
   phoneDigitsOnly
 } from '../utils/dailyReportFormatter';
+import { FLUTTER_SPRING, FLUTTER_BOUNCE } from './MotionPrimitives';
+import { showSunriseToast } from '../utils/celebrate';
+
+function formatFriendlyDate(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') return '';
+  const parts = isoStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoStr;
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  });
+}
 
 export default function AccountSyncModal({
   isOpen,
@@ -52,16 +75,17 @@ export default function AccountSyncModal({
   onUpsertDailyArchive
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [authMode, setAuthMode] = useState('auto'); // 'auto' | 'login' | 'register'
+  const [authMode, setAuthMode] = useState('auto');
   const [gmailInput, setGmailInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [nameInput, setNameInput] = useState('');
   const [passcodeInput, setPasscodeInput] = useState('');
-  const [webhookInput, setWebhookInput] = useState('');
+  const [savedWebhookUrl, setSavedWebhookUrl] = useState('');
   const [autoDailySave, setAutoDailySave] = useState(true);
   const [autoDailyEmail, setAutoDailyEmail] = useState(true);
 
   const [selectedDate, setSelectedDate] = useState(getTodayIsoDate());
+  const [showTextPreview, setShowTextPreview] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -71,19 +95,19 @@ export default function AccountSyncModal({
     serverSmsConfigured: false,
     serverWebhookConfigured: false
   });
-  const [lastDelivery, setLastDelivery] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setActiveTab(initialTab || 'account');
     setErrorMsg('');
     setStatusMsg('');
+    setShowTextPreview(false);
     const acc = accountSession?.account;
     if (acc) {
       setGmailInput(acc.gmail || '');
       setPhoneInput(acc.phone || '');
       setNameInput(acc.name || '');
-      setWebhookInput(acc.customWebhookUrl || '');
+      setSavedWebhookUrl(acc.customWebhookUrl || '');
       setAutoDailySave(acc.autoDailySave !== false);
       setAutoDailyEmail(acc.autoDailyEmail !== false);
     }
@@ -94,9 +118,18 @@ export default function AccountSyncModal({
     });
   }, [isOpen, initialTab, accountSession]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   const activeAccount = accountSession?.account || null;
 
-  const sortedArchivedDates = useMemo(() => {
+  const sortedSavedDates = useMemo(() => {
     const keys = Object.keys(dailyArchives || {});
     const today = getTodayIsoDate();
     if (!keys.includes(today)) keys.push(today);
@@ -111,10 +144,20 @@ export default function AccountSyncModal({
     return buildDailyReport(currentSnapshot, selectedDate, activeAccount || {});
   }, [selectedDate, dailyArchives, currentSnapshot, activeAccount]);
 
+  const stats = previewReport?.structured || {};
+  const caloriesVal = Number(stats.nutrition?.calories ?? 0);
+  const proteinVal = Math.round(Number(stats.nutrition?.protein ?? 0));
+  const workoutsCount = Number(stats.workouts?.count ?? 0);
+  const stepsVal = Number(stats.activity?.steps ?? 0);
+  const weightVal = stats.body?.weightKg;
+  const waterVal = stats.nutrition?.waterMl ?? (stats.nutrition?.waterGlasses ? stats.nutrition.waterGlasses * 250 : 0);
+
   const quickLinks = useMemo(() => {
     const cleanEmail = normalizeEmail(gmailInput || activeAccount?.gmail || '');
     const digits = phoneDigitsOnly(phoneInput || activeAccount?.phone || '');
-    const subj = encodeURIComponent(previewReport.subject || `TRIBE Daily Report (${selectedDate})`);
+    const subj = encodeURIComponent(
+      previewReport.subject || `My TRIBE Day (${formatFriendlyDate(selectedDate)})`
+    );
     const body = encodeURIComponent(previewReport.preciseText || '');
     return {
       gmailComposeUrl: cleanEmail
@@ -134,19 +177,15 @@ export default function AccountSyncModal({
     setStatusMsg('');
     const gmail = normalizeEmail(gmailInput);
     const phone = normalizePhone(phoneInput);
-    if (!gmail && !phone) {
-      setErrorMsg('Enter a valid Gmail/email address or mobile number (8-15 digits).');
+    if (!gmail) {
+      setErrorMsg('Please enter your Gmail or email address.');
       return;
     }
     if (!passcodeInput || passcodeInput.trim().length < 4) {
-      setErrorMsg('Enter a passcode (at least 4 characters) to lock and protect your logs.');
+      setErrorMsg('Please choose a PIN of at least 4 characters.');
       return;
     }
 
-    if (!normalizeEmail(gmailInput)) {
-      setErrorMsg('A valid Gmail address is required on every profile.');
-      return;
-    }
     setIsBusy(true);
     try {
       const res = await apiAccountLogin({
@@ -158,7 +197,7 @@ export default function AccountSyncModal({
         currentSnapshot
       });
       if (!res.ok) {
-        setErrorMsg(res.error || 'Could not sign in right now.');
+        setErrorMsg(res.error || 'Could not sign in right now. Please try again.');
         return;
       }
       const nextSession = {
@@ -172,11 +211,11 @@ export default function AccountSyncModal({
         onHydrateDatabaseFromAccount?.(res.data.database);
       }
       setPasscodeInput('');
-      setStatusMsg(
-        res.data.isNewAccount
-          ? 'Account created & your fitness data is now saved under your Gmail/mobile cloud vault!'
-          : 'Signed in! Loaded your saved cloud vault & daily archive.'
-      );
+      const msg = res.data.isNewAccount
+        ? 'Welcome! Your account is ready and your progress is backed up.'
+        : 'Welcome back! Your saved progress is loaded.';
+      setStatusMsg(msg);
+      showSunriseToast(msg);
     } finally {
       setIsBusy(false);
     }
@@ -187,7 +226,7 @@ export default function AccountSyncModal({
     setErrorMsg('');
     setStatusMsg('');
     if (!normalizeEmail(gmailInput)) {
-      setErrorMsg('A valid Gmail address is required on every profile.');
+      setErrorMsg('Please enter a valid Gmail or email address.');
       return;
     }
     setIsBusy(true);
@@ -198,17 +237,18 @@ export default function AccountSyncModal({
         name: nameInput.trim(),
         autoDailySave,
         autoDailyEmail,
-        customWebhookUrl: webhookInput.trim()
+        customWebhookUrl: savedWebhookUrl
       });
       if (!res.ok) {
-        setErrorMsg(res.error || 'Failed to update contact settings.');
+        setErrorMsg(res.error || 'Could not save your settings right now.');
         return;
       }
       const prev = getStoredAccountSession();
       const updated = { ...(prev || accountSession), account: res.data.account };
       setStoredAccountSession(updated);
       onAccountSessionChange?.(updated);
-      setStatusMsg('Gmail, mobile number & daily save settings updated in cloud.');
+      setStatusMsg('Settings saved!');
+      showSunriseToast('Account settings saved');
     } finally {
       setIsBusy(false);
     }
@@ -218,29 +258,28 @@ export default function AccountSyncModal({
     clearStoredAccountSession();
     onAccountSessionChange?.(null);
     setPasscodeInput('');
-    setLastDelivery(null);
-    setStatusMsg('Signed out cleanly. Sign in with Gmail to access your profile.');
+    setStatusMsg('Signed out safely. Sign in anytime to see your progress.');
   };
 
   const handleSaveTodaySnapshot = async (dateToSave = selectedDate) => {
     setErrorMsg('');
     setStatusMsg('');
-    if (!normalizeEmail(gmailInput)) {
-      setErrorMsg('A valid Gmail address is required on every profile.');
-      return;
-    }
     setIsBusy(true);
     try {
       const built = buildDailyReport(currentSnapshot, dateToSave, activeAccount || {});
       onUpsertDailyArchive?.(dateToSave, built);
-      const res = await apiSaveDailyReport({ date: dateToSave, snapshot: currentSnapshot });
-      if (res.ok) {
-        setStatusMsg(
-          `Saved precise report for ${dateToSave} (${res.data.totalDaysArchived} total days in vault).`
-        );
-      } else {
-        setStatusMsg(`Saved ${dateToSave} locally to your Daily Vault (cloud sync will retry when online).`);
+      if (activeAccount) {
+        const res = await apiSaveDailyReport({ date: dateToSave, snapshot: currentSnapshot });
+        if (res.ok) {
+          const msg = `Saved ${formatFriendlyDate(dateToSave)}! (${res.data.totalDaysArchived} days kept)`;
+          setStatusMsg(msg);
+          showSunriseToast(msg);
+          return;
+        }
       }
+      const msg = `Saved ${formatFriendlyDate(dateToSave)} on this device!`;
+      setStatusMsg(msg);
+      showSunriseToast(msg);
     } finally {
       setIsBusy(false);
     }
@@ -249,54 +288,44 @@ export default function AccountSyncModal({
   const handleDispatchAndSave = async (channel, openLinkAfter) => {
     setErrorMsg('');
     setStatusMsg('');
-    if (!normalizeEmail(gmailInput)) {
-      setErrorMsg('A valid Gmail address is required on every profile.');
-      return;
-    }
     setIsBusy(true);
     try {
-      const built = buildDailyReport(currentSnapshot, selectedDate, activeAccount || {
-        gmail: gmailInput,
-        phone: phoneInput
-      });
+      const built = buildDailyReport(
+        currentSnapshot,
+        selectedDate,
+        activeAccount || { gmail: gmailInput, phone: phoneInput }
+      );
       onUpsertDailyArchive?.(selectedDate, built);
 
-      const res = await apiSendDailyReport({
-        date: selectedDate,
-        channel,
-        gmail: gmailInput.trim() || activeAccount?.gmail || '',
-        phone: phoneInput.trim() || activeAccount?.phone || '',
-        customWebhookUrl: webhookInput.trim() || activeAccount?.customWebhookUrl || '',
-        snapshot: currentSnapshot
-      });
-
-      if (res.ok) {
-        setLastDelivery(res.data.delivery);
-        const del = res.data.delivery;
-        if (channel === 'gmail' && del.serverEmailSent) {
-          setStatusMsg(`Email sent directly to ${gmailInput || activeAccount?.gmail} & archived for ${selectedDate}!`);
-          return;
-        }
-        if (channel === 'mobile' && del.serverSmsSent) {
-          setStatusMsg(`SMS sent directly to ${phoneInput || activeAccount?.phone} & archived for ${selectedDate}!`);
-          return;
-        }
-        if (channel === 'webhook' && del.webhookSent) {
-          setStatusMsg(`Report pushed to your webhook & archived for ${selectedDate}!`);
-          return;
-        }
-        if (del.webhookError) {
-          setErrorMsg(del.webhookError);
+      if (activeAccount) {
+        const res = await apiSendDailyReport({
+          date: selectedDate,
+          channel,
+          gmail: gmailInput.trim() || activeAccount?.gmail || '',
+          phone: phoneInput.trim() || activeAccount?.phone || '',
+          customWebhookUrl: savedWebhookUrl,
+          snapshot: currentSnapshot
+        });
+        if (res.ok) {
+          const del = res.data.delivery;
+          if (channel === 'gmail' && del.serverEmailSent) {
+            setStatusMsg(`Sent to ${gmailInput || activeAccount?.gmail}!`);
+            showSunriseToast('Summary emailed!');
+            return;
+          }
+          if (channel === 'mobile' && del.serverSmsSent) {
+            setStatusMsg(`Text sent to ${phoneInput || activeAccount?.phone}!`);
+            showSunriseToast('Text sent!');
+            return;
+          }
         }
       }
 
       if (openLinkAfter) {
         window.open(openLinkAfter, '_blank', 'noopener,noreferrer');
-        setStatusMsg(
-          `Daily log for ${selectedDate} saved to Vault and opened in your messaging/mail composer.`
-        );
+        setStatusMsg(`Saved ${formatFriendlyDate(selectedDate)} and opened your app to share.`);
       } else {
-        setStatusMsg(`Daily log for ${selectedDate} saved to Vault.`);
+        setStatusMsg(`Saved ${formatFriendlyDate(selectedDate)}!`);
       }
     } finally {
       setIsBusy(false);
@@ -307,9 +336,10 @@ export default function AccountSyncModal({
     try {
       await navigator.clipboard.writeText(previewReport.preciseText || '');
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      showSunriseToast('Summary copied!');
+      setTimeout(() => setCopied(false), 2200);
     } catch {
-      setErrorMsg('Clipboard blocked by browser — use Download .txt below.');
+      setErrorMsg('Copy is blocked here — tap Download instead.');
     }
   };
 
@@ -318,15 +348,15 @@ export default function AccountSyncModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tribe_daily_report_${reportObj.date}.txt`;
+    a.download = `tribe_day_${reportObj.date}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setStatusMsg(`Downloaded report for ${reportObj.date}.`);
+    showSunriseToast(`Saved ${formatFriendlyDate(reportObj.date)}`);
   };
 
-  const handleDownloadCsvHistory = () => {
+  const handleDownloadHistory = () => {
     const combined = {
       ...dailyArchives,
       [getTodayIsoDate()]: buildDailyReport(currentSnapshot, getTodayIsoDate(), activeAccount || {})
@@ -336,505 +366,679 @@ export default function AccountSyncModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tribe_daily_history_${getTodayIsoDate()}.csv`;
+    a.download = `tribe_history_${getTodayIsoDate()}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setStatusMsg(`Exported ${Object.keys(combined).length} day(s) to CSV.`);
+    showSunriseToast(`Downloaded ${Object.keys(combined).length} days!`);
   };
 
+  const summaryCards = [
+    {
+      label: 'Calories',
+      value: caloriesVal.toLocaleString(),
+      unit: 'kcal',
+      icon: Flame,
+      accent: 'text-[#ff5a1f]',
+      tint: 'bg-[#ff5a1f]/12'
+    },
+    {
+      label: 'Protein',
+      value: `${proteinVal}g`,
+      unit: 'today',
+      icon: Utensils,
+      accent: 'text-[#0e9f8f]',
+      tint: 'bg-[#0e9f8f]/12'
+    },
+    {
+      label: workoutsCount === 1 ? 'Workout' : 'Workouts',
+      value: `${workoutsCount}`,
+      unit: workoutsCount === 1 ? 'session' : 'sessions',
+      icon: Dumbbell,
+      accent: 'text-[#f59e0b]',
+      tint: 'bg-[#ffd23f]/20'
+    },
+    {
+      label: 'Steps',
+      value: stepsVal.toLocaleString(),
+      unit: 'walked',
+      icon: Footprints,
+      accent: 'text-[#ff5a1f]',
+      tint: 'bg-[#ff5a1f]/12'
+    },
+    {
+      label: 'Weight',
+      value: weightVal ? `${weightVal}` : '—',
+      unit: weightVal ? 'kg' : 'not set',
+      icon: Scale,
+      accent: 'text-[#16151a]',
+      tint: 'bg-[#efe8dc]/70'
+    },
+    {
+      label: 'Water',
+      value: waterVal > 0 ? `${(waterVal / 1000).toFixed(1)}` : '0',
+      unit: 'liters',
+      icon: Droplets,
+      accent: 'text-[#0e9f8f]',
+      tint: 'bg-[#0e9f8f]/12'
+    }
+  ];
+
+  const tabs = [
+    { id: 'send', label: 'Summary' },
+    { id: 'vault', label: `Past Days (${sortedSavedDates.length})` },
+    { id: 'account', label: activeAccount ? 'Account' : 'Sign In' }
+  ];
+
   const modal = (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
       onClick={onClose}
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#16151a]/65 backdrop-blur-sm"
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={FLUTTER_SPRING}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto no-scrollbar"
+        className="w-full max-w-md rounded-3xl bg-white border border-[#efe8dc] p-5 shadow-2xl space-y-4 max-h-[86dvh] overflow-y-auto no-scrollbar"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#efe8dc]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#ff5a1f]/15 border border-[#ff5a1f]/30 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-[#ff5a1f]" />
-            </div>
-            <div>
-              <h3 className="font-condensed font-black text-lg text-[#16151a] uppercase tracking-wider">
-                Account &amp; Daily Vault
+        {/* Friendly Header */}
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#efe8dc]">
+          <div className="flex items-center gap-3 min-w-0">
+            <motion.div
+              whileHover={{ rotate: -8, scale: 1.05 }}
+              transition={FLUTTER_BOUNCE}
+              className="w-10 h-10 rounded-2xl bg-[#ff5a1f]/15 flex items-center justify-center shrink-0"
+            >
+              <Sparkles className="w-5 h-5 text-[#ff5a1f]" />
+            </motion.div>
+            <div className="min-w-0">
+              <h3 className="font-condensed font-black text-xl text-[#16151a] uppercase tracking-wider leading-tight">
+                Daily Summary
               </h3>
-              <p className="text-[11px] font-mono text-[#8a8578] truncate max-w-[230px]">
+              <p className="text-[11px] text-[#8a8578] truncate">
                 {activeAccount
                   ? activeAccount.gmail || activeAccount.phone
-                  : 'Sign in with Gmail or Mobile Number'}
+                  : 'Save & share your day in one tap'}
               </p>
             </div>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white text-[#8a8578] hover:text-[#16151a] flex items-center justify-center"
-            aria-label="Close Account & Daily Vault"
+            className="w-8 h-8 rounded-full bg-[#faf5ee] hover:bg-[#efe8dc] text-[#4a463d] hover:text-[#16151a] flex items-center justify-center transition-colors shrink-0"
+            aria-label="Close Daily Summary"
           >
             <X className="w-4 h-4" />
-          </button>
+          </motion.button>
         </div>
 
-        {/* 3-Tab Switcher */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white border border-[#efe8dc]">
-          {[
-            { id: 'account', label: activeAccount ? 'Account' : 'Login / Link' },
-            { id: 'send', label: 'Send Report' },
-            { id: 'vault', label: `Vault (${Object.keys(dailyArchives || {}).length || 1})` }
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(t.id);
-                setErrorMsg('');
-              }}
-              className={`py-2 px-2 rounded-xl text-[11px] font-condensed font-black uppercase tracking-wider transition-all ${
-                activeTab === t.id
-                  ? 'bg-[#ff5a1f] text-white shadow'
-                  : 'text-[#8a8578] hover:text-[#16151a]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {errorMsg && (
-          <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-600 text-xs font-semibold flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {statusMsg && (
-          <div className="p-3 rounded-2xl bg-[#ff5a1f]/15 border border-[#ff5a1f]/40 text-[#ff5a1f] text-xs font-semibold flex items-start gap-2">
-            <Check className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{statusMsg}</span>
-          </div>
-        )}
-
-        {/* TAB 1: GMAIL & MOBILE LOGIN / ACCOUNT SETTINGS */}
-        {activeTab === 'account' && !activeAccount && (
-          <form onSubmit={handleLoginOrCreate} className="space-y-3">
-            <div className="p-3 rounded-2xl bg-white border border-[#efe8dc] text-[11px] text-[#4a463d] leading-relaxed">
-              Sign in or create your private cloud vault using your <strong className="text-[#ff5a1f]">Gmail</strong> and/or <strong className="text-[#ff5a1f]">Mobile Number</strong>. All workouts, meals, weights, &amp; Watch logs are archived daily and accessible from any phone or browser.
-            </div>
-
-            <div className="flex gap-1.5 text-[10px] font-mono">
-              {[
-                { id: 'auto', label: 'Sign In / Auto-Create' },
-                { id: 'login', label: 'Existing Login' },
-                { id: 'register', label: 'New Account' }
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setAuthMode(m.id)}
-                  className={`flex-1 py-1.5 rounded-xl border font-bold transition-all ${
-                    authMode === m.id
-                      ? 'bg-[#faf5ee] border-[#ff5a1f]/60 text-[#ff5a1f]'
-                      : 'bg-white border-[#efe8dc] text-[#8a8578]'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
-                <Mail className="w-3 h-3 text-[#ff5a1f]" /> Gmail / Email Address
-              </label>
-              <input
-                type="email"
-                value={gmailInput}
-                onChange={(e) => setGmailInput(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
-                <Phone className="w-3 h-3 text-[#ff5a1f]" /> Mobile Number (with country code)
-              </label>
-              <input
-                type="tel"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                placeholder="+91 9876543210"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Display Name</label>
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Optional"
-                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-[#ff5a1f]" /> Vault PIN / Passcode
-                </label>
-                <input
-                  type="password"
-                  value={passcodeInput}
-                  onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="4+ chars"
-                  required
-                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isBusy}
-              className="w-full py-3 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-60 text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/20 flex items-center justify-center gap-2"
-            >
-              {isBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-              <span>{isBusy ? 'Connecting Vault...' : 'Sign In & Sync Cloud Vault'}</span>
-            </button>
-          </form>
-        )}
-
-        {activeTab === 'account' && activeAccount && (
-          <form onSubmit={handleUpdateContact} className="space-y-3">
-            <div className="p-3.5 rounded-2xl bg-white border border-[#ff5a1f]/30 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[10px] font-mono uppercase text-[#ff5a1f] font-bold">
-                  Cloud Vault Connected
-                </div>
-                <div className="text-sm font-black text-[#16151a] truncate">{activeAccount.name}</div>
-                <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-[#8a8578]">
-                  <span className="truncate max-w-[140px]">ID: {activeAccount.id}</span>
-                  <span>• Auto-Save {autoDailySave ? 'ON' : 'OFF'}</span>
-                </div>
-              </div>
+        {/* Animated 3-Tab Pill Switcher */}
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
+          {tabs.map((t) => {
+            const isActive = activeTab === t.id;
+            return (
               <button
+                key={t.id}
                 type="button"
-                onClick={handleSignOut}
-                className="px-3 py-2 rounded-xl bg-[#faf5ee] hover:bg-rose-500/20 text-[#4a463d] hover:text-rose-600 border border-[#efe8dc] text-xs font-bold flex items-center gap-1 shrink-0"
+                onClick={() => {
+                  setActiveTab(t.id);
+                  setErrorMsg('');
+                }}
+                className={`relative py-2 px-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                  isActive ? 'text-white' : 'text-[#8a8578] hover:text-[#16151a]'
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="dailySummaryTabPill"
+                    transition={FLUTTER_SPRING}
+                    className="absolute inset-0 rounded-xl bg-[#ff5a1f] shadow-md shadow-[#ff5a1f]/25"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
               </button>
-            </div>
+            );
+          })}
+        </div>
 
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Linked Gmail</label>
-              <input
-                type="email"
-                value={gmailInput}
-                onChange={(e) => setGmailInput(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1">Linked Mobile Number</label>
-              <input
-                type="tel"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                placeholder="+91 9876543210"
-                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#8a8578] mb-1 flex items-center gap-1">
-                <Webhook className="w-3 h-3 text-[#0e9f8f]" /> Auto-Delivery Webhook URL (Optional Zapier / Make / n8n)
-              </label>
-              <input
-                type="url"
-                value={webhookInput}
-                onChange={(e) => setWebhookInput(e.target.value)}
-                placeholder="https://hook.make.com/..."
-                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
-
-            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#efe8dc] cursor-pointer">
-              <div>
-                <div className="text-xs font-bold text-[#16151a]">Auto-Save Daily Summary</div>
-                <div className="text-[10px] text-[#8a8578]">
-                  Snapshots weight, macros, workouts &amp; steps every day on sync
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={autoDailySave}
-                onChange={(e) => setAutoDailySave(e.target.checked)}
-                className="w-4 h-4 accent-[#ff5a1f]"
-              />
-            </label>
-
-            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#efe8dc] cursor-pointer">
-              <div>
-                <div className="text-xs font-bold text-[#16151a]">Autonomous Daily Mail (9:00 PM)</div>
-                <div className="text-[10px] text-[#8a8578]">
-                  Automatically emails your daily report without asking
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={autoDailyEmail}
-                onChange={(e) => setAutoDailyEmail(e.target.checked)}
-                className="w-4 h-4 accent-[#ff5a1f]"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={isBusy}
-              className="w-full py-2.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider"
+        {/* Animated Status Banners */}
+        <AnimatePresence mode="wait">
+          {errorMsg && (
+            <motion.div
+              key="err"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-start gap-2"
             >
-              {isBusy ? 'Saving...' : 'Save Contact & Delivery Preferences'}
-            </button>
-          </form>
-        )}
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </motion.div>
+          )}
+          {!errorMsg && statusMsg && (
+            <motion.div
+              key="ok"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="p-3 rounded-2xl bg-[#0e9f8f]/12 border border-[#0e9f8f]/30 text-[#0e9f8f] text-xs font-bold flex items-start gap-2"
+            >
+              <Check className="w-4 h-4 shrink-0 mt-0.5 stroke-[3]" />
+              <span>{statusMsg}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {/* TAB 2: PRECISE DAILY REPORT & SEND TO GMAIL / MOBILE */}
-        {activeTab === 'send' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-[#4a463d] font-mono">
-                <Calendar className="w-4 h-4 text-[#ff5a1f]" />
-                <span>Report Date:</span>
+        {/* Animated Tab Content */}
+        <AnimatePresence mode="wait">
+          {/* TAB 1: FRIENDLY SUMMARY & ONE-TAP SHARE */}
+          {activeTab === 'send' && (
+            <motion.div
+              key="tab-send"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-3.5"
+            >
+              {/* Date Picker Row */}
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#16151a]">
+                  <Calendar className="w-4 h-4 text-[#ff5a1f]" />
+                  <span>{formatFriendlyDate(selectedDate)}</span>
+                </div>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  max={getTodayIsoDate()}
+                  onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                  className="px-2.5 py-1 rounded-xl bg-white border border-[#efe8dc] text-[11px] font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                />
               </div>
-              <input
-                type="date"
-                value={selectedDate}
-                max={getTodayIsoDate()}
-                onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-white border border-[#efe8dc] text-xs font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
-              />
-            </div>
 
-            {!activeAccount && (
+              {/* Clean Visual Daily Summary Cards */}
+              <div className="grid grid-cols-3 gap-2">
+                {summaryCards.map((c, idx) => {
+                  const Icon = c.icon;
+                  return (
+                    <motion.div
+                      key={c.label}
+                      initial={{ opacity: 0, scale: 0.9, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      transition={{ ...FLUTTER_SPRING, delay: idx * 0.04 }}
+                      whileHover={{ y: -2 }}
+                      className="p-2.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-center space-y-1"
+                    >
+                      <div className={`w-7 h-7 mx-auto rounded-xl ${c.tint} flex items-center justify-center`}>
+                        <Icon className={`w-3.5 h-3.5 ${c.accent}`} />
+                      </div>
+                      <div className="font-condensed font-black text-xl leading-none text-[#16151a] tabular-nums">
+                        {c.value}
+                      </div>
+                      <div className="text-[10px] font-bold text-[#8a8578] leading-tight">
+                        {c.label}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Optional Collapsible Text Preview */}
+              <div className="rounded-2xl border border-[#efe8dc] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowTextPreview((v) => !v)}
+                  className="w-full px-3.5 py-2.5 bg-[#faf5ee] flex items-center justify-between text-xs font-bold text-[#4a463d] hover:text-[#16151a] transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                    {showTextPreview ? 'Hide message preview' : 'Preview message text'}
+                  </span>
+                  <motion.span animate={{ rotate: showTextPreview ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                    <ChevronDown className="w-4 h-4" />
+                  </motion.span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {showTextPreview && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22 }}
+                      className="overflow-hidden bg-white"
+                    >
+                      <pre className="p-3 text-[11px] font-sans text-[#4a463d] whitespace-pre-wrap leading-relaxed max-h-44 overflow-y-auto">
+                        {previewReport.preciseText}
+                      </pre>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Optional Quick Recipient Fields when signed out */}
+              {!activeAccount && (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="email"
+                    value={gmailInput}
+                    onChange={(e) => setGmailInput(e.target.value)}
+                    placeholder="Your email (optional)"
+                    className="px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  />
+                  <input
+                    type="tel"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="Phone (optional)"
+                    className="px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {/* Primary Save Action */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                transition={FLUTTER_BOUNCE}
+                disabled={isBusy}
+                onClick={() => handleSaveTodaySnapshot(selectedDate)}
+                className="sunrise-btn tribe-interactive-shimmer w-full py-3 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {isBusy ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <BookmarkCheck className="w-4 h-4" />
+                )}
+                <span>Save Today</span>
+              </motion.button>
+
+              {/* Easy 2x2 Share Grid */}
               <div className="grid grid-cols-2 gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  disabled={!quickLinks.gmailComposeUrl || isBusy}
+                  onClick={() => handleDispatchAndSave('gmail', quickLinks.gmailComposeUrl)}
+                  className="py-2.5 px-3 rounded-2xl bg-[#faf5ee] hover:bg-white disabled:opacity-50 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  title={quickLinks.gmailComposeUrl ? 'Send your summary by email' : 'Add your email in Account first'}
+                >
+                  <Mail className="w-4 h-4 text-[#ff5a1f] shrink-0" />
+                  <span>Email</span>
+                  {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0" />}
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  disabled={!quickLinks.whatsappUrl || isBusy}
+                  onClick={() => handleDispatchAndSave('mobile', quickLinks.whatsappUrl)}
+                  className="py-2.5 px-3 rounded-2xl bg-[#faf5ee] hover:bg-white disabled:opacity-50 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  title={quickLinks.whatsappUrl ? 'Share on WhatsApp' : 'Add your phone number in Account first'}
+                >
+                  <MessageCircle className="w-4 h-4 text-[#0e9f8f] shrink-0" />
+                  <span>WhatsApp</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  disabled={!quickLinks.smsUrl || isBusy}
+                  onClick={() => handleDispatchAndSave('mobile', quickLinks.smsUrl)}
+                  className="py-2.5 px-3 rounded-2xl bg-[#faf5ee] hover:bg-white disabled:opacity-50 border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <MessageSquare className="w-4 h-4 text-[#0e9f8f] shrink-0" />
+                  <span>Text</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={handleCopyText}
+                  className="py-2.5 px-3 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  {copied ? (
+                    <Check className="w-4 h-4 text-[#0e9f8f]" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-[#8a8578]" />
+                  )}
+                  <span>{copied ? 'Copied!' : 'Copy'}</span>
+                </motion.button>
+              </div>
+
+              {/* Clean Footer Links */}
+              <div className="flex items-center justify-between gap-2 pt-1 text-[11px] font-bold">
+                {quickLinks.mailtoUrl ? (
+                  <a
+                    href={quickLinks.mailtoUrl}
+                    onClick={() => handleSaveTodaySnapshot(selectedDate)}
+                    className="text-[#0e9f8f] hover:underline inline-flex items-center gap-1"
+                  >
+                    <Send className="w-3 h-3" /> Open Mail App
+                  </a>
+                ) : (
+                  <span className="text-[#8a8578] font-medium">Add email in Account to share faster</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDownloadTxt(previewReport)}
+                  className="text-[#ff5a1f] hover:underline inline-flex items-center gap-1 shrink-0"
+                >
+                  <Download className="w-3 h-3" /> Save File
+                </button>
+              </div>
+
+              {capabilities.serverEmailConfigured && activeAccount && (
+                <div className="px-3 py-2 rounded-2xl bg-[#0e9f8f]/10 border border-[#0e9f8f]/25 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold text-[#16151a]">
+                    Nightly email summary
+                  </span>
+                  <span className="text-[#0e9f8f] font-bold">
+                    {autoDailyEmail ? 'On · 9 PM' : 'Off'}
+                  </span>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* TAB 2: PAST DAYS HISTORY */}
+          {activeTab === 'vault' && (
+            <motion.div
+              key="tab-vault"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#8a8578] flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-[#ff5a1f]" />
+                  {sortedSavedDates.length} {sortedSavedDates.length === 1 ? 'day' : 'days'} saved
+                </span>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleDownloadHistory}
+                  className="px-3 py-1.5 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#ff5a1f] text-[11px] font-bold flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> Save All
+                </motion.button>
+              </div>
+
+              <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-0.5 no-scrollbar">
+                {sortedSavedDates.map((dateStr, idx) => {
+                  const isToday = dateStr === getTodayIsoDate();
+                  const entry =
+                    isToday || !dailyArchives?.[dateStr]
+                      ? buildDailyReport(currentSnapshot, dateStr, activeAccount || {})
+                      : dailyArchives[dateStr];
+                  const st = entry?.structured || {};
+                  const wCount = st.workouts?.count ?? 0;
+                  return (
+                    <motion.div
+                      key={dateStr}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ ...FLUTTER_SPRING, delay: Math.min(idx * 0.03, 0.2) }}
+                      className="p-3 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f]/40 flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold text-[#16151a]">
+                            {formatFriendlyDate(dateStr)}
+                          </span>
+                          {isToday && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] text-[9px] font-bold uppercase">
+                              Today
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#8a8578] mt-0.5 leading-snug">
+                          {(st.nutrition?.calories ?? 0).toLocaleString()} kcal · {st.nutrition?.protein ?? 0}g protein ·{' '}
+                          {wCount} {wCount === 1 ? 'workout' : 'workouts'} ·{' '}
+                          {(st.activity?.steps ?? 0).toLocaleString()} steps
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.94 }}
+                          onClick={() => {
+                            setSelectedDate(dateStr);
+                            setActiveTab('send');
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#ff5a1f] text-[#16151a] hover:text-white border border-[#efe8dc] text-[11px] font-bold transition-colors"
+                        >
+                          Open
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => handleDownloadTxt(entry)}
+                          className="p-1.5 rounded-xl bg-white text-[#8a8578] hover:text-[#16151a] border border-[#efe8dc]"
+                          title="Save file"
+                          aria-label={`Download ${formatFriendlyDate(dateStr)}`}
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </motion.button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+
+          {/* TAB 3: FRIENDLY ACCOUNT & BACKUP */}
+          {activeTab === 'account' && !activeAccount && (
+            <motion.form
+              key="tab-login"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              onSubmit={handleLoginOrCreate}
+              className="space-y-3"
+            >
+              <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#4a463d] leading-relaxed">
+                Sign in with your <strong className="text-[#ff5a1f]">Gmail</strong> to automatically keep your workouts, meals, and progress safe on any phone.
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                {[
+                  { id: 'auto', label: 'Continue' },
+                  { id: 'login', label: 'Sign In' },
+                  { id: 'register', label: 'Create New' }
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setAuthMode(m.id)}
+                    className={`py-2 rounded-xl border font-bold transition-all ${
+                      authMode === m.id
+                        ? 'bg-[#ff5a1f]/12 border-[#ff5a1f]/50 text-[#ff5a1f]'
+                        : 'bg-white border-[#efe8dc] text-[#8a8578]'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-[#8a8578] mb-1 flex items-center gap-1">
+                  <Mail className="w-3.5 h-3.5 text-[#ff5a1f]" /> Email Address
+                </label>
                 <input
                   type="email"
                   value={gmailInput}
                   onChange={(e) => setGmailInput(e.target.value)}
-                  placeholder="Recipient Gmail (optional)"
-                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[11px] text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  placeholder="you@gmail.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-[#8a8578] mb-1 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-[#0e9f8f]" /> Phone Number (optional)
+                </label>
                 <input
                   type="tel"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  placeholder="Mobile +91... (optional)"
-                  className="px-3 py-2 rounded-xl bg-white border border-[#efe8dc] text-[11px] font-mono text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  placeholder="+91 9876543210"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
                 />
               </div>
-            )}
 
-            {/* Structured Precise Preview */}
-            <div className="rounded-2xl bg-[#faf5ee] border border-[#efe8dc] p-3 max-h-56 overflow-y-auto">
-              <pre className="text-[11px] font-mono text-[#16151a] whitespace-pre-wrap leading-relaxed">
-                {previewReport.preciseText}
-              </pre>
-            </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Your Name</label>
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[#8a8578] mb-1 flex items-center gap-1">
+                    <Lock className="w-3.5 h-3.5 text-[#ff5a1f]" /> Password / PIN
+                  </label>
+                  <input
+                    type="password"
+                    value={passcodeInput}
+                    onChange={(e) => setPasscodeInput(e.target.value)}
+                    placeholder="4+ chars"
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-            {/* Primary Save Today to Cloud Vault */}
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => handleSaveTodaySnapshot(selectedDate)}
-              className="w-full py-2.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-condensed font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.97 }}
+                transition={FLUTTER_BOUNCE}
+                disabled={isBusy}
+                className="sunrise-btn tribe-interactive-shimmer w-full py-3 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {isBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                <span>{isBusy ? 'Signing in...' : 'Continue'}</span>
+              </motion.button>
+            </motion.form>
+          )}
+
+          {activeTab === 'account' && activeAccount && (
+            <motion.form
+              key="tab-account"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              onSubmit={handleUpdateContact}
+              className="space-y-3"
             >
-              <Archive className="w-4 h-4" />
-              <span>Save Precise Log ({selectedDate}) to Daily Vault</span>
-            </button>
-
-            {/* Direct Send Channels */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={!quickLinks.gmailComposeUrl || isBusy}
-                onClick={() => handleDispatchAndSave('gmail', quickLinks.gmailComposeUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
-                title={quickLinks.gmailComposeUrl ? 'Save & open Gmail pre-filled' : 'Enter a Gmail address first'}
-              >
-                <Mail className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                <span>Send to Gmail</span>
-                {!capabilities.serverEmailConfigured && <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0" />}
-              </button>
-
-              <button
-                type="button"
-                disabled={!quickLinks.whatsappUrl || isBusy}
-                onClick={() => handleDispatchAndSave('mobile', quickLinks.whatsappUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
-                title={quickLinks.whatsappUrl ? 'Save & open WhatsApp pre-filled' : 'Enter a mobile number first'}
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
-                <span>WhatsApp</span>
-                <ExternalLink className="w-3 h-3 text-[#8a8578] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                disabled={!quickLinks.smsUrl || isBusy}
-                onClick={() => handleDispatchAndSave('mobile', quickLinks.smsUrl)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] disabled:opacity-65 disabled:bg-[#f4eee4] disabled:text-[#8a8578] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5 leading-tight"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-[#0e9f8f] shrink-0" />
-                <span>SMS Mobile</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyText}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#16151a] text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#ff5a1f]" /> : <Copy className="w-3.5 h-3.5 text-[#8a8578]" />}
-                <span>{copied ? 'Copied!' : 'Copy Report'}</span>
-              </button>
-            </div>
-
-            {quickLinks.mailtoUrl && (
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#8a8578] pt-1">
-                <a
-                  href={quickLinks.mailtoUrl}
-                  onClick={() => handleSaveTodaySnapshot(selectedDate)}
-                  className="text-[#0e9f8f] hover:underline flex items-center gap-1"
-                >
-                  <Send className="w-3 h-3" /> Open Default Mail App
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadTxt(previewReport)}
-                  className="text-[#ff5a1f] hover:underline flex items-center gap-1"
-                >
-                  <FileText className="w-3 h-3" /> Download .txt
-                </button>
-              </div>
-            )}
-
-            <div className="p-3 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] flex items-center justify-between gap-2 text-[11px]">
-              <div className="min-w-0">
-                <div className="font-bold text-[#16151a]">
-                  Autonomous Daily Email: {autoDailyEmail ? 'Enabled (9:00 PM IST & Daily)' : 'Paused'}
-                </div>
-                <div className="text-[10px] font-mono text-[#8a8578] truncate">
-                  {capabilities.serverEmailConfigured
-                    ? `Active via cloud server (${capabilities.emailProvider || 'smtp'}) -> ${gmailInput || activeAccount?.gmail || 'your Gmail'}`
-                    : 'Needs GMAIL_SMTP_USER + GMAIL_APP_PASSWORD (or RESEND_API_KEY) on cloud server env'}
-                </div>
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase shrink-0 ${
-                  capabilities.serverEmailConfigured
-                    ? 'bg-[#0e9f8f]/15 text-[#0e9f8f]'
-                    : 'bg-amber-500/15 text-amber-700'
-                }`}
-              >
-                {capabilities.serverEmailConfigured ? 'Auto Active' : 'Setup Env'}
-              </span>
-            </div>
-
-            {!capabilities.serverEmailConfigured && !capabilities.serverSmsConfigured && (
-              <p className="text-[10px] font-mono text-[#8a8578] leading-relaxed pt-1 border-t border-[#efe8dc]">
-                Note: Add <code className="text-[#4a463d]">GMAIL_SMTP_USER</code> + <code className="text-[#4a463d]">GMAIL_APP_PASSWORD</code> (or <code className="text-[#4a463d]">RESEND_API_KEY</code>) and <code className="text-[#4a463d]">CRON_SECRET</code> in your cloud server env so nightly reports land in your Gmail automatically.
-              </p>
-            )}
-            {lastDelivery?.webhookSent && (
-              <p className="text-[10px] font-mono text-[#ff5a1f]">
-                Webhook delivery confirmed for {selectedDate}.
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* TAB 3: SAVED DAILY VAULT (ACCESSIBLE ANYTIME) */}
-        {activeTab === 'vault' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-[#8a8578] font-mono">
-                {sortedArchivedDates.length} saved day(s) available anytime
-              </span>
-              <button
-                type="button"
-                onClick={handleDownloadCsvHistory}
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] text-[#ff5a1f] text-[11px] font-bold flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" /> Export All CSV
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
-              {sortedArchivedDates.map((dateStr) => {
-                const isToday = dateStr === getTodayIsoDate();
-                const entry =
-                  isToday || !dailyArchives?.[dateStr]
-                    ? buildDailyReport(currentSnapshot, dateStr, activeAccount || {})
-                    : dailyArchives[dateStr];
-                const st = entry?.structured || {};
-                return (
-                  <div
-                    key={dateStr}
-                    className="p-3 rounded-2xl bg-white border border-[#efe8dc] flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-black text-[#16151a]">{dateStr}</span>
-                        {isToday && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#ff5a1f]/15 text-[#ff5a1f] text-[9px] font-mono font-bold uppercase">
-                            Live Today
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-mono text-[#8a8578] mt-0.5 truncate">
-                        {st.nutrition?.calories ?? 0} kcal · {st.nutrition?.protein ?? 0}g P ·{' '}
-                        {st.workouts?.count ?? 0} workouts · {(st.activity?.steps ?? 0).toLocaleString()} steps
-                        {st.body?.weightKg ? ` · ${st.body.weightKg}kg` : ''}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(dateStr);
-                          setActiveTab('send');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] hover:bg-[#ff5a1f] text-[#16151a] hover:text-white text-[10px] font-condensed font-black uppercase transition-colors"
-                      >
-                        View / Send
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadTxt(entry)}
-                        className="p-1.5 rounded-lg bg-white text-[#8a8578] hover:text-[#16151a] border border-[#efe8dc]"
-                        title="Download .txt"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+              <div className="p-3.5 rounded-2xl bg-[#faf5ee] border border-[#ff5a1f]/30 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] uppercase font-bold text-[#0e9f8f] flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] animate-pulse" />
+                    Signed In &amp; Backed Up
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+                  <div className="text-sm font-black text-[#16151a] truncate mt-0.5">
+                    {activeAccount.name || 'Athlete'}
+                  </div>
+                  <div className="text-[11px] text-[#8a8578] truncate">
+                    {activeAccount.gmail || activeAccount.phone}
+                  </div>
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleSignOut}
+                  className="px-3 py-2 rounded-xl bg-white hover:bg-rose-500/15 text-[#4a463d] hover:text-rose-600 border border-[#efe8dc] text-xs font-bold flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </motion.button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={gmailInput}
+                  onChange={(e) => setGmailInput(e.target.value)}
+                  placeholder="you@gmail.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#8a8578] mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  placeholder="+91 9876543210"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs text-[#16151a] focus:border-[#ff5a1f] focus:outline-none"
+                />
+              </div>
+
+              <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] cursor-pointer">
+                <div>
+                  <div className="text-xs font-bold text-[#16151a]">Save my day automatically</div>
+                  <div className="text-[11px] text-[#8a8578]">
+                    Keeps your workouts, meals &amp; steps saved daily
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={autoDailySave}
+                  onChange={(e) => setAutoDailySave(e.target.checked)}
+                  className="w-4 h-4 accent-[#ff5a1f] shrink-0"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] cursor-pointer">
+                <div>
+                  <div className="text-xs font-bold text-[#16151a]">Nightly email summary (9 PM)</div>
+                  <div className="text-[11px] text-[#8a8578]">
+                    Get a friendly recap in your inbox every evening
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={autoDailyEmail}
+                  onChange={(e) => setAutoDailyEmail(e.target.checked)}
+                  className="w-4 h-4 accent-[#ff5a1f] shrink-0"
+                />
+              </label>
+
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.97 }}
+                transition={FLUTTER_BOUNCE}
+                disabled={isBusy}
+                className="sunrise-btn w-full py-3 rounded-2xl text-white font-bold text-sm disabled:opacity-60"
+              >
+                {isBusy ? 'Saving...' : 'Save Settings'}
+              </motion.button>
+            </motion.form>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
   );
 
   return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;

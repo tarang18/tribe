@@ -3,7 +3,7 @@ const LEGACY_CACHE_NAMES = ['tribe-ota-cache-v1'];
 const AUTO_OTA_PREF_KEY = 'tribe_auto_ota_enabled';
 const OTA_ATTEMPT_KEY = 'tribe_ota_attempt_guard';
 const OTA_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
-const CURRENT_WEB_VERSION = '1.7.1';
+const CURRENT_WEB_VERSION = '1.7.2';
 
 export function getAutoOtaEnabled() {
   if (typeof window === 'undefined') return true;
@@ -347,7 +347,7 @@ export async function checkAndSyncOnlineUpdate({
       newAssetsCount: 0,
       totalAssetsCount: 0,
       checkedAt,
-      message: 'Running latest local bundle.'
+      message: "You're on the latest version."
     };
   }
 
@@ -392,7 +392,7 @@ export async function checkAndSyncOnlineUpdate({
         newAssetsCount: 0,
         totalAssetsCount: remoteManifest?.assetCount || 0,
         checkedAt,
-        message: 'Up to date online — no redownload needed.'
+        message: "You're all up to date!"
       };
     }
 
@@ -405,7 +405,7 @@ export async function checkAndSyncOnlineUpdate({
         newAssetsCount: 0,
         totalAssetsCount: remoteManifest?.assetCount || 0,
         checkedAt,
-        message: 'New version syncing across CDN — tap Apply to retry refresh.'
+        message: 'Update is ready — tap Apply to refresh.'
       };
     }
 
@@ -429,7 +429,7 @@ export async function checkAndSyncOnlineUpdate({
         newAssetsCount: 0,
         totalAssetsCount,
         checkedAt,
-        message: 'Update files are still propagating — will retry automatically.'
+        message: 'Finishing update — will check again shortly.'
       };
     }
 
@@ -442,7 +442,7 @@ export async function checkAndSyncOnlineUpdate({
         newAssetsCount,
         totalAssetsCount,
         checkedAt,
-        message: `Synced ${newAssetsCount || 1} changed file${newAssetsCount === 1 ? '' : 's'} online — tap Apply when ready.`
+        message: 'Update ready — tap Apply whenever you like.'
       };
     }
 
@@ -453,7 +453,7 @@ export async function checkAndSyncOnlineUpdate({
       newAssetsCount,
       totalAssetsCount,
       checkedAt,
-      message: `Synced ${newAssetsCount || 1} updated file${newAssetsCount === 1 ? '' : 's'} — refreshing seamlessly...`
+      message: 'Refreshing with the latest updates...'
     };
   } catch {
     return {
@@ -463,7 +463,7 @@ export async function checkAndSyncOnlineUpdate({
       newAssetsCount: 0,
       totalAssetsCount: 0,
       checkedAt,
-      message: 'Could not reach update server right now.'
+      message: 'Could not check for updates right now.'
     };
   }
 }

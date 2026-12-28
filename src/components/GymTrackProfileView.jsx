@@ -113,10 +113,10 @@ export default function GymTrackProfileView({
 
     if (result?.success) {
       setSyncStatus('saved');
-      showNotice('Profile saved & synced to your TRIBE Cloud Vault!');
+      showNotice('Profile saved and backed up!');
     } else {
       setSyncStatus('saved');
-      showNotice('Profile saved locally on this device.');
+      showNotice('Saved on your phone.');
     }
   };
 
@@ -125,10 +125,10 @@ export default function GymTrackProfileView({
     const result = await syncBackendData(allState);
     if (result?.success) {
       setSyncStatus('saved');
-      showNotice('All data synced to your TRIBE Cloud Vault!');
+      showNotice('All your progress is backed up!');
     } else {
       setSyncStatus('saved');
-      showNotice('Offline right now. Data saved safely on this device.');
+      showNotice('Offline right now — saved safely on your phone.');
     }
   };
 
@@ -220,7 +220,7 @@ export default function GymTrackProfileView({
           <User className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff5a1f] shrink-0" /> Athlete Profile & Settings
         </h1>
         <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-          Manage your physique goals, daily nutrition targets, and backend synchronization.
+          Manage your goals, daily targets, and connected apps.
         </p>
       </div>
 
@@ -354,10 +354,10 @@ export default function GymTrackProfileView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#16151a] whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] shrink-0" />
-              v{otaStatus?.webVersion || '1.7.1'} · #{otaStatus?.buildId || 'live'}
+              v{otaStatus?.webVersion || '1.7.2'} · #{otaStatus?.buildId || 'live'}
             </span>
             <span className="text-[10px] uppercase tracking-wider text-[#0e9f8f] font-bold whitespace-nowrap">
-              OTA v2 Delta
+              Auto-Update
             </span>
           </div>
           <span className="leading-snug text-[#4a463d] break-words">
@@ -378,9 +378,9 @@ export default function GymTrackProfileView({
 
         <div className="flex items-center justify-between gap-3 py-1">
           <div>
-            <div className="text-xs font-bold text-[#16151a]">Auto-apply web updates</div>
+            <div className="text-xs font-bold text-[#16151a]">Keep app updated automatically</div>
             <div className="text-[10.5px] text-[#8a8578]">
-              Syncs latest UI automatically when not mid-workout
+              Gets new features quietly when you&apos;re not working out
             </div>
           </div>
           <button
@@ -421,13 +421,13 @@ export default function GymTrackProfileView({
             <button
               type="button"
               onClick={() => {
-                showSunriseToast('Clearing update cache & refreshing safely...');
+                showSunriseToast('Refreshing app safely...');
                 onForceCleanRefresh();
               }}
               className="py-2.5 px-3 rounded-xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] text-[#4a463d] font-bold text-xs whitespace-nowrap transition-colors"
-              title="Clears only app cache — keeps your account, workouts, meals & photos safe"
+              title="Refreshes the app while keeping all your workouts, meals & photos safe"
             >
-              Clean Refresh
+              Refresh App
             </button>
           )}
           {otaStatus?.status === 'ready_deferred' && onApplyOnlineUpdate && (
@@ -511,7 +511,7 @@ export default function GymTrackProfileView({
             <div className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-[#ff5a1f]" />
               <h3 className="font-bold text-[#16151a] text-base">
-                Daily Reports &amp; Backup
+                Daily Summary &amp; Share
               </h3>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-[#ff5a1f]/15 text-[#ff5a1f] text-xs font-medium">
@@ -523,7 +523,7 @@ export default function GymTrackProfileView({
           </div>
 
           {accountSession?.account ? (
-            <div className="text-xs font-mono text-[#4a463d] space-y-1">
+            <div className="text-xs text-[#4a463d] space-y-1">
               {accountSession.account.gmail && (
                 <div className="flex items-center gap-2 text-[#16151a]">
                   <Mail className="w-3.5 h-3.5 text-rose-400 shrink-0" />
@@ -537,12 +537,12 @@ export default function GymTrackProfileView({
                 </div>
               )}
               <p className="text-[11px] text-[#8a8578] pt-1">
-                Every day&apos;s calories, macros, workouts &amp; steps auto-archive to your account vault for anytime access.
+                Your calories, workouts &amp; steps are saved each day so you can view or share them anytime.
               </p>
             </div>
           ) : (
             <p className="text-xs text-[#8a8578]">
-              Sign in with your <strong className="text-[#16151a]">Gmail</strong> or <strong className="text-[#16151a]">Mobile Number</strong> to save your daily data in your private cloud vault and send structured daily reports anytime.
+              Sign in with your <strong className="text-[#16151a]">Gmail</strong> or <strong className="text-[#16151a]">phone number</strong> to keep your progress backed up and easy to share.
             </p>
           )}
 
@@ -553,7 +553,7 @@ export default function GymTrackProfileView({
               className="py-2.5 px-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-95 text-white font-condensed font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{accountSession?.account ? 'Account' : 'Login / Link'}</span>
+              <span>{accountSession?.account ? 'Account' : 'Sign In'}</span>
             </button>
             <button
               type="button"
@@ -561,7 +561,7 @@ export default function GymTrackProfileView({
               className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#16151a] font-bold text-[11px] flex items-center justify-center gap-1 transition-all"
             >
               <Send className="w-3.5 h-3.5 text-[#0e9f8f]" />
-              <span>Send Daily</span>
+              <span>Share Day</span>
             </button>
             <button
               type="button"
@@ -569,99 +569,57 @@ export default function GymTrackProfileView({
               className="py-2.5 px-2 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] active:scale-95 border border-[#efe8dc] text-[#16151a] font-semibold text-xs flex items-center justify-center gap-1 transition-all"
             >
               <Archive className="w-3.5 h-3.5 text-[#ff5a1f]" />
-              <span>Saved Days</span>
+              <span>Past Days</span>
             </button>
           </div>
         </FlutterCard>
       )}
 
-      {/* Persistence & Sync Status Card */}
+      {/* Backup & Save Status Card */}
       <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#efe8dc]">
           <div className="flex items-center gap-2">
             <Server className="w-4 h-4 text-[#ff5a1f]" />
-            <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base">Storage &amp; Sync Status</h3>
+            <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base">Backup &amp; Sync</h3>
           </div>
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ff5a1f]/10 border border-[#ff5a1f]/30 text-[#ff5a1f] text-[11px] font-bold">
-            <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#ff5a1f] animate-pulse'}`}></span>
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] text-[11px] font-bold">
+            <span className={`w-2 h-2 rounded-full ${backendLive === false && !isAndroidNative && !isStaticCloud ? 'bg-amber-400' : 'bg-[#0e9f8f] animate-pulse'}`}></span>
             {backendLive === null
-              ? 'Checking Sync...'
+              ? 'Checking...'
               : backendLive
-              ? (effectiveCloudUrl ? 'Cloud API Synced' : 'Backend Connected')
-              : isAndroidNative
-              ? 'Android Native Active'
-              : isStaticCloud
-              ? 'Offline Cloud Cache'
-              : 'Local Mode'}
+              ? 'Backed Up'
+              : 'Saved on Phone'}
           </span>
         </div>
 
-        <div className="py-3 text-xs text-[#4a463d] space-y-1.5 font-mono">
+        <div className="py-3 text-xs text-[#4a463d] space-y-2">
           <div className="flex justify-between gap-2">
-            <span className="text-[#8a8578]">Storage Engine:</span>
+            <span className="text-[#8a8578]">Saved where</span>
             <span className="text-[#16151a] font-bold text-right">
               {backendLive === null
-                ? 'Connecting to Cloud Vault...'
+                ? 'Connecting...'
                 : backendLive
-                ? (effectiveCloudUrl ? 'TRIBE Cloud Vault' : 'TRIBE Cloud DB')
-                : isAndroidNative
-                ? 'On-Device + Health Connect'
-                : isStaticCloud
-                ? 'Browser LocalStorage (Offline)'
-                : 'LocalStorage Fallback'}
+                ? 'Your TRIBE Account'
+                : 'On This Device'}
             </span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-[#8a8578]">Data Scope:</span>
-            <span className="text-[#ff5a1f] truncate max-w-[200px]">
-              {effectiveCloudUrl ? effectiveCloudUrl : backendLive ? 'Cloud Account Vault' : isAndroidNative ? 'Android App Sandbox' : 'This Device / Browser'}
-            </span>
+            <span className="text-[#8a8578]">Auto-save</span>
+            <span className="text-[#0e9f8f] font-bold">Always on</span>
           </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[#8a8578]">Sync State:</span>
-            <span className="text-[#ff5a1f] font-bold">Auto-persisted on all changes</span>
-          </div>
-        </div>
-
-        <div className="pb-3">
-          <button
-            type="button"
-            onClick={() => setShowCloudConfig(v => !v)}
-            className="text-[11px] font-bold text-[#8a8578] hover:text-[#ff5a1f] underline decoration-dotted transition-colors"
-          >
-            {showCloudConfig ? 'Hide Cloud Backend URL settings' : 'Configure Custom Cloud Backend URL (optional)'}
-          </button>
-
-          {showCloudConfig && (
-            <form onSubmit={handleTestAndSaveBackendUrl} className="mt-2.5 flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                value={backendUrlInput}
-                onChange={(e) => setBackendUrlInput(e.target.value)}
-                placeholder="https://your-backend.vercel.app"
-                className="flex-1 bg-white border border-[#efe8dc] rounded-xl px-3 py-2 text-xs text-[#16151a] font-mono focus:outline-none focus:border-[#ff5a1f]"
-              />
-              <button
-                type="submit"
-                className="px-3.5 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] text-white font-black text-xs uppercase tracking-wider transition-all shrink-0"
-              >
-                {syncStatus === 'syncing' ? 'Testing...' : 'Connect & Sync'}
-              </button>
-            </form>
-          )}
         </div>
 
         <div className="pt-3 border-t border-[#efe8dc] flex items-center justify-between gap-3">
           <button
             onClick={handleForceSync}
-            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f] text-[#16151a] font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] border border-[#efe8dc] hover:border-[#ff5a1f] text-[#16151a] font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5"
           >
-            <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" /> {backendLive ? 'Force Sync All to Backend' : 'Save & Verify Local Data'}
+            <ShieldCheck className="w-4 h-4 text-[#ff5a1f]" /> {backendLive ? 'Back Up Now' : 'Save Now'}
           </button>
           <button
             onClick={onResetDatabase}
-            className="py-2.5 px-3 rounded-xl bg-white hover:bg-rose-500/20 text-[#8a8578] hover:text-rose-400 border border-[#efe8dc] text-xs font-bold transition-colors"
-            title="Reset database to default seed"
+            className="py-2.5 px-3 rounded-xl bg-white hover:bg-rose-500/20 text-[#8a8578] hover:text-rose-500 border border-[#efe8dc] text-xs font-bold transition-colors"
+            title="Start fresh"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -673,26 +631,26 @@ export default function GymTrackProfileView({
               type="button"
               onClick={handleExportJSON}
               className="py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#ff5a1f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-              title="Download full JSON file of all workouts, meals & weights"
+              title="Download a backup copy of your workouts, meals & progress"
             >
               <Download className="w-4 h-4 text-[#ff5a1f] shrink-0" />
-              <span className="whitespace-nowrap">Export JSON</span>
+              <span className="whitespace-nowrap">Save Backup</span>
             </button>
 
             <label
               className={`py-2.5 px-2 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#0e9f8f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 !onImportDatabase ? 'opacity-50 pointer-events-none' : ''
               }`}
-              title="Restore workouts, meals, weights & photos from a TRIBE JSON backup"
+              title="Restore workouts, meals & photos from a saved backup"
             >
               <Upload className="w-4 h-4 text-[#0e9f8f] shrink-0" />
-              <span className="whitespace-nowrap">Restore JSON</span>
+              <span className="whitespace-nowrap">Restore Backup</span>
               <input
                 key={restoreInputKey}
                 type="file"
                 accept=".json,application/json"
                 onChange={handleSelectRestoreFile}
-                aria-label="Restore TRIBE JSON backup"
+                aria-label="Restore TRIBE backup"
                 className="sr-only"
               />
             </label>
@@ -704,25 +662,25 @@ export default function GymTrackProfileView({
             className="w-full py-2.5 rounded-xl bg-white hover:bg-[#faf5ee] active:scale-95 border border-[#efe8dc] text-[#4a463d] font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
           >
             <Activity className="w-4 h-4 text-[#8a8578]" />
-            <span>Audit Trail ({allState?.activityLogs?.length || 0})</span>
+            <span>Recent Activity ({allState?.activityLogs?.length || 0})</span>
           </button>
         </div>
 
         <ConfirmDialog
           isOpen={Boolean(pendingRestore)}
-          title="Restore JSON Backup?"
+          title="Restore Backup?"
           message={
             pendingRestore
-              ? `Restore "${pendingRestore.fileName}" (${pendingRestore.summary.workouts} workouts, ${pendingRestore.summary.weights} weigh-ins, ${pendingRestore.summary.measurements} tape logs, ${pendingRestore.summary.photos} photos)? Existing matching sections will be replaced.`
+              ? `Restore "${pendingRestore.fileName}" (${pendingRestore.summary.workouts} workouts, ${pendingRestore.summary.weights} weigh-ins, ${pendingRestore.summary.measurements} measurements, ${pendingRestore.summary.photos} photos)? Existing items will be updated.`
               : ''
           }
-          confirmText="Restore Backup"
+          confirmText="Restore"
           onCancel={() => setPendingRestore(null)}
           onConfirm={() => {
             if (pendingRestore?.data && onImportDatabase) {
               onImportDatabase(pendingRestore.data);
-              showNotice('Backup restored and queued for cloud sync!');
-              showSunriseToast('Backup restored successfully!');
+              showNotice('Backup restored!');
+              showSunriseToast('Backup restored!');
             }
             setPendingRestore(null);
           }}
@@ -848,13 +806,11 @@ export default function GymTrackProfileView({
                 </div>
 
                 <div className="text-right shrink-0">
-                  <div className="text-[10px] font-mono text-[#8a8578] whitespace-nowrap">
-                    {isImperialForm ? 'Formula: 703 × lb / in²' : 'Formula: kg / m²'}
+                  <div className="text-[11px] font-bold text-[#0e9f8f] whitespace-nowrap">
+                    Healthy range
                   </div>
-                  <div className="text-[11px] font-mono font-bold text-[#ff5a1f] mt-0.5 whitespace-nowrap">
-                    {isImperialForm
-                      ? `${Number(kgToLbs(profileForm.currentWeightKg || 0)).toFixed(1)} lb / (${((profileForm.heightCm || 175) / 2.54).toFixed(1)} in)²`
-                      : `${profileForm.currentWeightKg || 0} kg / (${((profileForm.heightCm || 175) / 100).toFixed(2)} m)²`}
+                  <div className="text-[11px] font-mono text-[#8a8578] mt-0.5 whitespace-nowrap">
+                    BMI 18.5 – 24.9
                   </div>
                 </div>
               </div>

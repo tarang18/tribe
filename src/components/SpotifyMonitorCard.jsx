@@ -875,7 +875,7 @@ export default function SpotifyMonitorCard({
     if (!isReady) {
       setSetupTab('oauth');
       setShowSetupModal(true);
-      setErrorMsg('Spotify 1-tap OAuth requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET on the server.');
+      setErrorMsg('One-tap Spotify sign-in is not ready yet — try Phone Direct or search below.');
       return;
     }
     const handoffId = `sp_h_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -1247,7 +1247,7 @@ export default function SpotifyMonitorCard({
                     : isDirectMobile
                     ? 'Phone Direct'
                     : isLocalOAuth
-                    ? 'Live API'
+                    ? 'Connected'
                     : isCloudLive
                     ? 'Live Cloud'
                     : track
@@ -1338,11 +1338,11 @@ export default function SpotifyMonitorCard({
             : isDirectMobile
             ? 'Reading Spotify directly from phone — no login keys needed'
             : isLocalOAuth
-            ? `Auto-syncing every 4s${track?.deviceName ? ` • ${track.deviceName}` : ''}`
+            ? `Live now${track?.deviceName ? ` • ${track.deviceName}` : ''}`
             : isCloudLive
-            ? `Mirrored live${track?.deviceName ? ` from ${track.deviceName}` : ''}`
+            ? `Playing live${track?.deviceName ? ` on ${track.deviceName}` : ''}`
             : serverSpotifyEnabled
-            ? '1-tap soundtrack & BPM telemetry'
+            ? 'Quick workout music controls'
             : hasNativeBridge
             ? 'Tap Allow Phone Access once for auto Spotify tracking'
             : 'Live playback, BPM match & playlists'}
@@ -1903,13 +1903,13 @@ export default function SpotifyMonitorCard({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#16151a]">1-Tap Spotify Sign-In</span>
                     <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full ${serverSpotifyEnabled ? 'bg-[#faf5ee] text-[#1DB954]' : 'bg-amber-500/15 text-amber-700'}`}>
-                      {serverSpotifyEnabled ? 'Ready' : 'Needs Server Keys'}
+                      {serverSpotifyEnabled ? 'Ready' : 'Setup Soon'}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#8a8578] leading-relaxed">
                     {serverSpotifyEnabled
-                      ? 'Tokens stay encrypted (AES-256-GCM) on the backend and sync your profile, active devices, live playback, playlists, and top workout tracks.'
-                      : 'Add SPOTIFY_CLIENT_ID & SPOTIFY_CLIENT_SECRET on Vercel to enable 1-tap OAuth without pasting any keys.'}
+                      ? 'Your Spotify stays privately connected so you can control music and switch speakers right inside TRIBE.'
+                      : 'One-tap Spotify sign-in is being turned on. Use Phone Direct or search below in the meantime.'}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button

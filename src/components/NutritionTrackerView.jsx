@@ -1167,9 +1167,9 @@ export default function NutritionTrackerView({
             {/* Goal Toggle */}
             <div className="flex bg-white border border-[#efe8dc] p-1 rounded-2xl mb-4 gap-1">
               {[
-                { id: 'cut', label: 'Fat Loss (Cut -500 kcal)' },
-                { id: 'maintain', label: 'Maintain (TDEE)' },
-                { id: 'bulk', label: 'Lean Bulk (+300 kcal)' }
+                { id: 'cut', label: 'Fat Loss (-500 kcal)' },
+                { id: 'maintain', label: 'Maintain Weight' },
+                { id: 'bulk', label: 'Build Muscle (+300)' }
               ].map(g => (
                 <button
                   key={g.id}
@@ -1188,11 +1188,11 @@ export default function NutritionTrackerView({
             {/* Calculated Values Card */}
             <div className="p-4 rounded-2xl bg-white border border-[#efe8dc] space-y-3 mb-4 font-mono">
               <div className="flex justify-between text-xs text-[#8a8578]">
-                <span>Basal Metabolic Rate (BMR):</span>
+                <span>Calories burned at rest:</span>
                 <span className="text-[#16151a] font-bold">{metabolicStats.bmr} kcal/day</span>
               </div>
               <div className="flex justify-between text-xs text-[#8a8578]">
-                <span>Maintenance Energy (TDEE):</span>
+                <span>Daily calorie burn:</span>
                 <span className="text-[#16151a] font-bold">{metabolicStats.tdee} kcal/day</span>
               </div>
               <div className="pt-2 border-t border-[#efe8dc] flex justify-between items-center text-sm">
@@ -1350,10 +1350,10 @@ export default function NutritionTrackerView({
             <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase text-[#ff5a1f] tracking-wider">
-                  Calorie & Macro Archive
+                  Past Days
                 </span>
                 <h3 className="text-lg font-condensed font-black text-[#16151a] uppercase tracking-wider">
-                  Daily Nutrition History
+                  Nutrition History
                 </h3>
               </div>
               <button
@@ -1370,7 +1370,7 @@ export default function NutritionTrackerView({
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {(!nutritionLogs || nutritionLogs.length === 0) ? (
                 <div className="p-8 text-center text-[#8a8578] text-sm">
-                  No previous day logs saved yet. Log today's meals to begin building your nutritional archive!
+                  No saved days yet. Add today&apos;s meals to start your history!
                 </div>
               ) : (
                 nutritionLogs.map((log) => {

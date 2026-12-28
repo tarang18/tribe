@@ -267,7 +267,7 @@ export default function GymTrackHome({
 
     const candidates = [
       {
-        priority: readiness ? `Readiness ${readiness.score}/100` : proteinRemaining > 25 ? 'Recovery & Fuel' : 'Progressive Overload',
+        priority: readiness ? `Readiness ${readiness.score}/100` : proteinRemaining > 25 ? 'Recovery & Fuel' : 'Level Up',
         title: readiness && readiness.score < 55
           ? `Recovery Technique Session — ${displayFocus}`
           : `${rec.exercise} Focus — ${displayFocus} Day`,
@@ -280,7 +280,7 @@ export default function GymTrackHome({
         actionText: `Start ${displayFocus}`
       },
       {
-        priority: currentStepsCount < stepTarget * 0.7 ? 'NEAT & Cardio' : 'Strength Block',
+        priority: currentStepsCount < stepTarget * 0.7 ? 'Steps & Cardio' : 'Strong Day',
         title: currentStepsCount < stepTarget * 0.7 ? 'Close Your Step & Active Rings' : 'Add Accessory Volume Finisher',
         reason:
           currentStepsCount < stepTarget * 0.7
@@ -381,7 +381,7 @@ export default function GymTrackHome({
             <InteractiveIconButton
               onClick={() => onOpenAccountModal(accountSession?.account ? 'send' : 'account')}
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-[#faf5ee] border border-[#efe8dc] shadow-sm flex items-center justify-center text-[#16151a] transition-colors"
-              title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Account & Daily Reports'}
+              title={accountSession?.account ? `Signed in: ${accountSession.account.gmail || accountSession.account.phone}` : 'Daily Summary'}
             >
               <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </InteractiveIconButton>
@@ -996,7 +996,7 @@ export default function GymTrackHome({
             <div className="p-4 bg-white border-b border-[#efe8dc] flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-black uppercase text-[#ff5a1f] tracking-wider">
-                  Workout Tutorials &amp; Biomechanics
+                  Workout Tutorials &amp; Form Tips
                 </span>
                 <h3 className="text-lg font-black text-[#16151a] uppercase tracking-tight">
                   {activeDaySplit.focus} Day Routine

@@ -466,7 +466,7 @@ export default function AuthGateScreen({
             <span className="text-[#ff5a1f]">track clean.</span>
           </h1>
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8a8578] font-bold mt-2">
-            Workouts · Macros · Watch Sync · Isolated Gmail Vault
+            Workouts · Nutrition · Watch Sync · Private Account
           </p>
         </div>
 

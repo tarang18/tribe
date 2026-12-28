@@ -1,8 +1,8 @@
 {
-  "versionCode": 121,
+  "versionCode": 122,
   "minNativeVersionCode": 1,
-  "versionName": "1.7.1",
-  "webVersion": "1.7.1",
+  "versionName": "1.7.2",
+  "webVersion": "1.7.2",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Polish release v1.7.1: eliminated 7-day weekly split label truncation on 390px phones, fixed singular/plural grammar across Analytics & Body Compare, unified Start This Routine CTA to Sunrise Teal white-text contrast, and redesigned Online Auto-Updates status box with zero text truncation (keeps minNativeVersionCode: 1, zero forced APK redownloads)."
+  "notes": "Simple & animated v1.7.2: redesigned Daily Summary & Recent Activity modals with visual stat cards and spring animations, and removed technical jargon (Precise Log, Vault, Webhook, Audit Trail, BMR/TDEE, Brzycki, env vars) across the entire app for everyday users."
 }

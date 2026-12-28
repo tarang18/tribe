@@ -24,7 +24,7 @@ export default function QuickActionModal({
     {
       id: 'mobile_qr',
       title: 'Open on Mobile Phone & Steps',
-      subtitle: 'Scan QR code & install PWA with real-time accelerometer pedometer',
+      subtitle: 'Get TRIBE on your phone & track daily steps',
       icon: Smartphone,
       color: 'bg-[#ff5a1f]/20 text-[#ff5a1f] border-[#ff5a1f]/40'
     },
@@ -37,8 +37,8 @@ export default function QuickActionModal({
     },
     {
       id: 'activity_feed',
-      title: 'Activity Feed & Audit Trail',
-      subtitle: 'Review every recorded meal, workout, water glass & check-in',
+      title: 'Recent Activity',
+      subtitle: 'See your latest meals, workouts, water & weigh-ins',
       icon: Activity,
       color: 'bg-[#0e9f8f]/15 text-[#0e9f8f] border-[#0e9f8f]/30'
     },
@@ -52,7 +52,7 @@ export default function QuickActionModal({
     {
       id: 'workout',
       title: 'Start Live Workout',
-      subtitle: 'Launch active gym session with progressive overload & PRs',
+      subtitle: 'Track sets, rest times & your strongest lifts',
       icon: Dumbbell,
       color: 'bg-sky-500/20 text-sky-600 border-sky-500/30'
     },

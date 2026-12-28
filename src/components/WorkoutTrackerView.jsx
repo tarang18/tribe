@@ -1214,7 +1214,7 @@ export default function WorkoutTrackerView({
                 onClick={() => setShowWarmupModal(true)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#faf5ee] text-[#16151a] border border-[#efe8dc] text-xs font-bold"
               >
-                <Flame className="w-3.5 h-3.5 text-[#ff5a1f]" /> 1RM &amp; Warm-Up
+                <Flame className="w-3.5 h-3.5 text-[#ff5a1f]" /> Max &amp; Warm-Up
               </button>
               {setCustomRoutines && (
                 <button
@@ -1598,7 +1598,7 @@ export default function WorkoutTrackerView({
                 <Trophy className="w-5 h-5 text-amber-600" /> Personal Records Hall of Fame
               </h2>
               <p className="text-xs text-[#8a8578] mt-0.5">
-                Your highest recorded lifts and estimated 1-Rep Max (1RM) based on the Brzycki scientific power formula.
+                Your strongest lifts and estimated single-rep max based on your recent heavy sets.
               </p>
             </div>
             <button
@@ -1650,7 +1650,7 @@ export default function WorkoutTrackerView({
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] uppercase font-bold text-[#8a8578]">Est. 1RM</div>
+                      <div className="text-[10px] uppercase font-bold text-[#8a8578]">Best Lift</div>
                       <div className="text-lg font-black text-[#0e9f8f] font-mono">
                         {display1RM} {unitLabel}
                       </div>
@@ -1846,7 +1846,7 @@ export default function WorkoutTrackerView({
               <div className="flex items-center gap-2">
                 <Flame className="w-5 h-5 text-[#ff5a1f]" />
                 <h3 className="font-condensed font-black text-base text-[#16151a] uppercase tracking-wider">
-                  1RM &amp; Smart Warm-Up
+                  Max Lift &amp; Warm-Up
                 </h3>
               </div>
               <button
@@ -1905,7 +1905,7 @@ export default function WorkoutTrackerView({
                 <>
                   <div className="p-4 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-center">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-[#8a8578]">
-                      Estimated 1-Rep Max (Brzycki)
+                      Estimated Max Lift
                     </div>
                     <div className="text-4xl font-condensed font-black text-[#ff5a1f] mt-1">
                       {est1RM} <span className="text-base font-mono text-[#8a8578]">{unitLabel}</span>

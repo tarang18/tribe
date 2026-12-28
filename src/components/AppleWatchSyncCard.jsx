@@ -626,11 +626,11 @@ export default function AppleWatchSyncCard({
         setNotice(`Fetched real Watch push (${remote.source}, synced ${remote.date || 'today'}).`);
       } else {
         setErrorMsg(
-          'No real Apple Watch push has arrived at your cloud webhook yet. Run your Apple Shortcut or Health Auto Export over Wi-Fi first, or import export.zip / export.xml.'
+          'No watch updates yet. Run your Apple Shortcut or import an Apple Health file.'
         );
       }
     } catch {
-      setErrorMsg('Unable to check cloud webhook right now.');
+      setErrorMsg('Could not check for watch updates right now.');
     } finally {
       setCheckingWebhook(false);
     }
@@ -1007,7 +1007,7 @@ export default function AppleWatchSyncCard({
             <div className={`grid ${isNativeAndroid ? 'grid-cols-4' : 'grid-cols-3'} gap-1 p-1 rounded-2xl bg-[#faf5ee] border border-[#efe8dc]`}>
               {[
                 ...(isNativeAndroid ? [{ id: 'health-connect', label: 'Watch / HC' }] : []),
-                { id: 'wifi', label: isNativeAndroid ? 'Wi-Fi' : 'Wi-Fi Webhook' },
+                { id: 'wifi', label: isNativeAndroid ? 'Wi-Fi' : 'Wi-Fi Sync' },
                 { id: 'import', label: isNativeAndroid ? 'Import' : 'Import File' },
                 { id: 'manual', label: isNativeAndroid ? 'Manual' : 'Manual Log' }
               ].map((t) => (
@@ -1122,7 +1122,7 @@ export default function AppleWatchSyncCard({
                 <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-black uppercase text-[11px] text-[#16151a] flex items-center gap-1.5">
-                      <HeartPulse className="w-3.5 h-3.5 text-rose-500" /> Heart Rate Telemetry
+                      <HeartPulse className="w-3.5 h-3.5 text-rose-500" /> Heart Rate
                     </span>
                     <span className="text-[10px] font-mono text-[#8a8578]">Today</span>
                   </div>
@@ -1228,7 +1228,7 @@ export default function AppleWatchSyncCard({
                     </div>
                   ) : (
                     <p className="text-[10px] text-[#8a8578] font-mono">
-                      No recent ExerciseSession records found in Health Connect.
+                      No recent watch workouts found yet.
                     </p>
                   )}
                 </div>
@@ -1239,16 +1239,16 @@ export default function AppleWatchSyncCard({
               <div className="space-y-3 text-xs">
                 <div className="p-3.5 rounded-2xl bg-white border border-cyan-500/25 space-y-2">
                   <div className="flex items-center gap-1.5 text-[#0e9f8f] font-black uppercase text-[11px]">
-                    <Smartphone className="w-3.5 h-3.5" /> Technical Reality (Android + Apple Watch)
+                    <Smartphone className="w-3.5 h-3.5" /> Connecting Apple Watch to Android
                   </div>
                   <p className="text-[11px] text-[#4a463d] leading-relaxed">
-                    Apple encrypts HealthKit inside your Watch/paired iPhone (there is no iCloud Health API and no Android Bluetooth pairing). To fetch <strong>real</strong> Watch readings automatically over Wi-Fi, push from either <strong>Health Auto Export</strong> (iOS REST API) or an <strong>Apple Shortcut</strong> to the real webhook below:
+                    Apple keeps Health data private inside your iPhone. To bring in your real Watch steps, heart rate &amp; sleep over Wi-Fi, send them from <strong>Health Auto Export</strong> or an <strong>Apple Shortcut</strong> using your private link below:
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] space-y-2.5">
                   <div className="text-[11px] font-black text-[#16151a] uppercase">
-                    1. Webhook Endpoint (Supports Health Auto Export &amp; Shortcuts)
+                    1. Your Private Watch Sync Link
                   </div>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 bg-[#faf5ee] border border-[#e8e0d2] px-2.5 py-1.5 rounded-lg text-[10px] font-mono text-[#0e9f8f] truncate">
@@ -1264,13 +1264,13 @@ export default function AppleWatchSyncCard({
                       className="px-2.5 py-1.5 rounded-lg bg-[#faf5ee] text-[#16151a] text-[10px] font-bold flex items-center gap-1 shrink-0"
                     >
                       {copiedWebhook ? <Check className="w-3 h-3 text-[#ff5a1f]" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedWebhook ? 'Copied' : 'URL'}</span>
+                      <span>{copiedWebhook ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
 
                   <div className="pt-1 border-t border-[#efe8dc] space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-[#8a8578]">2. Easy 1-Action Apple Shortcut GET URL:</span>
+                      <span className="text-[10px] text-[#8a8578]">2. Quick Apple Shortcut link:</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -1285,7 +1285,7 @@ export default function AppleWatchSyncCard({
                       </button>
                     </div>
                     <p className="text-[10px] text-[#8a8578] leading-relaxed">
-                      In Apple Shortcuts on your Watch or paired iPhone: fetch Steps / Active Energy / Heart Rate / Exercise / Sleep, insert into that URL, and call <strong>Get Contents of URL</strong>.
+                      In Apple Shortcuts on your iPhone, add Steps, Heart Rate, Calories &amp; Sleep, paste that link, and choose <strong>Get Contents of URL</strong>.
                     </p>
                   </div>
                 </div>
@@ -1297,7 +1297,7 @@ export default function AppleWatchSyncCard({
                   className="w-full py-2.5 rounded-xl bg-[#0e9f8f] hover:bg-[#0c897b] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${checkingWebhook ? 'animate-spin' : ''}`} />
-                  <span>{checkingWebhook ? 'Checking Cloud...' : 'Check Cloud for Real Watch Push'}</span>
+                  <span>{checkingWebhook ? 'Checking...' : 'Check for Watch Updates'}</span>
                 </button>
               </div>
             )}
@@ -1305,14 +1305,14 @@ export default function AppleWatchSyncCard({
             {modalTab === 'import' && (
               <div className="p-4 rounded-2xl bg-white border border-[#efe8dc] space-y-3">
                 <div className="text-xs font-black text-[#16151a] uppercase">
-                  Parse Real Apple Health File (.zip, .xml, .json, .csv)
+                  Import Apple Health File
                 </div>
                 <p className="text-[11px] text-[#8a8578] leading-relaxed">
-                  Reads genuine Apple Health `<code className="text-[#0e9f8f]">&lt;Record&gt;</code>` metrics directly from <code className="text-[#0e9f8f]">export.zip</code> or <code className="text-[#0e9f8f]">export.xml</code>, <strong>Health Auto Export</strong> <code className="text-[#0e9f8f]">.json</code>, or <code className="text-[#0e9f8f]">.csv</code>.
+                  Upload your saved Apple Health export file to bring in your real steps, heart rate, and sleep history.
                 </p>
                 <label className="w-full py-3 px-3 rounded-xl bg-[#0e9f8f] hover:bg-[#0c897b] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-sm">
                   <Upload className="w-4 h-4" />
-                  <span>{extracting ? 'Extracting Health Records...' : 'Select export.zip / .xml / .json / .csv'}</span>
+                  <span>{extracting ? 'Reading file...' : 'Choose Health File'}</span>
                   <input type="file" accept=".zip,.xml,.json,.csv" onChange={handleFileUpload} className="hidden" />
                 </label>
               </div>

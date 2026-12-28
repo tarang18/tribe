@@ -308,7 +308,7 @@ export default function ProfileManagerModal({
 
               <div className="p-2.5 rounded-xl bg-white border border-[#efe8dc] text-[11px] text-[#8a8578] flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-[#ff5a1f] shrink-0" />
-                <span>Creates an isolated profile with tailored calories, macros, split, logs, steps &amp; Watch sync.</span>
+                <span>Creates a separate profile with its own goals, workouts, meals &amp; steps.</span>
               </div>
 
               <div className="flex gap-2 pt-1">

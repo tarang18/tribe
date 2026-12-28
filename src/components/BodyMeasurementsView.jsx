@@ -195,7 +195,7 @@ export default function BodyMeasurementsView({
             Body Circumference & Measurements
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-            Track muscular expansion and waist reduction with precise circumference metrics.
+            Track muscle growth and waist changes with simple tape measurements.
           </p>
         </div>
 

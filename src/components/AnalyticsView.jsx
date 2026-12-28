@@ -247,7 +247,7 @@ export default function AnalyticsView({
             Analytics Engine
           </h1>
           <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
-            Progressive overload, training streaks, PR strength, and consistency.
+            See your streaks, weekly progress, and strongest lifts.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -463,7 +463,7 @@ export default function AnalyticsView({
                 Watch Recovery &amp; Readiness
               </h3>
               <p className="text-xs text-[#8a8578]">
-                {appleWatchData?.connected ? appleWatchData.deviceName || 'Wearable synced' : 'Connect Merge / Health Connect on Home'}
+                {appleWatchData?.connected ? appleWatchData.deviceName || 'Watch connected' : 'Connect your watch on Home'}
               </p>
             </div>
             {watchReadiness ? (
@@ -519,7 +519,7 @@ export default function AnalyticsView({
             </div>
           ) : (
             <div className="p-4 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-center text-xs text-[#8a8578]">
-              Sync your Apple Watch via Merge / Health Connect to unlock daily Readiness scores, Sleep stages, and HR recovery trends.
+              Connect your smartwatch to see daily Readiness scores, sleep stages, and heart rate trends.
             </div>
           )}
         </div>
@@ -602,7 +602,7 @@ export default function AnalyticsView({
             <Trophy className="w-4 h-4 text-[#ffd23f]" />
             Personal Records
           </h3>
-          <p className="text-xs text-[#8a8578] mb-4">Top lifts ranked by estimated 1RM</p>
+          <p className="text-xs text-[#8a8578] mb-4">Your strongest lifts &amp; best single-rep estimates</p>
 
           {topPRs.length === 0 ? (
             <div className="p-5 rounded-2xl bg-[#faf5ee] border border-[#efe8dc] text-center text-xs text-[#8a8578]">
@@ -632,7 +632,7 @@ export default function AnalyticsView({
                     <div className="font-mono text-xs font-bold text-[#ff5a1f]">
                       {convert(pr.estimated1RM)} {unitLabel}
                     </div>
-                    <div className="text-[9px] font-mono uppercase text-[#8a8578]">est 1RM</div>
+                    <div className="text-[9px] font-mono uppercase text-[#8a8578]">best lift</div>
                   </div>
                 </div>
               ))}
