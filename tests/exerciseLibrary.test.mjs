@@ -16,7 +16,7 @@ test('EXERCISE_LIBRARY has unique ids and populates every muscle filter tab incl
   for (const [muscle, count] of Object.entries(counts)) {
     assert.ok(count >= 3, `Expected >= 3 exercises for ${muscle}, got ${count}`);
   }
-  assert.equal(EXERCISE_LIBRARY.length, 32);
+  assert.equal(EXERCISE_LIBRARY.length, 50);
 });
 
 test('PRESET_ROUTINES all reference valid EXERCISE_LIBRARY ids and include Conditioning & Upper Body', () => {

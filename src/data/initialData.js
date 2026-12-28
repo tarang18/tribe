@@ -633,6 +633,332 @@ export const EXERCISE_LIBRARY = [
     formTips: ['Low crisp hops protect calves and keep cadence sustainable.'],
     commonMistakes: ['Swinging entire arms wide or jumping way too high'],
     breathing: 'Light rhythmic breathing synced with your jump cadence.'
+  },
+
+  // =================== EXPANDED LIBRARY (v2.0.0: 32 -> 50) ===================
+  {
+    id: 'decline_db_press',
+    name: 'Decline Dumbbell Press',
+    muscle: 'Chest',
+    secondary: ['Triceps', 'Front Delts'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Secure legs on a slight decline bench and bring dumbbells over your lower chest.',
+      'Lower elbows under control to roughly 45 degrees until dumbbells graze lower chest line.',
+      'Press up and slightly inward without banging the bells together.'
+    ],
+    formTips: ['Keep shoulder blades tucked down to protect the shoulder joint.'],
+    commonMistakes: ['Bouncing at the bottom or using a steep decline'],
+    breathing: 'Inhale lowering; exhale pressing upward.'
+  },
+  {
+    id: 'machine_chest_press',
+    name: 'Machine Chest Press',
+    muscle: 'Chest',
+    secondary: ['Triceps', 'Front Delts'],
+    equipment: 'Machine',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Adjust the seat so handles align with mid-chest.',
+      'Keep upper back glued to the pad and drive handles forward until just shy of lockout.',
+      'Return slowly for a deep chest stretch before the next rep.'
+    ],
+    formTips: ['Great finisher after free-weight presses for safe fatigue work.'],
+    commonMistakes: ['Letting shoulders round forward off the pad'],
+    breathing: 'Exhale pressing out; inhale returning.'
+  },
+  {
+    id: 'dumbbell_flyes',
+    name: 'Flat Dumbbell Flyes',
+    muscle: 'Chest',
+    secondary: ['Front Delts'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Lie flat with dumbbells pressed over chest and elbows softly bent.',
+      'Open arms wide in a hug arc until you feel a comfortable chest stretch.',
+      'Squeeze chest to bring dumbbells back over center.'
+    ],
+    formTips: ['Stop the stretch at chest height if shoulders feel tight.'],
+    commonMistakes: ['Dropping too deep with heavy weights'],
+    breathing: 'Inhale opening wide; exhale squeezing up.'
+  },
+  {
+    id: 'single_arm_db_row',
+    name: 'Single-Arm Dumbbell Row',
+    muscle: 'Back',
+    secondary: ['Biceps', 'Rear Delts'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Brace one hand and knee on a flat bench with spine neutral.',
+      'Pull dumbbell in an arc toward your hip pocket rather than straight up.',
+      'Lower to a full shoulder-blade stretch before repeating.'
+    ],
+    formTips: ['Focus on driving the elbow back to activate the lats fully.'],
+    commonMistakes: ['Twisting torso open to heave the dumbbell'],
+    breathing: 'Exhale rowing to hip; inhale lowering.'
+  },
+  {
+    id: 'tbar_row',
+    name: 'T-Bar Row',
+    muscle: 'Back',
+    secondary: ['Rhomboids', 'Biceps', 'Lower Back'],
+    equipment: 'Barbell',
+    type: 'strength',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Straddle the bar, hinge hips back with a flat spine, and grip the handle tightly.',
+      'Row handle up toward your mid-torso while squeezing shoulder blades together.',
+      'Pause briefly at top and lower under control.'
+    ],
+    formTips: ['Use smaller plates (10/15 kg) for a fuller range of motion.'],
+    commonMistakes: ['Standing too upright and shrugging'],
+    breathing: 'Exhale pulling; inhale lowering.'
+  },
+  {
+    id: 'straight_arm_pulldown',
+    name: 'Straight-Arm Lat Pulldown',
+    muscle: 'Back',
+    secondary: ['Triceps', 'Core'],
+    equipment: 'Cable',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Stand facing a high pulley with slight hip hinge and soft locked elbows.',
+      'Sweep the bar or rope down in an arc to your thighs while bracing abs.',
+      'Control the return overhead until you feel a lat stretch.'
+    ],
+    formTips: ['Keep chest proud and avoid turning it into a tricep pressdown.'],
+    commonMistakes: ['Rocking torso backward for momentum'],
+    breathing: 'Exhale pulling down; inhale rising.'
+  },
+  {
+    id: 'goblet_squat',
+    name: 'Goblet Squat',
+    muscle: 'Legs',
+    secondary: ['Glutes', 'Core'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Hold one dumbbell vertically tight against your chest with elbows tucked.',
+      'Squat between your hips with flat feet and upright torso.',
+      'Drive through mid-foot back to standing.'
+    ],
+    formTips: ['Heels slightly elevated on small plates hits quads extra hard.'],
+    commonMistakes: ['Collapsing knees inward on the ascent'],
+    breathing: 'Inhale descending; exhale driving up.'
+  },
+  {
+    id: 'walking_lunges',
+    name: 'Walking Lunges',
+    muscle: 'Legs',
+    secondary: ['Glutes', 'Hamstrings', 'Core'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Hold dumbbells at sides and step forward softly.',
+      'Lower back knee toward the floor while keeping front shin mostly vertical.',
+      'Drive off the front heel directly into the next step.'
+    ],
+    formTips: ['Slightly longer stride shifts work toward glutes; shorter hits quads.'],
+    commonMistakes: ['Slamming back knee into the floor'],
+    breathing: 'Inhale stepping down; exhale rising forward.'
+  },
+  {
+    id: 'hip_thrust',
+    name: 'Barbell Hip Thrust',
+    muscle: 'Legs',
+    secondary: ['Glutes', 'Hamstrings', 'Core'],
+    equipment: 'Barbell',
+    type: 'strength',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Rest upper back across a bench with padded barbell across hips.',
+      'Plant shins vertical at the top and drive hips upward squeezing glutes hard.',
+      'Hold 1 second at top with chin tucked, then lower with control.'
+    ],
+    formTips: ['Keep ribs slightly down to avoid arching lower back.'],
+    commonMistakes: ['Overextending lumbar spine instead of squeezing glutes'],
+    breathing: 'Exhale locking out hips; inhale lowering.'
+  },
+  {
+    id: 'seated_calf_raise',
+    name: 'Seated Calf Raise',
+    muscle: 'Legs',
+    secondary: ['Calves'],
+    equipment: 'Machine',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Position knees snug beneath pad with balls of feet on edge.',
+      'Lower heels slowly into a deep 2-second stretch.',
+      'Press up onto big toes and pause 1 second at top.'
+    ],
+    formTips: ['Full stretch + pause beats bouncing fast reps every time.'],
+    commonMistakes: ['Short bouncy half-reps'],
+    breathing: 'Exhale rising; inhale stretching down.'
+  },
+  {
+    id: 'arnold_press',
+    name: 'Arnold Dumbbell Press',
+    muscle: 'Shoulders',
+    secondary: ['Triceps', 'Upper Chest'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Start with dumbbells in front of face, palms facing you.',
+      'Rotate palms outward smoothly while pressing dumbbells overhead.',
+      'Reverse the rotation cleanly on the way back down.'
+    ],
+    formTips: ['Go slightly lighter than regular shoulder press and savor the smooth rotation.'],
+    commonMistakes: ['Flaring lower back backward at lockout'],
+    breathing: 'Exhale pressing overhead; inhale lowering.'
+  },
+  {
+    id: 'cable_lateral_raise',
+    name: 'Cable Lateral Raise',
+    muscle: 'Shoulders',
+    secondary: ['Traps'],
+    equipment: 'Cable',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Set cable low beside your opposite hip and hold with a soft elbow bend.',
+      'Sweep arm outward and slightly forward to shoulder height.',
+      'Control the descent back across your body keeping constant tension.'
+    ],
+    formTips: ['Lead with your elbow and think "push the wall away".'],
+    commonMistakes: ['Shrugging trap up toward ear'],
+    breathing: 'Exhale lifting out; inhale lowering.'
+  },
+  {
+    id: 'rear_delt_fly',
+    name: 'Rear Delt Dumbbell Fly',
+    muscle: 'Shoulders',
+    secondary: ['Rhomboids', 'Back'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Hinge forward near parallel or lie chest-down on an incline bench.',
+      'Raise light dumbbells wide with elbows slightly bent until level with shoulders.',
+      'Pause briefly and lower smoothly.'
+    ],
+    formTips: ['Use light weight — rear delts respond best to crisp control.'],
+    commonMistakes: ['Turning it into a heavy back row'],
+    breathing: 'Exhale sweeping out; inhale lowering.'
+  },
+  {
+    id: 'incline_db_curl',
+    name: 'Incline Dumbbell Curl',
+    muscle: 'Arms',
+    secondary: ['Forearms'],
+    equipment: 'Dumbbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Sit back on a 45° incline bench with arms hanging straight behind torso.',
+      'Keep elbows pinned down and curl dumbbells up with palms turned forward.',
+      'Lower completely for a full long-head bicep stretch.'
+    ],
+    formTips: ['Avoid letting elbows drift forward during the curl.'],
+    commonMistakes: ['Swinging shoulders forward off the bench'],
+    breathing: 'Exhale curling up; inhale lowering.'
+  },
+  {
+    id: 'overhead_tricep_ext',
+    name: 'Overhead Tricep Extension',
+    muscle: 'Arms',
+    secondary: ['Shoulders'],
+    equipment: 'Cable',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Face away from a cable rope set at hip/shoulder height in a staggered stance.',
+      'Extend elbows cleanly overhead keeping upper arms close beside ears.',
+      'Let forearms travel behind head for a deep tricep stretch.'
+    ],
+    formTips: ['Keep ribs tucked so your core stabilizes rather than lower back arching.'],
+    commonMistakes: ['Flaring elbows wide out to sides'],
+    breathing: 'Exhale extending; inhale bending back.'
+  },
+  {
+    id: 'preacher_curl',
+    name: 'Preacher Curl',
+    muscle: 'Arms',
+    secondary: ['Forearms'],
+    equipment: 'Barbell',
+    type: 'hypertrophy',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Rest backs of upper arms snugly over the preacher pad.',
+      'Lower EZ-bar slowly until arms are nearly extended under control.',
+      'Curl smoothly up pausing just before vertical.'
+    ],
+    formTips: ['Slow lowering removes momentum for laser-sharp bicep tension.'],
+    commonMistakes: ['Snapping elbows fully open with heavy weight'],
+    breathing: 'Exhale curling; inhale lowering slowly.'
+  },
+  {
+    id: 'russian_twist',
+    name: 'Russian Twists',
+    muscle: 'Core',
+    secondary: ['Obliques', 'Hip Flexors'],
+    equipment: 'Bodyweight',
+    type: 'endurance',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Sit leaning back around 45° with braced core and heels down or lightly hovering.',
+      'Rotate torso smoothly side to side tapping the floor or weight beside each hip.',
+      'Focus on turning shoulders, not just waving your hands.'
+    ],
+    formTips: ['Move deliberately so obliques do the work without jerking the lower back.'],
+    commonMistakes: ['Rounding spine heavily or moving too fast'],
+    breathing: 'Steady rhythmic breaths with core braced.'
+  },
+  {
+    id: 'side_plank',
+    name: 'Side Plank Hold',
+    muscle: 'Core',
+    secondary: ['Obliques', 'Shoulders', 'Glutes'],
+    equipment: 'Bodyweight',
+    type: 'endurance',
+    videoUrl: '',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Lie on one side propped on forearm with elbow directly under shoulder.',
+      'Lift hips into a straight line from ankles through head.',
+      'Hold 30–45 seconds each side without letting hips sag.'
+    ],
+    formTips: ['Drive forearm into the floor to keep the shoulder stable and strong.'],
+    commonMistakes: ['Dropping hips or rolling chest forward'],
+    breathing: 'Calm steady breaths while squeezing core and glutes.'
   }
 ];
 

@@ -75,6 +75,7 @@ import AppleWatchSyncCard from './AppleWatchSyncCard';
 import { EXERCISE_LIBRARY } from '../data/initialData';
 import { calculateBMI, kgToLbs, lbsToKg } from '../utils/helpers';
 import { computeWatchReadiness } from '../utils/watchReadiness';
+import { buildDailyCoachInsight } from '../utils/dailyCoach';
 import { 
   getLocalDateString, 
   getFormattedDate, 
@@ -518,6 +519,55 @@ export default function GymTrackHome({
           </div>
         </FlutterCard>
       </div>
+
+      {/* DAILY SMART COACH (Connects recovery, food, calorie pace & streak) */}
+      {(() => {
+        const coach = buildDailyCoachInsight({
+          workoutLogs,
+          weightLogs,
+          nutritionToday,
+          userProfile,
+          todaySteps
+        });
+        const accentColor =
+          coach.tone === 'teal' ? '#0e9f8f' : coach.tone === 'amber' ? '#d97706' : '#ff5a1f';
+        const tintBg =
+          coach.tone === 'teal'
+            ? 'rgba(14,159,143,0.12)'
+            : coach.tone === 'amber'
+              ? 'rgba(217,119,6,0.12)'
+              : 'rgba(255,90,31,0.12)';
+        return (
+          <FlutterCard interactive={false} className="p-4 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                style={{ backgroundColor: tintBg }}
+              >
+                <Sparkles className="w-4 h-4" style={{ color: accentColor }} />
+              </div>
+              <div className="min-w-0">
+                <span
+                  className="inline-block text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1"
+                  style={{ backgroundColor: tintBg, color: accentColor }}
+                >
+                  {coach.badge}
+                </span>
+                <div className="text-sm font-black text-[#16151a] leading-snug">{coach.title}</div>
+                <p className="text-[11px] text-[#8a8578] leading-snug mt-0.5">{coach.message}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.(coach.actionTab)}
+              className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold text-white shadow-sm transition-transform active:scale-95 mt-1"
+              style={{ backgroundColor: accentColor }}
+            >
+              {coach.actionLabel}
+            </button>
+          </FlutterCard>
+        );
+      })()}
 
       {/* TODAY'S SESSION HERO CARD */}
       <FlutterCard interactive={false} accent="coral" delay={0.18} className="p-5 space-y-4">

@@ -31,6 +31,7 @@ import { EXERCISE_LIBRARY, PRESET_ROUTINES } from '../data/initialData';
 import { calculate1RM, kgToLbs, lbsToKg, playBeepSound } from '../utils/helpers';
 import { formatWorkoutShareText } from '../utils/analyticsMetrics';
 import { parseWorkoutCsv } from '../utils/workoutCsvImport';
+import { getExerciseProgressionSuggestion } from '../utils/progressiveOverload';
 import { getLocalDateString } from '../utils/dateUtils';
 const ExerciseTutorialModal = lazy(() => import('./ExerciseTutorialModal'));
 import ConfirmDialog from './ConfirmDialog';
@@ -318,10 +319,10 @@ export default function WorkoutTrackerView({
       onStartRestTimer(restSeconds);
 
       let isNewPR = false;
-      // Check PR
+      // Check PR (skip warm-up sets so ramp sets never skew real PRs!)
       const weightNum = parseFloat(set.weightKg);
       const repsNum = parseInt(set.reps, 10);
-      if (weightNum > 0 && repsNum > 0) {
+      if (set.type !== 'warmup' && weightNum > 0 && repsNum > 0) {
         const weightKg = isMetric ? weightNum : lbsToKg(weightNum);
         const est1RM = calculate1RM(weightKg, repsNum);
         const currentPR = personalRecords[ex.exerciseId];
@@ -921,12 +922,80 @@ export default function WorkoutTrackerView({
                     </div>
                   </div>
 
+                  {/* SMART PROGRESSIVE OVERLOAD COACH & WARM-UP RAMP */}
+                  {(() => {
+                    const suggestion = getExerciseProgressionSuggestion(curEx, workoutLogs, { isMetric });
+                    const applyTarget = () => {
+                      if (!suggestion.targetWeight) return;
+                      const updated = [...activeWorkout.exercises];
+                      updated[safeIdx].sets = updated[safeIdx].sets.map((s) =>
+                        !s.completed && s.type !== 'warmup'
+                          ? { ...s, weightKg: String(suggestion.targetWeight), reps: String(suggestion.targetReps) }
+                          : s
+                      );
+                      setActiveWorkout({ ...activeWorkout, exercises: updated });
+                      showSunriseToast(`Target set: ${suggestion.targetWeight} ${unitLabel} × ${suggestion.targetReps}`);
+                    };
+                    const insertWarmups = () => {
+                      if (!suggestion.warmupRamp.length) return;
+                      const updated = [...activeWorkout.exercises];
+                      const existingWork = updated[safeIdx].sets.filter((s) => s.type !== 'warmup');
+                      const rampSets = suggestion.warmupRamp.map((r) => ({
+                        setNum: 1,
+                        weightKg: String(r.weight),
+                        reps: String(r.reps),
+                        rpe: 5,
+                        type: 'warmup',
+                        completed: false
+                      }));
+                      const merged = [...rampSets, ...existingWork].map((s, idx) => ({ ...s, setNum: idx + 1 }));
+                      updated[safeIdx].sets = merged;
+                      setActiveWorkout({ ...activeWorkout, exercises: updated });
+                      showSunriseToast(`Added ${rampSets.length} smart warm-up sets!`);
+                    };
+
+                    return (
+                      <div className="p-3.5 rounded-2xl bg-white border border-[#efe8dc] shadow-sm space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#0e9f8f]">
+                              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                              <span>Next Set Coach</span>
+                            </div>
+                            <div className="text-sm font-black text-[#16151a] mt-0.5">{suggestion.headline}</div>
+                            <p className="text-[11px] text-[#8a8578] leading-snug mt-0.5">{suggestion.reason}</p>
+                          </div>
+                        </div>
+                        {suggestion.hasHistory && (
+                          <div className="flex items-center gap-2 flex-wrap pt-1">
+                            <button
+                              type="button"
+                              onClick={applyTarget}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ff5a1f] hover:bg-[#e84b12] text-white text-[11px] font-bold transition-colors"
+                            >
+                              <Check className="w-3 h-3 stroke-[3]" /> Use Target
+                            </button>
+                            {suggestion.warmupRamp.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={insertWarmups}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#e8e0d2] text-[#16151a] text-[11px] font-bold transition-colors"
+                              >
+                                <Flame className="w-3 h-3 text-[#ff5a1f]" /> Add {suggestion.warmupRamp.length} Warm-Ups
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {/* SETS TABLE */}
                   <div className="bg-white border border-[#efe8dc] rounded-2xl p-4 shadow-xl space-y-3">
                     {/* Header */}
                     <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-[#8a8578] uppercase tracking-widest px-2 pb-1 border-b border-[#efe8dc]/60">
                       <div className="col-span-2 text-center font-condensed">SET</div>
-                      <div className="col-span-4 text-center font-condensed">KG</div>
+                      <div className="col-span-4 text-center font-condensed">{unitLabel.toUpperCase()}</div>
                       <div className="col-span-4 text-center font-condensed">REPS</div>
                       <div className="col-span-2 text-center"></div>
                     </div>
@@ -935,6 +1004,12 @@ export default function WorkoutTrackerView({
                     <div className="space-y-1">
                       {curEx.sets.map((set, setIdx) => {
                         const isCompleted = set.completed;
+                        const sType = set.type || 'normal';
+                        const cycleType = () => {
+                          const order = ['normal', 'warmup', 'drop'];
+                          const next = order[(order.indexOf(sType) + 1) % order.length];
+                          handleUpdateSet(safeIdx, setIdx, 'type', next);
+                        };
                         return (
                           <div
                             key={setIdx}
@@ -942,9 +1017,29 @@ export default function WorkoutTrackerView({
                               isCompleted ? 'bg-[#e9f9f6]/80' : ''
                             }`}
                           >
-                            {/* Set Number */}
-                            <div className="col-span-2 text-center font-mono font-bold text-[#8a8578] text-sm">
-                              {String(set.setNum || setIdx + 1).padStart(2, '0')}
+                            {/* Set Number / Type Toggle (W = Warm-up, D = Drop, # = Work) */}
+                            <div className="col-span-2 flex justify-center">
+                              <button
+                                type="button"
+                                onClick={cycleType}
+                                title={
+                                  sType === 'warmup'
+                                    ? 'Warm-up set (tap to switch)'
+                                    : sType === 'drop'
+                                      ? 'Drop set (tap to switch)'
+                                      : 'Working set (tap to mark warm-up or drop)'
+                                }
+                                className="w-8 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center border transition-colors"
+                                style={
+                                  sType === 'warmup'
+                                    ? { backgroundColor: 'rgba(217,119,6,0.16)', borderColor: '#d97706', color: '#d97706' }
+                                    : sType === 'drop'
+                                      ? { backgroundColor: 'rgba(255,90,31,0.16)', borderColor: '#ff5a1f', color: '#ff5a1f' }
+                                      : { backgroundColor: 'transparent', borderColor: 'transparent', color: '#8a8578' }
+                                }
+                              >
+                                {sType === 'warmup' ? 'W' : sType === 'drop' ? 'D' : String(set.setNum || setIdx + 1).padStart(2, '0')}
+                              </button>
                             </div>
 
                             {/* KG Input */}

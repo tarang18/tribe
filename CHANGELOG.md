@@ -2,6 +2,16 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [2.0.0] — 2026-12-28
+- **Next Set Coach (Auto Progressive Overload)**: Analyzes your last session inside active Focus Mode and suggests your exact next working weight & reps, with 1-tap **Use Target** pre-fill and 1-tap **Add Warm-Ups** (`50% / 70% / 85%` plate-rounded ramp sets).
+- **Set Type Toggles (`W` / `#` / `D`)**: Tap any set badge to switch between Warm-Up, Working, and Drop sets. Warm-up sets are now safely excluded from PR detection and progression targets.
+- **Lift Strength Curve**: Free per-exercise strength progression chart inside Progress → Heatmap showing estimated best lift across sessions with tap-to-inspect points and gain percentage.
+- **Shareable Progress Card**: Generate a high-resolution `1080×1350` TRIBE progress poster PNG right on-device (matches your Light or Dark theme) to share or save with one tap.
+- **Daily Coach on Home**: Live personalized card connecting muscle recovery, calorie trend, protein left, and evening steps into one clear next action.
+- **7-Day Fuel Trend Chart**: Visual weekly calorie & protein consistency chart inside Eat with daily target coloring.
+- **Expanded Exercise Library (32 → 50)**: Added 18 popular Chest, Back, Legs, Shoulders, Arms, and Core exercises with full form cues and breathing notes.
+- **Unit Polish**: Focus Mode column header now dynamically matches `KG` / `LBS`, and CSV export button uses plain-English `Export` label.
+
 ## [1.9.0] — 2026-12-28
 - **Try Without Account**: Start tracking immediately on your phone with zero sign-in friction and zero background network errors; connect an account anytime from Profile without losing your logs.
 - **Import Workouts (Strong / Hevy / FitNotes / TRIBE)**: Bring your past strength sessions right into History with automatic app detection, `kg`/`lbs` conversion, duplicate skipping, and preview confirmation.

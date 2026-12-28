@@ -163,7 +163,7 @@ export default function MobilePhoneConnectModal({
                 className="w-full py-3.5 rounded-2xl bg-[#ff5a1f] hover:bg-[#e84b12] active:scale-[0.98] text-white font-condensed font-black text-sm uppercase tracking-wider shadow-lg shadow-[#ff5a1f]/25 flex items-center justify-center gap-2 transition-all"
               >
                 <Download className="w-4 h-4 stroke-[3]" />
-                <span>Download Android App (v1.9.0)</span>
+                <span>Download Android App (v2.0.0)</span>
               </a>
               <a
                 href="./download.html"

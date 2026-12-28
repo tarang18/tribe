@@ -1102,6 +1102,93 @@ export default function NutritionTrackerView({
         );
       })()}
 
+      {/* 7-DAY CALORIE & PROTEIN TREND CHART */}
+      {(() => {
+        const days = [];
+        const base = new Date();
+        for (let i = 6; i >= 0; i -= 1) {
+          const d = new Date(base);
+          d.setDate(d.getDate() - i);
+          const iso = getLocalDateString(d);
+          const found =
+            (nutritionLogs || []).find((l) => l.date === iso) ||
+            (iso === todayDateStr ? nutritionToday : null);
+          const mealsArr = Array.isArray(found?.meals) ? found.meals : [];
+          const cals = Math.round(mealsArr.reduce((s, m) => s + Number(m?.calories || 0), 0));
+          const prot = Math.round(mealsArr.reduce((s, m) => s + Number(m?.protein || 0), 0));
+          days.push({
+            iso,
+            label: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }),
+            cals,
+            prot
+          });
+        }
+        const loggedDays = days.filter((d) => d.cals > 0);
+        const avgCal = loggedDays.length
+          ? Math.round(loggedDays.reduce((s, d) => s + d.cals, 0) / loggedDays.length)
+          : 0;
+        const avgProt = loggedDays.length
+          ? Math.round(loggedDays.reduce((s, d) => s + d.prot, 0) / loggedDays.length)
+          : 0;
+        const maxBar = Math.max(calGoal || 2400, ...days.map((d) => d.cals));
+
+        return (
+          <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#efe8dc]">
+              <div>
+                <h3 className="font-condensed font-black uppercase tracking-wider text-[#16151a] text-base leading-none">
+                  7-Day Fuel Trend
+                </h3>
+                <p className="text-[11px] text-[#8a8578] mt-1">
+                  Target {calGoal.toLocaleString()} kcal · {proteinGoal}g protein/day
+                </p>
+              </div>
+              <div className="text-right font-mono">
+                <div className="text-xs font-bold text-[#16151a]">
+                  {avgCal > 0 ? `${avgCal.toLocaleString()} kcal avg` : 'No meals yet'}
+                </div>
+                {avgProt > 0 && (
+                  <div className="text-[10.5px] font-bold text-[#0e9f8f]">{avgProt}g protein/day</div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-2 items-end h-28 pt-1 relative">
+              {days.map((d) => {
+                const pct = d.cals > 0 ? Math.max(10, Math.round((d.cals / maxBar) * 100)) : 6;
+                const diffRatio = calGoal > 0 ? Math.abs(d.cals - calGoal) / calGoal : 0;
+                const barColor =
+                  d.cals === 0
+                    ? 'rgba(148,140,126,0.22)'
+                    : d.cals > calGoal * 1.12
+                      ? '#ff5a1f'
+                      : diffRatio <= 0.12
+                        ? '#0e9f8f'
+                        : 'rgba(255,90,31,0.58)';
+                return (
+                  <div
+                    key={d.iso}
+                    title={`${d.iso}: ${d.cals.toLocaleString()} kcal, ${d.prot}g protein`}
+                    className="flex flex-col items-center justify-end h-full gap-1"
+                  >
+                    <span className="text-[8.5px] font-mono font-bold text-[#8a8578] tabular-nums">
+                      {d.cals > 0 ? `${Math.round(d.cals / 100) / 10}k` : '—'}
+                    </span>
+                    <div className="w-full flex-1 flex items-end">
+                      <div
+                        className="w-full rounded-t-lg transition-all duration-300"
+                        style={{ height: `${pct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                    <span className="text-[9px] font-mono font-bold text-[#8a8578]">{d.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ========================================================================= */}
       {/* HYDRATION STATION */}
       {/* ========================================================================= */}

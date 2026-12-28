@@ -1,8 +1,8 @@
 {
-  "versionCode": 132,
+  "versionCode": 133,
   "minNativeVersionCode": 1,
-  "versionName": "1.9.0",
-  "webVersion": "1.9.0",
+  "versionName": "2.0.0",
+  "webVersion": "2.0.0",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/tribe/download.html",
   "privacyUrl": "https://tarang18.github.io/tribe/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/tribe/delete-account.html",
-  "notes": "Feature release v1.9.0: Try Without Account local mode, Import Workouts from Strong/Hevy/FitNotes/TRIBE, Smart Calorie Check-In adaptive targets, interactive Muscle Recovery Map, and quick Indian meal staples."
+  "notes": "TRIBE v2.0.0: Next Set progressive overload coach, 1-tap warm-up ramp & set types (W/Work/Drop), Lift Strength Curve, Shareable Progress Poster, Home Daily Coach, 7-Day Fuel Trend chart, and 50 curated exercises."
 }

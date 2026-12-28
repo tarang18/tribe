@@ -15,7 +15,8 @@ import {
   X,
   HeartPulse,
   Moon,
-  Watch
+  Watch,
+  Share2
 } from 'lucide-react';
 import { EXERCISE_LIBRARY } from '../data/initialData';
 import { kgToLbs } from '../utils/helpers';
@@ -31,6 +32,11 @@ import {
 } from '../utils/analyticsMetrics';
 import { computeWatchReadiness } from '../utils/watchReadiness';
 import { computeMuscleRecovery } from '../utils/muscleRecovery';
+import {
+  computeExerciseStrengthHistory,
+  getLoggedExercisesSummary
+} from '../utils/progressiveOverload';
+import { renderTribeFlexPosterBlob } from '../utils/sharePoster';
 import { showSunriseToast } from '../utils/celebrate';
 
 const MUSCLE_BY_ID = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.muscle]));
@@ -58,8 +64,17 @@ export default function AnalyticsView({
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(7);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [selectedMuscleZone, setSelectedMuscleZone] = useState(null);
+  const [selectedLiftKey, setSelectedLiftKey] = useState('');
+  const [selectedLiftIdx, setSelectedLiftIdx] = useState(null);
+  const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
 
   const recovery = useMemo(() => computeMuscleRecovery(workoutLogs), [workoutLogs]);
+  const loggedExercises = useMemo(() => getLoggedExercisesSummary(workoutLogs), [workoutLogs]);
+  const activeLiftKey = selectedLiftKey || loggedExercises[0]?.key || '';
+  const liftHistory = useMemo(
+    () => computeExerciseStrengthHistory(workoutLogs, activeLiftKey),
+    [workoutLogs, activeLiftKey]
+  );
 
   // Total volume all-time
   const totalVolumeAllTime = useMemo(
@@ -248,6 +263,51 @@ export default function AnalyticsView({
     }
   };
 
+  const handleShareFlexPoster = async () => {
+    setIsGeneratingPoster(true);
+    try {
+      const top = topPRs[0];
+      const isDarkNow =
+        typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+      const readyShort =
+        recovery.readyNow.length > 0
+          ? recovery.readyNow
+              .slice(0, 2)
+              .map((z) => z.label.split(' ')[0])
+              .join(' · ')
+          : 'Rest day';
+      const blob = await renderTribeFlexPosterBlob({
+        athleteName,
+        streakDays: streaks.currentStreak,
+        bestStreak: streaks.bestStreak,
+        totalWorkouts: workoutLogs.length,
+        weeklyVolumeText: `${convert(thisWeek.volumeKg).toLocaleString()} ${unitLabel}`,
+        topLiftText: top ? `${top.exerciseName.split(' ').slice(-2).join(' ')} ${convert(top.estimated1RM)}${unitLabel}` : 'Log lifts to unlock',
+        readyMusclesText: readyShort,
+        dateLabel: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        dark: isDarkNow
+      });
+      const file = new File([blob], `tribe_progress_${getLocalDateString()}.png`, { type: 'image/png' });
+      if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: 'My TRIBE Progress', files: [file] });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showSunriseToast('Progress card saved!');
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        showSunriseToast('Could not create share card right now.', 'error');
+      }
+    } finally {
+      setIsGeneratingPoster(false);
+    }
+  };
+
   const handleExportCsv = () => {
     const csv = buildWorkoutsCsv(workoutLogs);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -273,14 +333,23 @@ export default function AnalyticsView({
             See your streaks, weekly progress, and strongest lifts.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={handleShareFlexPoster}
+            disabled={isGeneratingPoster}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ff5a1f] hover:bg-[#e84b12] disabled:opacity-60 text-white text-xs font-bold shadow-sm transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            {isGeneratingPoster ? 'Creating...' : 'Share Card'}
+          </button>
           <button
             type="button"
             onClick={handleCopySummary}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/50 text-[#16151a] text-xs font-bold shadow-sm transition-colors"
           >
             {copiedSummary ? <Check className="w-3.5 h-3.5 text-[#0e9f8f]" /> : <Copy className="w-3.5 h-3.5 text-[#ff5a1f]" />}
-            {copiedSummary ? 'Copied' : 'Copy Summary'}
+            {copiedSummary ? 'Copied' : 'Copy'}
           </button>
           <button
             type="button"
@@ -289,7 +358,7 @@ export default function AnalyticsView({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#16151a] hover:bg-[#2a2832] disabled:opacity-40 text-white text-xs font-bold shadow-sm transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-[#ffd23f]" />
-            CSV
+            Export
           </button>
         </div>
       </div>
@@ -670,14 +739,16 @@ export default function AnalyticsView({
                 >
                   <div className="w-full flex-1 flex items-end">
                     <div
-                      className={`w-full rounded-t-lg transition-all duration-300 ${
-                        d.steps === 0
-                          ? 'bg-[#f1ebe0]'
-                          : hit
-                          ? 'bg-[#0e9f8f]'
-                          : 'bg-[#ff5a1f]/65'
-                      }`}
-                      style={{ height: `${pct}%` }}
+                      className="w-full rounded-t-lg transition-all duration-300"
+                      style={{
+                        height: `${pct}%`,
+                        backgroundColor:
+                          d.steps === 0
+                            ? 'rgba(148,140,126,0.22)'
+                            : hit
+                              ? '#0e9f8f'
+                              : 'rgba(255,90,31,0.68)'
+                      }}
                     />
                   </div>
                   <span className="text-[9px] font-mono font-bold text-[#8a8578]">{d.label}</span>
@@ -756,6 +827,119 @@ export default function AnalyticsView({
           )}
         </div>
       </div>
+
+      {/* Per-Exercise Strength Curve (Pro-grade lift chart, free in TRIBE) */}
+      {loggedExercises.length > 0 && (() => {
+        const values = liftHistory.map((p) => convert(p.est1RMKg));
+        const minVal = values.length ? Math.floor(Math.min(...values) * 0.92) : 0;
+        const maxVal = values.length ? Math.ceil(Math.max(...values) * 1.05) : 100;
+        const span = Math.max(1, maxVal - minVal);
+        const w = 320;
+        const h = 112;
+        const padX = 16;
+        const padY = 14;
+        const pts = liftHistory.map((p, idx) => {
+          const val = convert(p.est1RMKg);
+          const x = liftHistory.length === 1 ? w / 2 : padX + (idx / (liftHistory.length - 1)) * (w - padX * 2);
+          const y = h - padY - ((val - minVal) / span) * (h - padY * 2);
+          return { ...p, val, x, y };
+        });
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const areaPath = pts.length >= 2
+          ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${h - padY} L ${pts[0].x.toFixed(1)} ${h - padY} Z`
+          : '';
+        const gainVal = pts.length >= 2 ? pts[pts.length - 1].val - pts[0].val : 0;
+        const gainPct = pts.length >= 2 && pts[0].val > 0 ? Math.round((gainVal / pts[0].val) * 100) : 0;
+        const activePt = selectedLiftIdx !== null && pts[selectedLiftIdx] ? pts[selectedLiftIdx] : pts[pts.length - 1];
+
+        return (
+          <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#efe8dc]">
+              <div>
+                <h3 className="font-condensed font-black uppercase text-[#16151a] tracking-wider text-base">
+                  Lift Strength Curve
+                </h3>
+                <p className="text-[11px] text-[#8a8578]">
+                  Tap any lift to track your estimated single-rep best across sessions.
+                </p>
+              </div>
+              {pts.length >= 2 && (
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"
+                  style={{
+                    backgroundColor: gainVal >= 0 ? 'rgba(14,159,143,0.14)' : 'rgba(255,90,31,0.14)',
+                    color: gainVal >= 0 ? '#0e9f8f' : '#ff5a1f'
+                  }}
+                >
+                  {gainVal >= 0 ? '+' : ''}{gainVal} {unitLabel} ({gainPct >= 0 ? '+' : ''}{gainPct}%)
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {loggedExercises.slice(0, 10).map((ex) => {
+                const active = ex.key === activeLiftKey;
+                return (
+                  <button
+                    key={ex.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLiftKey(ex.key);
+                      setSelectedLiftIdx(null);
+                    }}
+                    className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                      active
+                        ? 'bg-[#ff5a1f] border-[#ff5a1f] text-white'
+                        : 'bg-[#faf5ee] border-[#efe8dc] text-[#4a463d] hover:text-[#16151a]'
+                    }`}
+                  >
+                    {ex.exerciseName}
+                  </button>
+                );
+              })}
+            </div>
+
+            {pts.length > 0 ? (
+              <div className="space-y-2">
+                <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-32 overflow-visible">
+                  {areaPath && (
+                    <path d={areaPath} fill="rgba(255, 90, 31, 0.14)" />
+                  )}
+                  {pts.length >= 2 && (
+                    <path d={linePath} fill="none" stroke="#ff5a1f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  )}
+                  {pts.map((p, idx) => (
+                    <circle
+                      key={`${p.date}_${idx}`}
+                      cx={p.x}
+                      cy={p.y}
+                      r={activePt === p ? 6 : 4}
+                      style={{
+                        fill: activePt === p ? '#0e9f8f' : '#ff5a1f',
+                        stroke: '#ffffff',
+                        strokeWidth: 2
+                      }}
+                      className="cursor-pointer"
+                      onClick={() => setSelectedLiftIdx(idx)}
+                    />
+                  ))}
+                </svg>
+                {activePt && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-xs font-mono">
+                    <span className="text-[#8a8578]">{activePt.date}</span>
+                    <span className="text-[#16151a] font-bold">
+                      Best {convert(activePt.bestWeightKg)} {unitLabel} × {activePt.bestReps}
+                    </span>
+                    <span className="text-[#0e9f8f] font-bold">
+                      Est. max {activePt.val} {unitLabel}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+        );
+      })()}
 
       {/* 365-Day Activity Heatmap (Tap-to-inspect!) */}
       <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#efe8dc] shadow-md overflow-hidden">
