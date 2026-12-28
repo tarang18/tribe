@@ -263,7 +263,7 @@ export default function BodyImageView({
             {/* Difference KPI Pill */}
             <div className="flex items-center gap-4 text-xs font-mono font-bold px-4 py-2 rounded-xl bg-white border border-[#efe8dc] text-[#4a463d]">
               <span className="flex items-center gap-1.5 text-[#8a8578]">
-                <Calendar className="w-3.5 h-3.5 text-[#ff5a1f]" /> {daysDiff} Days Apart
+                <Calendar className="w-3.5 h-3.5 text-[#ff5a1f]" /> {daysDiff} {daysDiff === 1 ? 'Day' : 'Days'} Apart
               </span>
               <span className="text-[#e8e0d2]">|</span>
               <span className="flex items-center gap-1.5">

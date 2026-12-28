@@ -569,11 +569,31 @@ export default function GymTrackHome({
           {effectiveSplit?.slice(0, 7).map((item, idx) => {
             const isSelected = item.day === selectedDay;
             const isCompleted = item.status === 'completed';
+            const rawFocus = String(item.focus || '').trim();
+            const lowerFocus = rawFocus.toLowerCase();
+            const compactFocus =
+              lowerFocus.includes('active rest') || lowerFocus.includes('active recovery')
+                ? 'Move'
+                : lowerFocus.startsWith('core')
+                  ? 'Core'
+                  : lowerFocus.startsWith('cardio') || lowerFocus.startsWith('condition')
+                    ? 'Cardio'
+                    : lowerFocus.startsWith('upper')
+                      ? 'Upper'
+                      : lowerFocus.startsWith('lower')
+                        ? 'Lower'
+                        : lowerFocus.startsWith('full')
+                          ? 'Full'
+                          : rawFocus.length > 6
+                            ? rawFocus.split(/[\s&/]+/)[0].slice(0, 6)
+                            : rawFocus;
             return (
               <motion.button
                 key={item.day || idx}
                 whileTap={{ scale: 0.94 }}
                 onClick={() => setSelectedDay(item.day)}
+                title={`${item.day}: ${rawFocus}`}
+                aria-label={`${item.day}: ${rawFocus}${isCompleted ? ' (completed)' : ''}`}
                 className={`py-2.5 px-0.5 flex flex-col items-center justify-center text-center transition-colors relative ${
                   isSelected
                     ? 'bg-[#faf5ee] text-[#16151a]'
@@ -590,8 +610,8 @@ export default function GymTrackHome({
                 <span className="font-mono text-[9px] font-bold uppercase text-[#8a8578]">
                   {item.day}
                 </span>
-                <span className="text-[11px] font-extrabold mt-0.5 flex items-center gap-0.5 text-[#16151a] truncate max-w-full px-0.5">
-                  <span className="truncate">{item.focus}</span>
+                <span className="text-[10.5px] sm:text-[11px] font-extrabold mt-0.5 flex items-center justify-center gap-0.5 text-[#16151a] max-w-full whitespace-nowrap">
+                  <span>{compactFocus}</span>
                   {isCompleted && (
                     <Check className="w-2.5 h-2.5 text-[#0e9f8f] stroke-[3] shrink-0" />
                   )}

@@ -65,6 +65,7 @@ jobs:
           fi
 
       - name: Build signed Android Release APK (sideload) & Play Store AAB (play)
+        id: build_meta
         env:
           TRIBE_KEYSTORE_PATH: ${{ runner.temp }}/tribe-release.keystore
           TRIBE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -72,9 +73,12 @@ jobs:
           TRIBE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION_CODE=$((10 + ${{ github.run_number }}))
-          echo "Building TRIBE sideload APK + Play Store AAB with versionCode=$VERSION_CODE"
+          VERSION_NAME=$(node -p "require('./public/app-version.json').versionName || '1.7.1'")
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Building TRIBE sideload APK + Play Store AAB v${VERSION_NAME} (versionCode=${VERSION_CODE})"
           if [ "${{ steps.keystore.outputs.has_keystore }}" = "true" ]; then
-            gradle -p android assembleSideloadRelease bundlePlayRelease -PversionCode="${VERSION_CODE}" -PversionName="1.6.0" --no-daemon
+            gradle -p android assembleSideloadRelease bundlePlayRelease -PversionCode="${VERSION_CODE}" -PversionName="${VERSION_NAME}" --no-daemon
             cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk tribe-gymtrack-android.apk
             cp android/app/build/outputs/bundle/playRelease/app-play-release.aab tribe-gymtrack-play.aab
             APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
@@ -82,7 +86,7 @@ jobs:
               "$APKSIGNER" verify --print-certs tribe-gymtrack-android.apk
             fi
           else
-            gradle -p android assembleSideloadDebug bundlePlayDebug -PversionCode="${VERSION_CODE}" -PversionName="1.6.0" --no-daemon
+            gradle -p android assembleSideloadDebug bundlePlayDebug -PversionCode="${VERSION_CODE}" -PversionName="${VERSION_NAME}" --no-daemon
             cp android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk tribe-gymtrack-android.apk
             cp android/app/build/outputs/bundle/playDebug/app-play-debug.aab tribe-gymtrack-play.aab
           fi
@@ -108,11 +112,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: TRIBE GymTrack Android APK & Play Store AAB (v1.6.0 Persistent Key + Auto-OTA)
+          name: TRIBE GymTrack Android APK & Play Store AAB (v${{ steps.build_meta.outputs.version_name }} Persistent Key + OTA v2)
           body: |
             - **`tribe-gymtrack-play.aab`**: Google Play Console release bundle (`targetSdk 36`, `REQUEST_INSTALL_PACKAGES` stripped)
             - **`tribe-gymtrack-android.apk`**: Direct sideload APK signed with the persistent release certificate for in-place updates
-            - **Silent Online OTA Auto-Updates**: web UI & feature updates sync in-app automatically
+            - **Silent Online OTA v2 Updates**: web UI & feature updates sync in-app automatically (no redownload needed)
           files: |
             tribe-gymtrack-android.apk
             tribe-gymtrack-play.aab

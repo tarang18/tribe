@@ -1313,7 +1313,7 @@ export default function WorkoutTrackerView({
 
                 <button
                   onClick={() => handleStartWorkout(routine)}
-                  className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-extrabold text-xs sm:text-sm shadow-md transition-all hover:scale-[1.01]"
+                  className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#0e9f8f] hover:bg-[#0b8577] active:scale-[0.98] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-[#0e9f8f]/20 transition-all hover:scale-[1.01]"
                 >
                   <Play className="w-4 h-4 fill-current" /> Start This Routine
                 </button>

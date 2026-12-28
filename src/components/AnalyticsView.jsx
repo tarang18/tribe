@@ -277,7 +277,9 @@ export default function AnalyticsView({
           <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8a8578] mb-1">Active Streak</div>
           <div className="text-3xl font-condensed font-black text-[#ff5a1f] flex items-baseline gap-1">
             {streaks.currentStreak}
-            <span className="text-xs font-mono text-[#8a8578]">days</span>
+            <span className="text-xs font-mono text-[#8a8578]">
+              {streaks.currentStreak === 1 ? 'day' : 'days'}
+            </span>
           </div>
           <div className="text-[11px] text-[#8a8578] font-mono mt-1 flex items-center gap-1">
             <Flame className="w-3.5 h-3.5 text-[#ff5a1f]" /> Best {streaks.bestStreak}d · {streaks.activeDays30d}/30d
@@ -385,7 +387,7 @@ export default function AnalyticsView({
             </div>
             <div className="text-[11px] font-mono text-[#0e9f8f]">
               {adherence.loggedStepDays > 0
-                ? `${adherence.stepGoalHitDays}/${adherence.loggedStepDays} logged days hit goal`
+                ? `${adherence.stepGoalHitDays}/${adherence.loggedStepDays} logged ${adherence.loggedStepDays === 1 ? 'day' : 'days'} hit goal`
                 : 'No step history yet'}
             </div>
           </div>
@@ -402,7 +404,7 @@ export default function AnalyticsView({
             </div>
             <div className="text-[11px] font-mono text-[#ff5a1f]">
               {adherence.loggedNutDays > 0
-                ? `${adherence.calGoalHitDays}/${adherence.loggedNutDays} days within 15% of target`
+                ? `${adherence.calGoalHitDays}/${adherence.loggedNutDays} ${adherence.loggedNutDays === 1 ? 'day' : 'days'} within 15% of target`
                 : 'Log meals to see macro averages'}
             </div>
           </div>
@@ -649,7 +651,9 @@ export default function AnalyticsView({
               <div key={m.name}>
                 <div className="flex items-center justify-between text-xs font-bold mb-1">
                   <span className="text-[#16151a]">{m.name}</span>
-                  <span className="font-mono text-[#ff5a1f] font-bold">{m.count} sets</span>
+                  <span className="font-mono text-[#ff5a1f] font-bold">
+                    {m.count} {m.count === 1 ? 'set' : 'sets'}
+                  </span>
                 </div>
                 <div className="w-full bg-[#faf5ee] border border-[#efe8dc]/70 h-2.5 rounded-full overflow-hidden">
                   <div

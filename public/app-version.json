@@ -1,8 +1,8 @@
 {
-  "versionCode": 120,
+  "versionCode": 121,
   "minNativeVersionCode": 1,
-  "versionName": "1.7.0",
-  "webVersion": "1.7.0",
+  "versionName": "1.7.1",
+  "webVersion": "1.7.1",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Rebuilt Update Engine v2: atomic delta caching, anti-loop reload guard, asset verification before apply, Force Clean Refresh without data loss, and removed forced APK redownload banners (minNativeVersionCode: 1)."
+  "notes": "Polish release v1.7.1: eliminated 7-day weekly split label truncation on 390px phones, fixed singular/plural grammar across Analytics & Body Compare, unified Start This Routine CTA to Sunrise Teal white-text contrast, and redesigned Online Auto-Updates status box with zero text truncation (keeps minNativeVersionCode: 1, zero forced APK redownloads)."
 }

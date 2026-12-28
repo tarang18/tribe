@@ -217,7 +217,7 @@ export default function GymTrackProfileView({
       {/* Header */}
       <div>
         <h1 className="text-3xl sm:text-4xl font-condensed font-black text-[#16151a] tracking-wider uppercase flex items-center gap-2.5">
-          <User className="w-8 h-8 text-[#ff5a1f]" /> Athlete Profile & Settings
+          <User className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff5a1f] shrink-0" /> Athlete Profile & Settings
         </h1>
         <p className="text-xs text-[#8a8578] mt-0.5 font-sans">
           Manage your physique goals, daily nutrition targets, and backend synchronization.
@@ -350,12 +350,18 @@ export default function GymTrackProfileView({
           All new features &amp; fixes sync automatically inside TRIBE — no APK redownload needed.
         </p>
 
-        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
-          <span className="truncate">
+        <div className="flex flex-col gap-1.5 px-3 py-2.5 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-[11px] font-mono text-[#4a463d]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#16151a] whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0e9f8f] shrink-0" />
+              v{otaStatus?.webVersion || '1.7.1'} · #{otaStatus?.buildId || 'live'}
+            </span>
+            <span className="text-[10px] uppercase tracking-wider text-[#0e9f8f] font-bold whitespace-nowrap">
+              OTA v2 Delta
+            </span>
+          </div>
+          <span className="leading-snug text-[#4a463d] break-words">
             {otaStatus?.message || 'Up to date online — no redownload needed.'}
-          </span>
-          <span className="shrink-0 font-bold text-[#16151a] whitespace-nowrap">
-            v{otaStatus?.webVersion || '1.7.0'} · #{otaStatus?.buildId || 'live'}
           </span>
         </div>
 
