@@ -1,8 +1,8 @@
 {
-  "versionCode": 117,
+  "versionCode": 118,
   "minNativeVersionCode": 8,
   "versionName": "1.6.0",
-  "webVersion": "1.6.17",
+  "webVersion": "1.6.18",
   "otaChannel": "incremental-online",
   "signingScheme": "release-persistent",
   "apkUrl": "https://github.com/tarang18/gymtrack/releases/download/android-latest/tribe-gymtrack-android.apk",
@@ -10,5 +10,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Adds 5 new exercises (3 Cardio + 2 Core, populating the previously empty Cardio tab), displays Left/Right Thighs in Measurement History, removes last purple badge in Body Photos, and adds missing aria-label accessibility across delete controls."
+  "notes": "Adds Upper Body Power and Core & Cardio Conditioning preset routines, completes Legs & Core Domination with leg curls & hanging leg raises, adds preset routine integrity test, and removes the final purple metadata tags."
 }

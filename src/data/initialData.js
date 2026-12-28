@@ -669,11 +669,40 @@ export const PRESET_ROUTINES = [
     id: 'ppl_legs',
     name: 'Legs & Core Domination',
     category: 'Push Pull Legs',
-    description: 'Heavy quad, hamstring, and glute development.',
+    description: 'Heavy quad, hamstring, glute, and weighted core development.',
     exercises: [
       { exerciseId: 'barbell_squat', targetSets: 4, targetReps: '6-8', defaultRest: 120 },
       { exerciseId: 'romanian_deadlift', targetSets: 3, targetReps: '8-10', defaultRest: 90 },
-      { exerciseId: 'leg_press', targetSets: 3, targetReps: '10-12', defaultRest: 75 }
+      { exerciseId: 'leg_press', targetSets: 3, targetReps: '10-12', defaultRest: 75 },
+      { exerciseId: 'leg_curl', targetSets: 3, targetReps: '10-12', defaultRest: 60 },
+      { exerciseId: 'hanging_leg_raise', targetSets: 3, targetReps: '12-15', defaultRest: 60 }
+    ]
+  },
+  {
+    id: 'upper_power',
+    name: 'Upper Body Power',
+    category: 'Upper / Lower',
+    description: 'Balanced compound chest, back, shoulder, and arm strength session.',
+    exercises: [
+      { exerciseId: 'bench_press', targetSets: 4, targetReps: '6-8', defaultRest: 90 },
+      { exerciseId: 'barbell_row', targetSets: 4, targetReps: '8-10', defaultRest: 75 },
+      { exerciseId: 'db_shoulder_press', targetSets: 3, targetReps: '8-10', defaultRest: 75 },
+      { exerciseId: 'face_pulls', targetSets: 3, targetReps: '12-15', defaultRest: 60 },
+      { exerciseId: 'hammer_curls', targetSets: 3, targetReps: '10-12', defaultRest: 60 },
+      { exerciseId: 'tricep_rope_pushdown', targetSets: 3, targetReps: '10-12', defaultRest: 60 }
+    ]
+  },
+  {
+    id: 'core_cardio',
+    name: 'Core & Cardio Conditioning',
+    category: 'Conditioning',
+    description: 'Fat-burning aerobic work paired with weighted ab stability.',
+    exercises: [
+      { exerciseId: 'incline_treadmill_walk', targetSets: 1, targetReps: '25-30m', defaultRest: 60 },
+      { exerciseId: 'rowing_machine', targetSets: 3, targetReps: '500m', defaultRest: 90 },
+      { exerciseId: 'jump_rope', targetSets: 3, targetReps: '60-90s', defaultRest: 45 },
+      { exerciseId: 'cable_crunch', targetSets: 3, targetReps: '12-15', defaultRest: 60 },
+      { exerciseId: 'plank_hold', targetSets: 3, targetReps: '45-60s', defaultRest: 45 }
     ]
   }
 ];

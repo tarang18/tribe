@@ -286,7 +286,7 @@ export const DEFAULT_DATABASE = {
       title: 'Logged Dinner',
       description: 'Grilled Chicken · Quinoa · Greens • 800 kcal (30g P)',
       icon: 'Utensils',
-      badgeColor: 'purple'
+      badgeColor: 'orange'
     },
     {
       id: 'act_2',
@@ -306,7 +306,7 @@ export const DEFAULT_DATABASE = {
       title: 'Completed Push Day Workout',
       description: '55 mins • 7,850 kg volume • Bench Press PR: 85kg × 6',
       icon: 'Dumbbell',
-      badgeColor: 'purple'
+      badgeColor: 'orange'
     },
     {
       id: 'act_4',
