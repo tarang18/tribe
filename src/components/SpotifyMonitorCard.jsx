@@ -25,8 +25,18 @@ import {
   ChevronDown,
   Volume2,
   Clock,
-  Link2
+  Link2,
+  Sparkles
 } from 'lucide-react';
+import MonthlyMusicWrappedModal from './MonthlyMusicWrappedModal';
+import {
+  MUSIC_STATS_EVENT,
+  WRAPPED_DISMISSED_KEY,
+  getMonthKey,
+  getMonthWrappedSummary,
+  loadMusicStats,
+  shouldShowMonthlyWrappedBanner
+} from '../utils/musicStats';
 import {
   apiSyncSpotify,
   apiFetchSpotifyOembed,
@@ -173,6 +183,21 @@ export default function SpotifyMonitorCard({
   const [showInlineDevices, setShowInlineDevices] = useState(false);
   const [busyDeviceId, setBusyDeviceId] = useState(null);
   const [isRefreshingDevices, setIsRefreshingDevices] = useState(false);
+  const [musicStats, setMusicStats] = useState(() => loadMusicStats());
+  const [showWrappedModal, setShowWrappedModal] = useState(false);
+  const [wrappedInitialMonth, setWrappedInitialMonth] = useState(null);
+  const [dismissedWrappedMonth, setDismissedWrappedMonth] = useState(() => safeGetItem(WRAPPED_DISMISSED_KEY, ''));
+
+  useEffect(() => {
+    const syncStats = (e) => {
+      setMusicStats(e?.detail || loadMusicStats());
+    };
+    window.addEventListener(MUSIC_STATS_EVENT, syncStats);
+    return () => window.removeEventListener(MUSIC_STATS_EVENT, syncStats);
+  }, []);
+
+  const currentMonthWrapped = getMonthWrappedSummary(musicStats, getMonthKey());
+  const wrappedReadyBanner = shouldShowMonthlyWrappedBanner(musicStats, new Date(), dismissedWrappedMonth);
   const [showAdvancedOAuth, setShowAdvancedOAuth] = useState(false);
   const [devices, setDevices] = useState([]);
   const [recentTracks, setRecentTracks] = useState([]);
@@ -1355,6 +1380,67 @@ export default function SpotifyMonitorCard({
         </div>
       )}
 
+      {/* Celebratory Monthly Wrapped Ready Banner (1st–7th of each new month when previous month has plays) */}
+      {wrappedReadyBanner && (
+        <div className="mt-2 p-2.5 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/15 via-[#ffd23f]/15 to-[#1DB954]/15 border border-[#ff5a1f]/35 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setWrappedInitialMonth(wrappedReadyBanner.monthKey);
+              setShowWrappedModal(true);
+            }}
+            className="flex items-center gap-2 min-w-0 text-left flex-1"
+          >
+            <span className="w-7 h-7 rounded-xl bg-[#ff5a1f] text-white flex items-center justify-center shrink-0">
+              <Sparkles className="w-3.5 h-3.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-black text-[#16151a] truncate">
+                {wrappedReadyBanner.monthLabel} Wrapped Ready!
+              </div>
+              <div className="text-[10px] text-[#4a463d] truncate">
+                {wrappedReadyBanner.durationLabel} · {wrappedReadyBanner.totalPlays} songs
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss Wrapped banner"
+            onClick={() => {
+              safeSetItem(WRAPPED_DISMISSED_KEY, wrappedReadyBanner.monthKey);
+              setDismissedWrappedMonth(wrappedReadyBanner.monthKey);
+            }}
+            className="p-1 text-[#8a8578] hover:text-[#16151a] shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Monthly Music Wrapped Trigger Strip */}
+      <button
+        type="button"
+        onClick={() => {
+          setWrappedInitialMonth(getMonthKey());
+          setShowWrappedModal(true);
+        }}
+        className="mt-2 w-full px-3 py-2 rounded-2xl bg-[#faf5ee] hover:bg-white border border-[#efe8dc] hover:border-[#ff5a1f]/40 flex items-center justify-between gap-2 transition-all active:scale-[0.98]"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#ff5a1f] to-[#1DB954] text-white flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
+          </span>
+          <span className="text-[11px] font-extrabold text-[#16151a] truncate">
+            Monthly Wrapped
+          </span>
+        </span>
+        <span className="text-[10.5px] font-bold text-[#ff5a1f] whitespace-nowrap shrink-0">
+          {currentMonthWrapped.hasData
+            ? `${currentMonthWrapped.durationLabel} · ${currentMonthWrapped.totalPlays} ${currentMonthWrapped.totalPlays === 1 ? 'song' : 'songs'} →`
+            : 'Open Recap →'}
+        </span>
+      </button>
+
       {noActiveDevicePrompt && (
         <div className="mt-2 p-3 rounded-2xl bg-[#1DB954]/10 border border-[#1DB954]/35 text-[#16151a] space-y-2">
           <div className="flex items-start justify-between gap-2">
@@ -1800,6 +1886,14 @@ export default function SpotifyMonitorCard({
       )}
 
       {/* Setup & Direct Connection Modal */}
+      {showWrappedModal && (
+        <MonthlyMusicWrappedModal
+          isOpen={showWrappedModal}
+          initialMonthKey={wrappedInitialMonth}
+          onClose={() => setShowWrappedModal(false)}
+        />
+      )}
+
       {showSetupModal && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={() => setShowSetupModal(false)}

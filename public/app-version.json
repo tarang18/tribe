@@ -1,8 +1,8 @@
 {
-  "versionCode": 124,
+  "versionCode": 125,
   "minNativeVersionCode": 1,
-  "versionName": "1.7.4",
-  "webVersion": "1.7.4",
+  "versionName": "1.8.0",
+  "webVersion": "1.8.0",
   "otaChannel": "ota-v2-delta",
   "signingScheme": "release-persistent",
   "requireApkRedownload": false,
@@ -11,5 +11,5 @@
   "downloadUrl": "https://tarang18.github.io/gymtrack/download.html",
   "privacyUrl": "https://tarang18.github.io/gymtrack/privacy.html",
   "deleteAccountUrl": "https://tarang18.github.io/gymtrack/delete-account.html",
-  "notes": "Feature release v1.7.4 (background animations untouched): added Milestones & Badges earned from real logs, 1-Tap Quick Meal Staples in Eat tab, Edit Past Workout (name/duration/notes) in Train History, safe storage wrappers in Meals & Mini-Player, and dead code cleanup."
+  "notes": "Feature release v1.8.0: Monthly Music Wrapped — real-time Spotify listening tracker (songs played, minutes listened, top songs, top artists, peak time of day, music personality, daily rhythm chart, month switcher, start-of-month ready banner, and 1-tap Share)."
 }

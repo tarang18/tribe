@@ -52,7 +52,9 @@ const USER_DATA_STORAGE_KEYS = [
   'gymtrack_active_profile_id',
   'gymtrack_daily_archives',
   'gymtrack_active_workout',
-  'tribe_favorite_meals'
+  'tribe_favorite_meals',
+  'tribe_music_stats_v1',
+  'tribe_wrapped_dismissed_month'
 ];
 
 export function clearAllUserDataStorage({ clearSession = true } = {}) {

@@ -51,6 +51,7 @@ import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter'
 import { getLocalDateString } from './utils/dateUtils';
 import { safeGetItem, safeSetItem, safeRemoveItem } from './utils/helpers';
 import { showSunriseToast } from './utils/celebrate';
+import { loadMusicStats, recordListeningTick, saveMusicStats } from './utils/musicStats';
 
 const notifyStorageFull = () => {
   showSunriseToast('Device storage is full — delete old progress photos or export a backup.', 'error');
@@ -128,7 +129,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.7.4',
+    webVersion: '1.8.0',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -832,6 +833,37 @@ export default function App() {
       document.removeEventListener('visibilitychange', poll);
     };
   }, [accountSession?.token, spotifyState?.mode, spotifyState?.connected, currentTab, refreshSpotifyLiveGlobal]);
+
+  // Global real-time Monthly Music Wrapped tracker (counts songs & minutes only while actively playing)
+  const musicStatsRef = useRef(null);
+  useEffect(() => {
+    if (!accountSession?.token) return undefined;
+    const track = spotifyState?.currentTrack;
+    if (!musicStatsRef.current) {
+      musicStatsRef.current = loadMusicStats();
+    }
+    const tick = () => {
+      const next = recordListeningTick(musicStatsRef.current, track, Date.now());
+      if (next.changed) {
+        musicStatsRef.current = next.stats;
+        saveMusicStats(next.stats);
+      }
+    };
+    tick();
+    if (!track?.isPlaying) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') tick();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [
+    accountSession?.token,
+    spotifyState?.currentTrack?.id,
+    spotifyState?.currentTrack?.title,
+    spotifyState?.currentTrack?.artist,
+    spotifyState?.currentTrack?.albumArt,
+    spotifyState?.currentTrack?.isPlaying,
+    spotifyState?.currentTrack?.progressMs
+  ]);
 
   // 2. Differential localStorage persistence (skips unchanged slices like base64 photos) & debounced backend sync
   useEffect(() => {
