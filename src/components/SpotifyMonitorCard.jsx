@@ -153,7 +153,8 @@ export default function SpotifyMonitorCard({
   spotifyState,
   setSpotifyState,
   onRecordActivity,
-  compact = false
+  compact = false,
+  athleteName = 'Athlete'
 }) {
   const hasNativeBridge = typeof window !== 'undefined' && Boolean(window.TribeSpotifyBridge);
   const isAndroidApp =
@@ -1382,23 +1383,29 @@ export default function SpotifyMonitorCard({
 
       {/* Celebratory Monthly Wrapped Ready Banner (1st–7th of each new month when previous month has plays) */}
       {wrappedReadyBanner && (
-        <div className="mt-2 p-2.5 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/15 via-[#ffd23f]/15 to-[#1DB954]/15 border border-[#ff5a1f]/35 flex items-center justify-between gap-2">
+        <div
+          className="mt-2.5 p-2.5 rounded-2xl border border-[#ccff00]/35 flex items-center justify-between gap-2 shadow-lg shadow-[#8b5cf6]/20"
+          style={{
+            background:
+              'linear-gradient(120deg, #160c2e 0%, #2d1140 52%, #0c2633 100%)'
+          }}
+        >
           <button
             type="button"
             onClick={() => {
               setWrappedInitialMonth(wrappedReadyBanner.monthKey);
               setShowWrappedModal(true);
             }}
-            className="flex items-center gap-2 min-w-0 text-left flex-1"
+            className="flex items-center gap-2.5 min-w-0 text-left flex-1"
           >
-            <span className="w-7 h-7 rounded-xl bg-[#ff5a1f] text-white flex items-center justify-center shrink-0">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-8 h-8 rounded-xl bg-[#ccff00] text-[#0b0816] flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(204,255,0,0.4)]">
+              <Sparkles className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-[11px] font-black text-[#16151a] truncate">
+              <div className="text-[11px] font-black text-white truncate">
                 {wrappedReadyBanner.monthLabel} Wrapped Ready!
               </div>
-              <div className="text-[10px] text-[#4a463d] truncate">
+              <div className="text-[10px] text-[#22d3ee] font-semibold truncate">
                 {wrappedReadyBanner.durationLabel} · {wrappedReadyBanner.totalPlays} songs
               </div>
             </div>
@@ -1410,43 +1417,52 @@ export default function SpotifyMonitorCard({
               safeSetItem(WRAPPED_DISMISSED_KEY, wrappedReadyBanner.monthKey);
               setDismissedWrappedMonth(wrappedReadyBanner.monthKey);
             }}
-            className="p-1 text-[#8a8578] hover:text-[#16151a] shrink-0"
+            className="p-1 text-white/55 hover:text-white shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Monthly Music Wrapped Studio Strip */}
+      {/* Monthly Music Wrapped Studio Strip — Midnight Aurora Theme */}
       <motion.button
         type="button"
-        whileHover={{ y: -1 }}
+        whileHover={{ y: -1, scale: 1.005 }}
         whileTap={{ scale: 0.98 }}
         onClick={() => {
           setWrappedInitialMonth(getMonthKey());
           setShowWrappedModal(true);
         }}
-        className="mt-2.5 w-full px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#ff5a1f]/12 via-[#ffd23f]/10 to-[#1DB954]/14 border border-[#ff5a1f]/25 hover:border-[#ff5a1f]/50 flex items-center justify-between gap-2 transition-all"
+        className="mt-2.5 w-full px-3.5 py-2.5 rounded-2xl border border-[#8b5cf6]/45 hover:border-[#ccff00]/65 flex items-center justify-between gap-2 transition-all shadow-md shadow-[#170e2e]/30 relative overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(120% 140% at 95% 0%, rgba(255,59,141,0.34), transparent 52%), radial-gradient(100% 140% at 5% 100%, rgba(34,211,238,0.28), transparent 55%), linear-gradient(120deg, #110b24 0%, #20103d 55%, #0c2230 100%)'
+        }}
       >
-        <span className="flex items-center gap-2.5 min-w-0">
-          <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#ff5a1f] via-[#f59e0b] to-[#1DB954] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5" />
+        <span className="flex items-center gap-2.5 min-w-0 relative z-10">
+          <span
+            className="w-8 h-8 rounded-xl text-[#0b0816] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(204,255,0,0.32)]"
+            style={{
+              background: 'linear-gradient(135deg, #ccff00 0%, #22d3ee 58%, #ff3b8d 100%)'
+            }}
+          >
+            <Sparkles className="w-4 h-4 stroke-[2.4]" />
           </span>
           <span className="text-left min-w-0">
-            <span className="block text-[11.5px] font-extrabold text-[#16151a] leading-tight truncate">
+            <span className="block text-[11.5px] font-black text-white leading-tight truncate tracking-wide">
               Monthly Wrapped
             </span>
-            <span className="block text-[10px] text-[#8a8578] leading-tight truncate">
+            <span className="block text-[10px] text-[#a5f3fc] font-semibold leading-tight truncate">
               {currentMonthWrapped.hasData
                 ? `${currentMonthWrapped.personality.title}`
-                : 'Your monthly listening recap'}
+                : 'Neon recap of your month'}
             </span>
           </span>
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-[#16151a] text-white text-[10px] font-bold whitespace-nowrap shrink-0">
+        <span className="relative z-10 px-2.5 py-1 rounded-full bg-[#ccff00] text-[#0b0816] text-[10px] font-black whitespace-nowrap shrink-0 shadow-sm">
           {currentMonthWrapped.hasData
             ? `${currentMonthWrapped.durationLabel} · ${currentMonthWrapped.totalPlays}`
-            : 'View →'}
+            : 'Open →'}
         </span>
       </motion.button>
 
@@ -1949,6 +1965,7 @@ export default function SpotifyMonitorCard({
         <MonthlyMusicWrappedModal
           isOpen={showWrappedModal}
           initialMonthKey={wrappedInitialMonth}
+          athleteName={athleteName}
           onClose={() => setShowWrappedModal(false)}
         />
       )}

@@ -141,7 +141,7 @@ export default function App() {
   const [otaStatus, setOtaStatus] = useState(() => ({
     status: 'idle',
     buildId: getRunningBundleInfo().buildId || 'live',
-    webVersion: '1.8.2',
+    webVersion: '1.8.3',
     checkedAt: null,
     message: 'Auto-updates enabled online.',
     newAssetsCount: 0
@@ -1802,7 +1802,8 @@ export default function App() {
                 spotifyProps={{
                   spotifyState,
                   setSpotifyState,
-                  onRecordActivity: recordActivity
+                  onRecordActivity: recordActivity,
+                  athleteName: userProfile?.name || 'Athlete'
                 }}
                 appleWatchProps={{
                   appleWatchData,

@@ -831,6 +831,7 @@ export default function GymTrackHome({
         spotifyState={spotifyState}
         setSpotifyState={setSpotifyState}
         onRecordActivity={onRecordActivity}
+        athleteName={userProfile?.name || 'Athlete'}
         compact
       />
 

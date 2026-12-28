@@ -2,6 +2,11 @@
 
 All notable releases of **TRIBE** are documented here.
 
+## [1.8.3] — 2026-12-28
+- **Monthly Music Wrapped Redesign (Midnight Aurora Theme)**: Completely new obsidian plum, electric violet, hot magenta, cyan, and acid lime aesthetic with distinct mood gradients across all 5 slides.
+- **Creative Poster Slides**: Spinning neon vinyl `#1` anthem spotlight, artist halo, equalizer-style daily rhythm chart with peak indicator, workout soundtrack count (`≈ X full workouts`), and holographic collectible share poster card.
+- **Matching Card Strip & Banner**: Updated the Spotify card's Monthly Wrapped strip and 1st–7th ready banner to match the Midnight Aurora theme.
+
 ## [1.8.2] — 2026-12-28
 - **Full Persistence & Cloud Sync**: Monthly Music Wrapped stats and Favorite Meals now sync across devices and save inside backup files.
 - **Safe Exit Flushes**: Pending edits flush immediately on tab close or app hide (`visibilitychange` / `pagehide`), with a 60 KB `keepalive` guard for large photo backups.
