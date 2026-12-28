@@ -1,0 +1,76 @@
+name: Auto-Update GitHub Showcase & Screenshots
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "scripts/capture-showcase.mjs"
+      - ".github/workflows/update-screenshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: showcase-screenshots
+  cancel-in-progress: true
+
+jobs:
+  capture-and-commit:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies & build dist
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Run unit tests & update README test count
+        run: |
+          TEST_OUT=$(npm test 2>&1)
+          echo "$TEST_OUT"
+          PASS_COUNT=$(echo "$TEST_OUT" | grep -E "^# pass " | awk '{print $3}' | tail -n 1)
+          if [ -n "$PASS_COUNT" ]; then
+            sed -i -E "s/Tests-[0-9]+%20Passing/Tests-${PASS_COUNT}%20Passing/g; s/alt=\"[0-9]+ Tests Passing\"/alt=\"${PASS_COUNT} Tests Passing\"/g; s/Runs [0-9]+ unit/Runs ${PASS_COUNT} unit/g" README.md
+          fi
+
+      - name: Install Playwright Chromium (isolated in /tmp/pw)
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright
+          /tmp/pw/node_modules/.bin/playwright install chromium
+          /tmp/pw/node_modules/.bin/playwright install-deps chromium
+
+      - name: Capture fresh real app screenshots
+        env:
+          PLAYWRIGHT_PATH: /tmp/pw/node_modules/playwright
+        run: node scripts/capture-showcase.mjs
+
+      - name: Commit updated screenshots & README badges
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain docs/images README.md)" ]; then
+            VERSION=$(node -p "require('./public/app-version.json').versionName || 'latest'")
+            git add docs/images README.md
+            git commit -m "chore(docs): auto-refresh showcase screenshots for v${VERSION} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "Showcase screenshots and README already up to date."
+          fi

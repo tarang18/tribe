@@ -11,8 +11,8 @@
 <p>
   <a href="https://tarang18.github.io/tribe/"><img src="https://img.shields.io/badge/Live%20App-Open%20PWA-ff5a1f?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live App" /></a>
   <a href="https://github.com/tarang18/tribe/releases/download/android-latest/tribe-gymtrack-android.apk"><img src="https://img.shields.io/badge/Android-Download%20APK-0e9f8f?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
-  <a href="https://github.com/tarang18/tribe/releases/tag/android-latest"><img src="https://img.shields.io/badge/Version-v1.8.2-16151a?style=for-the-badge" alt="Version v1.8.2" /></a>
-  <img src="https://img.shields.io/badge/Tests-31%20Passing-1DB954?style=for-the-badge" alt="31 Tests Passing" />
+  <a href="https://github.com/tarang18/tribe/releases/tag/android-latest"><img src="https://img.shields.io/badge/Version-v1.8.4-16151a?style=for-the-badge" alt="Version v1.8.4" /></a>
+  <img src="https://img.shields.io/badge/Tests-34%20Passing-1DB954?style=for-the-badge" alt="34 Tests Passing" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4a463d?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
@@ -38,7 +38,7 @@ Most fitness apps force you to juggle four separate apps during a single workout
   <img src="./docs/images/showcase-music-backup.png" alt="TRIBE Spotify Now Playing, Monthly Music Wrapped, and Cloud Backup in Night Ember theme" width="100%" />
 </p>
 
-> Every image above is a real screenshot captured from **TRIBE v1.8.2** (Sunrise Light & Night Ember themes).
+> Every image above is a real screenshot captured from **TRIBE v1.8.4** (Sunrise Light & Night Ember themes).
 
 ---
 
@@ -103,7 +103,7 @@ npm run dev   # Start Vite frontend on http://localhost:5173 (proxies /api -> :5
 ### Tests & Production Build
 
 ```bash
-npm test      # Runs 31 unit & full API lifecycle tests
+npm test      # Runs 34 unit & full API lifecycle tests
 npm run build # Builds production dist/ and generates ota-manifest.json
 ```
 
