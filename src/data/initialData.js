@@ -536,6 +536,103 @@ export const EXERCISE_LIBRARY = [
     formTips: ['Never allow lower back to hyperextend or sag toward the ground.'],
     commonMistakes: ['Arching lower back into a swayback, causing lumbar strain'],
     breathing: 'Inhale rolling out; exhale squeezing abs to roll back.'
+  },
+  {
+    id: 'cable_crunch',
+    name: 'Kneeling Cable Crunch',
+    muscle: 'Core',
+    secondary: ['Rectus Abdominis', 'Obliques'],
+    equipment: 'Cable',
+    type: 'hypertrophy',
+    videoUrl: 'https://www.youtube-nocookie.com/embed/ToJeyboSVyw',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Attach rope to high pulley, kneel facing the stack, and hold rope beside ears.',
+      'Keep hips locked above knees and round spine downward, driving elbows toward thighs.',
+      'Pause and squeeze abs hard at the bottom of the crunch.',
+      'Control the stretch back up without letting hips sit back onto heels.'
+    ],
+    formTips: ['Think about curling ribs toward pelvis instead of bowing at the hips.'],
+    commonMistakes: ['Sitting back onto heels to pull weight with hip flexors'],
+    breathing: 'Exhale strongly on crunch down; inhale returning up.'
+  },
+  {
+    id: 'plank_hold',
+    name: 'Weighted Forearm Plank',
+    muscle: 'Core',
+    secondary: ['Transverse Abdominis', 'Obliques', 'Glutes', 'Shoulders'],
+    equipment: 'Bodyweight',
+    type: 'strength',
+    videoUrl: 'https://www.youtube-nocookie.com/embed/pSHjTRCQxIw',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Position forearms flat beneath shoulders and step feet back into a straight line.',
+      'Squeeze glutes, brace abs hard, and lightly tuck pelvis (neutral lower back).',
+      'Track seconds or reps as quality holds (e.g., 30-60s).',
+      'Stop the set when hips sag or shoulders shrug toward ears.'
+    ],
+    formTips: ['Pull elbows gently toward toes isometrically to double ab tension.'],
+    commonMistakes: ['Letting lower back arch or hiking hips high into a pike'],
+    breathing: 'Steady controlled nasal breaths while keeping abs braced.'
+  },
+
+  // =================== CARDIO & CONDITIONING ===================
+  {
+    id: 'incline_treadmill_walk',
+    name: 'Incline Treadmill Walk (12-3-30)',
+    muscle: 'Cardio',
+    secondary: ['Glutes', 'Calves', 'Hamstrings'],
+    equipment: 'Machine',
+    type: 'cardio',
+    videoUrl: 'https://www.youtube-nocookie.com/embed/8mK3bY4v2nE',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Set treadmill incline between 8% and 12% at a brisk walking pace (4.5-5.5 km/h).',
+      'Walk tall without leaning on the handrails to maximize glute and calorie output.',
+      'Maintain Zone 2 steady heart rate (can speak short sentences) for 20-35 minutes.',
+      'Finish with a 2-minute flat cooldown walk.'
+    ],
+    formTips: ['Shorten stride slightly uphill and drive cleanly through the glutes.'],
+    commonMistakes: ['Holding the front console rails (cuts calorie burn significantly)'],
+    breathing: 'Rhythmic steady nasal or nose-in mouth-out breathing.'
+  },
+  {
+    id: 'rowing_machine',
+    name: 'Ergometer Rowing Machine',
+    muscle: 'Cardio',
+    secondary: ['Back', 'Quads', 'Glutes', 'Arms'],
+    equipment: 'Machine',
+    type: 'cardio',
+    videoUrl: 'https://www.youtube-nocookie.com/embed/zQ82RYIFLN8',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1519505907962-0a6cb0167c73?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Strap feet securely and set damper between 4 and 6 for balanced resistance.',
+      'Drive powerfully with legs first, then hinge torso back slightly, then pull handle to lower ribs.',
+      'Recover in reverse order: arms extend, torso hinges forward, knees bend.',
+      'Log intervals (e.g., 500m repeats) or steady-state aerobic blocks.'
+    ],
+    formTips: ['Aim for roughly 60% leg drive, 20% hinge, and 20% arm finish.'],
+    commonMistakes: ['Pulling with arms too early before legs finish extending'],
+    breathing: 'Exhale forcefully through drive; inhale on controlled recovery.'
+  },
+  {
+    id: 'jump_rope',
+    name: 'Jump Rope Conditioning',
+    muscle: 'Cardio',
+    secondary: ['Calves', 'Shoulders', 'Core'],
+    equipment: 'Bodyweight',
+    type: 'cardio',
+    videoUrl: 'https://www.youtube-nocookie.com/embed/FJmRQ5iTXKE',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1599058917212-d750089bc07e?w=600&auto=format&fit=crop&q=80',
+    instructions: [
+      'Keep elbows tucked near ribs and rotate the rope cleanly using wrists, not arms.',
+      'Jump just 2-4 cm off the ground on the balls of the feet with soft knees.',
+      'Alternate 60-90 second active rounds with 30 seconds rest.',
+      'Use boxer step or alternating foot hops once basic rhythm feels smooth.'
+    ],
+    formTips: ['Low crisp hops protect calves and keep cadence sustainable.'],
+    commonMistakes: ['Swinging entire arms wide or jumping way too high'],
+    breathing: 'Light rhythmic breathing synced with your jump cadence.'
   }
 ];
 

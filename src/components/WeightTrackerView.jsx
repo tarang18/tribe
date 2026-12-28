@@ -604,7 +604,9 @@ export default function WeightTrackerView({
                     <td className="py-3 px-4 text-xs text-[#8a8578] max-w-xs truncate hidden md:table-cell">{entry.notes || '-'}</td>
                     <td className="py-3 px-3 sm:px-4 text-right">
                       <button
+                        type="button"
                         onClick={() => handleDelete(entry.id)}
+                        aria-label={`Delete weight log for ${entry.date}`}
                         className="text-[#8a8578] hover:text-rose-400 p-1.5 rounded-lg hover:bg-white transition-colors"
                         title="Delete log"
                       >

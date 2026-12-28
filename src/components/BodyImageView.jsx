@@ -115,7 +115,7 @@ export default function BodyImageView({
         title: `Added Progress Photo (${uploadPose})`,
         description: weightKg > 0 ? `${isMetric ? `${newPhoto.weightKg} kg` : `${kgToLbs(newPhoto.weightKg)} lbs`}` : `Check-in on ${uploadDate}`,
         icon: 'Sparkles',
-        badgeColor: 'purple'
+        badgeColor: 'teal'
       });
     }
 
@@ -462,7 +462,9 @@ export default function BodyImageView({
                       {photo.date}
                     </span>
                     <button
+                      type="button"
                       onClick={(e) => { e.stopPropagation(); handleDeletePhoto(photo.id); }}
+                      aria-label="Delete photo"
                       className="p-1 rounded-lg bg-black/70 hover:bg-rose-500/80 text-white/85 hover:text-white transition-colors"
                       title="Delete photo"
                     >

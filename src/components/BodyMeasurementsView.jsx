@@ -415,7 +415,7 @@ export default function BodyMeasurementsView({
                 <th className="py-3 px-3">Waist</th>
                 <th className="py-3 px-3">Hips</th>
                 <th className="py-3 px-3">Arms (L/R)</th>
-                <th className="py-3 px-3">Thighs</th>
+                <th className="py-3 px-3">Thighs (L/R)</th>
                 <th className="py-3 px-3">Shoulders</th>
                 <th className="py-3 px-3 text-right">Action</th>
               </tr>
@@ -428,7 +428,7 @@ export default function BodyMeasurementsView({
                   <td className="py-3 px-3 text-[#16151a]">{getDisplayVal(entry.waistCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.hipsCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.armsLeftCm)} / {getDisplayVal(entry.armsRightCm)}</td>
-                  <td className="py-3 px-3">{getDisplayVal(entry.thighRightCm)}</td>
+                  <td className="py-3 px-3">{getDisplayVal(entry.thighLeftCm)} / {getDisplayVal(entry.thighRightCm)}</td>
                   <td className="py-3 px-3">{getDisplayVal(entry.shouldersCm)}</td>
                   <td className="py-3 px-3 text-right">
                     <div className="inline-flex items-center gap-2">

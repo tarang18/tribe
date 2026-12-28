@@ -1107,7 +1107,9 @@ export default function WorkoutTrackerView({
                           Focus
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleRemoveExercise(exIndex)}
+                          aria-label={`Remove ${ex.exerciseName}`}
                           className="p-1.5 rounded-lg bg-[#faf5ee] text-[#8a8578] hover:text-rose-400"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1264,6 +1266,7 @@ export default function WorkoutTrackerView({
                           <button
                             type="button"
                             onClick={() => setCustomRoutines(customRoutines.filter(r => r.id !== routine.id))}
+                            aria-label={`Delete custom routine ${routine.name}`}
                             className="text-[#8a8578] hover:text-rose-400 transition-colors"
                             title="Delete custom routine"
                           >
@@ -1628,6 +1631,7 @@ export default function WorkoutTrackerView({
                       <button
                         type="button"
                         onClick={() => handleDeletePR(exId)}
+                        aria-label="Remove PR"
                         className="text-[#8a8578] hover:text-rose-400 transition-colors"
                         title="Remove PR"
                       >
