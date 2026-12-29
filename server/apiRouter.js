@@ -8,6 +8,7 @@ import {
   handleAccountAndReportRoutes
 } from './accountRouter.js';
 import { handleSpotifyOAuthRoutes } from './spotifyRouter.js';
+import { checkRateLimit, getClientIp, stripDangerousKeys } from './security.js';
 
 function appendActivity(db, event) {
   if (!Array.isArray(db.activityLogs)) {
@@ -143,8 +144,12 @@ export async function handleApiRoute({
   }
 
   if (pathname === '/api/ai/parse-food' && method === 'POST') {
-    const body = await getBody();
-    const query = body.query || '';
+    const aiLimit = checkRateLimit('ai_parse_ip', getClientIp(headers), { limit: 60, windowMs: 60_000 });
+    if (!aiLimit.allowed) {
+      return { status: 429, body: { error: `Too many requests. Try again in ${aiLimit.retryAfterSec}s.` } };
+    }
+    const body = stripDangerousKeys(await getBody());
+    const query = String(body.query || '').slice(0, 500);
     const items = parseFoodSentenceWithAI(query);
     return {
       status: 200,
@@ -235,7 +240,7 @@ export async function handleApiRoute({
 
   // 3. Full state synchronization from client (isolated strictly per signed-in Gmail account)
   if (pathname === '/api/sync' && method === 'POST') {
-    const payload = await getBody();
+    const payload = stripDangerousKeys(await getBody());
     const currentDb = await scopedLoadDb();
     const mergedArchives = {
       ...(currentDb.dailyArchives && typeof currentDb.dailyArchives === 'object' ? currentDb.dailyArchives : {}),
@@ -294,8 +299,8 @@ export async function handleApiRoute({
       return { status: 200, body: db.userProfile };
     }
     if (method === 'POST' || method === 'PUT') {
-      const body = await getBody();
-      db.userProfile = { ...db.userProfile, ...body };
+      const body = stripDangerousKeys(await getBody());
+      db.userProfile = { ...(db.userProfile || {}), ...body };
       await saveDb(db);
       return { status: 200, body: db.userProfile };
     }
@@ -308,16 +313,17 @@ export async function handleApiRoute({
       return { status: 200, body: db.weightLogs };
     }
     if (method === 'POST') {
-      const body = await getBody();
+      const body = stripDangerousKeys(await getBody());
       const newLog = {
         id: `w_${Date.now()}`,
         date: body.date || getTodayIsoDate(),
         weightKg: parseFloat(body.weightKg),
         muscleMassKg: body.muscleMassKg ? parseFloat(body.muscleMassKg) : undefined,
         bodyFatPercent: body.bodyFatPercent ? parseFloat(body.bodyFatPercent) : undefined,
-        notes: body.notes || ''
+        notes: typeof body.notes === 'string' ? body.notes.slice(0, 500) : ''
       };
       db.weightLogs = [...(db.weightLogs || []).filter(w => w.date !== newLog.date), newLog];
+      if (!db.userProfile) db.userProfile = {};
       db.userProfile.currentWeightKg = newLog.weightKg;
       if (newLog.muscleMassKg) db.userProfile.muscleMassKg = newLog.muscleMassKg;
       if (newLog.bodyFatPercent) db.userProfile.bodyFatPercent = newLog.bodyFatPercent;
@@ -484,17 +490,18 @@ export async function handleApiRoute({
       return { status: 200, body: db.workoutLogs };
     }
     if (method === 'POST') {
-      const body = await getBody();
+      const body = stripDangerousKeys(await getBody());
       const newWorkout = {
         id: `wo_${Date.now()}`,
         date: body.date || getTodayIsoDate(),
-        routineName: body.routineName || 'Custom Workout',
-        durationMinutes: body.durationMinutes || 45,
-        totalVolumeKg: body.totalVolumeKg || 0,
-        notes: typeof body.notes === 'string' ? body.notes : '',
-        exercises: body.exercises || []
+        routineName: String(body.routineName || 'Custom Workout').slice(0, 120),
+        durationMinutes: Math.max(0, Math.min(1440, Number(body.durationMinutes) || 45)),
+        totalVolumeKg: Math.max(0, Math.min(1000000, Number(body.totalVolumeKg) || 0)),
+        notes: typeof body.notes === 'string' ? body.notes.slice(0, 1000) : '',
+        exercises: Array.isArray(body.exercises) ? body.exercises.slice(0, 80) : []
       };
       db.workoutLogs = [newWorkout, ...(db.workoutLogs || [])];
+      if (!db.userProfile) db.userProfile = {};
       db.userProfile.streak = (db.userProfile.streak || 0) + 1;
 
       appendActivity(db, {
@@ -645,7 +652,7 @@ export async function handleApiRoute({
               ? parseFloat(searchParams.get('sleepHours'))
               : undefined
           }
-        : parseAppleWatchPayload(await getBody());
+        : parseAppleWatchPayload(stripDangerousKeys(await getBody()));
 
       const today = rawBody.date || getTodayIsoDate();
       const nextWatch = {
@@ -695,7 +702,7 @@ export async function handleApiRoute({
       return { status: 200, body: db.spotifyState || DEFAULT_DATABASE.spotifyState };
     }
     if (method === 'POST') {
-      const body = await getBody();
+      const body = stripDangerousKeys(await getBody());
       const { accessToken: _a, refreshToken: _r, ...safeBody } = body || {};
       const nextSpotify = {
         ...(db.spotifyState || DEFAULT_DATABASE.spotifyState),

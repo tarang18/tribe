@@ -317,6 +317,17 @@ export function apiAccountLogin(payload) {
   });
 }
 
+export function apiLogoutAccount() {
+  const session = getStoredAccountSession();
+  if (!session || isGuestSession(session)) return Promise.resolve(null);
+  return apiRequest('/auth/logout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+    keepalive: true
+  });
+}
+
 let authConfigCache = null;
 let authConfigCacheTs = 0;
 let authConfigInFlight = null;

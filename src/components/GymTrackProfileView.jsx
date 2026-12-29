@@ -37,7 +37,8 @@ import {
   checkBackendHealth,
   isStaticOnlyHost,
   clearAllUserDataStorage,
-  apiDeleteAccount
+  apiDeleteAccount,
+  apiLogoutAccount
 } from '../utils/apiClient';
 import ConfirmDialog from './ConfirmDialog';
 import { calculateBMI, kgToLbs, lbsToKg, validateTribeBackup } from '../utils/helpers';
@@ -1079,14 +1080,33 @@ export default function GymTrackProfileView({
 
       {/* Legal, Privacy & Account Deletion (Google Play Requirement) */}
       <div className="p-5 rounded-3xl bg-white border border-[#efe8dc] shadow-md space-y-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#0e9f8f]" />
-          <h3 className="text-xs font-condensed font-black uppercase tracking-wider text-[#16151a]">
-            Privacy, Legal &amp; Data Control
-          </h3>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0e9f8f]" />
+            <h3 className="text-xs font-condensed font-black uppercase tracking-wider text-[#16151a]">
+              Privacy, Security &amp; Data
+            </h3>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-[#0e9f8f]/12 text-[#0e9f8f] text-[10px] font-bold">
+            Protected
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+          <div className="p-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-center text-[#16151a]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#0e9f8f] mx-auto mb-0.5" />
+            Private Lock
+          </div>
+          <div className="p-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-center text-[#16151a]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#0e9f8f] mx-auto mb-0.5" />
+            HTTPS Only
+          </div>
+          <div className="p-2 rounded-xl bg-[#faf5ee] border border-[#efe8dc] text-center text-[#16151a]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#0e9f8f] mx-auto mb-0.5" />
+            No Ad Tracking
+          </div>
         </div>
         <p className="text-[11px] text-[#8a8578] leading-relaxed">
-          Manage your privacy policies, Health Connect disclosures, or permanently erase your local account and fitness data.
+          Manage your privacy policies, sign out across all phones and browsers, or permanently erase your account and data.
         </p>
         <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
           <a
@@ -1114,6 +1134,20 @@ export default function GymTrackProfileView({
             Data Info
           </a>
         </div>
+        {accountSession?.token && !isGuest && (
+          <button
+            type="button"
+            onClick={async () => {
+              await apiLogoutAccount().catch(() => {});
+              clearAllUserDataStorage();
+              showSunriseToast('Signed out on all devices');
+              window.location.reload();
+            }}
+            className="w-full py-2.5 rounded-xl bg-[#faf5ee] hover:bg-[#efe8dc] border border-[#efe8dc] text-[#16151a] text-xs font-bold transition-colors"
+          >
+            Sign Out All Devices
+          </button>
+        )}
         {deleteAccountError && (
           <div className="text-[11px] font-mono text-rose-600 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2">
             {deleteAccountError}

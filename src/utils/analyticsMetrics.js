@@ -189,7 +189,11 @@ export function computeAdherenceStats({
 }
 
 function escapeCsvCell(val) {
-  const str = String(val ?? '');
+  let str = String(val ?? '');
+  // Guard against spreadsheet formula injection (Excel / Google Sheets)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

@@ -2,6 +2,31 @@
 
 let lastQuotaToastAt = 0;
 
+export function generateSecureId(prefix = 'id', byteLength = 16) {
+  let hex = '';
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(byteLength);
+    globalThis.crypto.getRandomValues(bytes);
+    hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  } else {
+    hex = `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 14)}`;
+  }
+  return prefix ? `${prefix}_${hex}` : hex;
+}
+
+const UNSAFE_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeJsonObject(val, depth = 0) {
+  if (depth > 10 || val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map((item) => sanitizeJsonObject(item, depth + 1));
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (UNSAFE_JSON_KEYS.has(k)) continue;
+    out[k] = sanitizeJsonObject(v, depth + 1);
+  }
+  return out;
+}
+
 export function safeGetItem(key, fallback = null) {
   if (typeof window === 'undefined') return fallback;
   try {
@@ -125,13 +150,13 @@ export function validateTribeBackup(parsed) {
 
   for (const key of BACKUP_OBJECT_KEYS) {
     if (parsed[key] && typeof parsed[key] === 'object' && !Array.isArray(parsed[key])) {
-      clean[key] = parsed[key];
+      clean[key] = sanitizeJsonObject(parsed[key]);
       recognizedCount += 1;
     }
   }
   for (const key of BACKUP_ARRAY_KEYS) {
     if (Array.isArray(parsed[key])) {
-      clean[key] = parsed[key];
+      clean[key] = sanitizeJsonObject(parsed[key]);
       recognizedCount += 1;
     }
   }

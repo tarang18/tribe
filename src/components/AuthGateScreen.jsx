@@ -29,6 +29,7 @@ import {
 } from '../utils/apiClient';
 import { normalizeEmail } from '../utils/dailyReportFormatter';
 import { createFreshProfileSnapshot } from '../data/defaultData';
+import { generateSecureId } from '../utils/helpers';
 import {
   FlutterCard,
   AnimatedTribeLogo,
@@ -361,7 +362,7 @@ export default function AuthGateScreen({
     );
 
     if (isAndroidApp && authConfig.googleOAuthRedirectReady) {
-      const handoffId = `h_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      const handoffId = generateSecureId('h', 12);
       setGoogleBusy(true);
       startHandoffPolling(handoffId);
       window.location.href = getGoogleOAuthStartUrl({
@@ -573,6 +574,33 @@ export default function AuthGateScreen({
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {passcode.length > 0 && (() => {
+                const p = passcode.trim();
+                const score =
+                  (p.length >= 6 ? 1 : 0) +
+                  (p.length >= 10 || (/[A-Za-z]/.test(p) && /\d/.test(p)) ? 1 : 0) +
+                  (/[^A-Za-z0-9]/.test(p) && p.length >= 8 ? 1 : 0);
+                const label = score >= 3 ? 'Strong passcode' : score >= 2 ? 'Good passcode' : 'Short — 8+ chars with numbers is safer';
+                const color = score >= 3 ? '#0e9f8f' : score >= 2 ? '#d97706' : '#f43f5e';
+                return (
+                  <div className="mt-1.5 space-y-1">
+                    <div className="grid grid-cols-3 gap-1">
+                      {[1, 2, 3].map((idx) => (
+                        <div
+                          key={idx}
+                          className="h-1 rounded-full transition-colors"
+                          style={{
+                            backgroundColor: idx <= Math.max(1, score) ? color : 'rgba(148,140,126,0.25)'
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[10.5px] font-semibold" style={{ color }}>
+                      {label}
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
 
             <div>

@@ -1,7 +1,15 @@
 import tls from 'node:tls';
+import { randomBytes } from 'node:crypto';
+
+const SIMPLE_EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
 
 function sanitizeHeaderValue(val = '') {
   return String(val || '').replace(/[\r\n]+/g, ' ').trim();
+}
+
+function isValidEmailAddress(val = '') {
+  const s = sanitizeHeaderValue(val);
+  return s.length <= 254 && SIMPLE_EMAIL_RE.test(s);
 }
 
 function escapeDotStuffing(str = '') {
@@ -11,7 +19,7 @@ function escapeDotStuffing(str = '') {
 }
 
 function buildMimeMessage({ from, to, subject, text, html }) {
-  const boundary = `tribe_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const boundary = `tribe_${Date.now().toString(36)}_${randomBytes(8).toString('hex')}`;
   const cleanFrom = sanitizeHeaderValue(from);
   const cleanTo = sanitizeHeaderValue(to);
   const cleanSubject = sanitizeHeaderValue(subject);
@@ -155,8 +163,10 @@ export function sendSmtpTlsEmail({
         await sendCmd('AUTH LOGIN', [334]);
         await sendCmd(Buffer.from(user, 'utf8').toString('base64'), [334]);
         await sendCmd(Buffer.from(pass, 'utf8').toString('base64'), [235]);
-        await sendCmd(`MAIL FROM:<${user}>`, [250]);
-        await sendCmd(`RCPT TO:<${sanitizeHeaderValue(to)}>`, [250, 251]);
+        const safeRcpt = sanitizeHeaderValue(to);
+        if (!isValidEmailAddress(safeRcpt)) throw new Error('Invalid recipient email address.');
+        await sendCmd(`MAIL FROM:<${sanitizeHeaderValue(user)}>`, [250]);
+        await sendCmd(`RCPT TO:<${safeRcpt}>`, [250, 251]);
         await sendCmd('DATA', [354]);
         const mime = buildMimeMessage({ from, to, subject, text, html });
         await sendCmd(`${mime}\r\n.`, [250]);
@@ -185,8 +195,8 @@ export async function sendServerEmail({
   connectTls = tls.connect
 }) {
   const cleanTo = sanitizeHeaderValue(to);
-  if (!cleanTo) {
-    return { sent: false, provider: null, error: 'Missing recipient email address.' };
+  if (!cleanTo || !isValidEmailAddress(cleanTo)) {
+    return { sent: false, provider: null, error: 'Missing or invalid recipient email address.' };
   }
 
   const cfg = getEmailProviderStatus(env);

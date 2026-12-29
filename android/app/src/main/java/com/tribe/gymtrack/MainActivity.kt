@@ -120,6 +120,15 @@ class MainActivity : AppCompatActivity() {
             settings.textZoom = 100
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            @Suppress("DEPRECATION")
+            settings.allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            settings.allowUniversalAccessFromFileURLs = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                settings.safeBrowsingEnabled = true
+            }
         }
         try {
             val prefs = getSharedPreferences("gymtrack_native_steps", MODE_PRIVATE)
@@ -189,11 +198,15 @@ class MainActivity : AppCompatActivity() {
                     "vite-react-shadcn-ts.tribe-gymtrack.workers.dev",
                     "appassets.androidplatform.net"
                 )
-                if (inAppHosts.contains(host)) {
+                if (uri.scheme == "https" && inAppHosts.contains(host)) {
                     return false
                 }
+                val allowedExternalSchemes = setOf("https", "http", "mailto", "sms", "tel", "spotify", "market")
+                if (uri.scheme?.lowercase() !in allowedExternalSchemes) {
+                    return true
+                }
                 return try {
-                    if (uri.scheme == "http" || uri.scheme == "https") {
+                    if (uri.scheme == "https" || uri.scheme == "http") {
                         val chromeBarHex = if (isPhoneDarkMode()) "#0e1015" else "#faf5ee"
                         val colorParams = CustomTabColorSchemeParams.Builder()
                             .setToolbarColor(Color.parseColor(chromeBarHex))
@@ -253,8 +266,11 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
+                val originScheme = request.origin?.scheme ?: ""
                 val originHost = request.origin?.host ?: ""
-                val trustedOrigin = originHost == "tarang18.github.io" || originHost == "appassets.androidplatform.net"
+                val trustedOrigin =
+                    originScheme == "https" &&
+                    (originHost == "tarang18.github.io" || originHost == "appassets.androidplatform.net")
                 val wantsVideo = request.resources?.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) == true
                 if (!trustedOrigin || !wantsVideo) {
                     request.deny()
@@ -375,10 +391,10 @@ class MainActivity : AppCompatActivity() {
     private fun handleOAuthIntent(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "tribe" && data.host == "auth") {
-            data.getQueryParameter("googleTicket")?.let { pendingGoogleTicket = it }
-            data.getQueryParameter("googleError")?.let { pendingGoogleError = it }
-            data.getQueryParameter("spotify")?.let { pendingSpotifyStatus = it }
-            data.getQueryParameter("spotifyError")?.let { pendingSpotifyError = it }
+            data.getQueryParameter("googleTicket")?.take(2048)?.let { pendingGoogleTicket = it }
+            data.getQueryParameter("googleError")?.take(240)?.let { pendingGoogleError = it }
+            data.getQueryParameter("spotify")?.take(32)?.let { pendingSpotifyStatus = it }
+            data.getQueryParameter("spotifyError")?.take(240)?.let { pendingSpotifyError = it }
         }
     }
 

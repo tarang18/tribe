@@ -1,5 +1,6 @@
 import { get, put } from '@vercel/blob';
 import { handleApiRoute } from '../server/apiRouter.js';
+import { buildCorsHeaders, MAX_JSON_BODY_BYTES } from '../server/security.js';
 import { DEFAULT_DATABASE } from '../src/data/defaultData.js';
 
 const BLOB_PATH = 'gymtrack-db.json';
@@ -125,21 +126,25 @@ async function saveCloudDb(nextDb, scopeKey = 'default') {
   return saveCloudScope(nextDb, scopeKey);
 }
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
-};
-
 async function handleRequest(request) {
+  const headersObj = Object.fromEntries(request.headers.entries());
+  const corsHeaders = buildCorsHeaders(headersObj);
+
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  const contentLen = Number(request.headers.get('content-length') || 0);
+  if (contentLen > MAX_JSON_BODY_BYTES) {
+    return Response.json(
+      { error: 'Request payload too large' },
+      { status: 413, headers: corsHeaders }
+    );
   }
 
   const url = new URL(request.url);
   const rewrittenPath = url.searchParams.get('path');
   const pathname = rewrittenPath ? `/api/${rewrittenPath.replace(/^\/+/, '')}` : url.pathname;
-  const headersObj = Object.fromEntries(request.headers.entries());
 
   try {
     const result = await handleApiRoute({
@@ -150,8 +155,14 @@ async function handleRequest(request) {
       getBody: async () => {
         try {
           const text = await request.text();
+          if (text.length > MAX_JSON_BODY_BYTES) {
+            const err = new Error('Request payload too large');
+            err.statusCode = 413;
+            throw err;
+          }
           return text ? JSON.parse(text) : {};
-        } catch {
+        } catch (err) {
+          if (err?.statusCode === 413) throw err;
           return {};
         }
       },
@@ -165,7 +176,7 @@ async function handleRequest(request) {
       return new Response(result.html, {
         status: result.status || 200,
         headers: {
-          ...CORS_HEADERS,
+          ...corsHeaders,
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store'
         }
@@ -176,7 +187,7 @@ async function handleRequest(request) {
       return new Response(null, {
         status: result.status || 302,
         headers: {
-          ...CORS_HEADERS,
+          ...corsHeaders,
           Location: result.redirectUrl
         }
       });
@@ -184,13 +195,19 @@ async function handleRequest(request) {
 
     return Response.json(result.body, {
       status: result.status,
-      headers: CORS_HEADERS
+      headers: {
+        ...corsHeaders,
+        'Cache-Control': 'no-store'
+      }
     });
   } catch (err) {
+    if (err?.statusCode === 413) {
+      return Response.json({ error: err.message }, { status: 413, headers: corsHeaders });
+    }
     console.error('Vercel API error on', pathname, err);
     return Response.json(
-      { error: 'Internal Server Error', details: err?.message || 'Unknown error' },
-      { status: 500, headers: CORS_HEADERS }
+      { error: 'Internal Server Error' },
+      { status: 500, headers: corsHeaders }
     );
   }
 }

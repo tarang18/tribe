@@ -483,7 +483,7 @@ export async function handleSpotifyOAuthRoutes({
       };
     }
 
-    const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+    const resolved = await resolveAccountSession({ headers, searchParams, loadScope, allowQueryToken: true });
     if (!resolved.authenticated || !resolved.account?.id) {
       return { status: 401, body: { error: 'Sign in to your TRIBE profile first before connecting Spotify.' } };
     }
@@ -661,8 +661,8 @@ export async function handleSpotifyOAuthRoutes({
     const handoff = String(searchParams.get('handoff') || '')
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 64);
-    if (!handoff) {
-      return { status: 400, body: { error: 'Missing handoff ID.' } };
+    if (!handoff || handoff.length < 12) {
+      return { status: 400, body: { error: 'Invalid or missing handoff ID.' } };
     }
     const entry = await loadScope(`oauth_spotify_handoff_${handoff}`);
     if (!entry) {

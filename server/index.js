@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadDatabase, saveDatabase, loadScopedDatabase, saveScopedDatabase } from './database.js';
 import { handleApiRoute } from './apiRouter.js';
+import { buildCorsHeaders, MAX_JSON_BODY_BYTES, SECURITY_HEADERS } from './security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,7 +39,7 @@ function serveStaticFrontend(req, res, pathname) {
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  res.writeHead(200, { 'Content-Type': contentType });
+  res.writeHead(200, { 'Content-Type': contentType, ...SECURITY_HEADERS });
   if (req.method === 'HEAD') {
     res.end();
     return true;
@@ -47,26 +48,36 @@ function serveStaticFrontend(req, res, pathname) {
   return true;
 }
 
-function sendJSON(res, statusCode, data) {
+function sendJSON(res, statusCode, data, reqHeaders = {}) {
   res.writeHead(statusCode, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...buildCorsHeaders(reqHeaders)
   });
   res.end(JSON.stringify(data));
 }
 
 function parseBody(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
+    let bytes = 0;
+    const chunks = [];
     req.on('data', chunk => {
-      body += chunk.toString();
+      bytes += chunk.length;
+      if (bytes > MAX_JSON_BODY_BYTES) {
+        const err = new Error('Request payload too large');
+        err.statusCode = 413;
+        req.destroy(err);
+        return reject(err);
+      }
+      chunks.push(chunk);
     });
     req.on('end', () => {
       try {
+        const body = Buffer.concat(chunks).toString('utf8');
         resolve(body ? JSON.parse(body) : {});
-      } catch (err) {
+      } catch {
+        const err = new Error('Malformed JSON body');
+        err.statusCode = 400;
         reject(err);
       }
     });
@@ -76,11 +87,7 @@ function parseBody(req) {
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Tribe-Account, X-Tribe-Token'
-    });
+    res.writeHead(204, buildCorsHeaders(req.headers));
     return res.end();
   }
 
@@ -104,18 +111,18 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(result.status || 200, {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store',
-          'Access-Control-Allow-Origin': '*'
+          ...buildCorsHeaders(req.headers)
         });
         return res.end(result.html);
       }
       if (result.redirectUrl) {
         res.writeHead(result.status || 302, {
           Location: result.redirectUrl,
-          'Access-Control-Allow-Origin': '*'
+          ...buildCorsHeaders(req.headers)
         });
         return res.end();
       }
-      return sendJSON(res, result.status, result.body);
+      return sendJSON(res, result.status, result.body, req.headers);
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
@@ -124,10 +131,13 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    return sendJSON(res, 404, { error: 'Endpoint not found' });
+    return sendJSON(res, 404, { error: 'Endpoint not found' }, req.headers);
   } catch (err) {
+    if (err?.statusCode === 413 || err?.statusCode === 400) {
+      return sendJSON(res, err.statusCode, { error: err.message }, req.headers);
+    }
     console.error('Server error on', pathname, err);
-    return sendJSON(res, 500, { error: 'Internal Server Error', details: err.message });
+    return sendJSON(res, 500, { error: 'Internal Server Error' }, req.headers);
   }
 });
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { FLUTTER_SPRING } from './MotionPrimitives';
-import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/helpers';
+import { safeGetItem, safeSetItem, safeRemoveItem, generateSecureId } from '../utils/helpers';
 import {
   Music,
   Play,
@@ -58,6 +58,7 @@ import {
 
 const SPOTIFY_AUTH_KEY = 'gymtrack_spotify_oauth';
 const SPOTIFY_VERIFIER_KEY = 'gymtrack_spotify_pkce_verifier';
+const SPOTIFY_STATE_KEY = 'gymtrack_spotify_oauth_state';
 const SPOTIFY_CLIENT_KEY = 'gymtrack_spotify_client_id';
 const SPOTIFY_SCOPES = [
   'user-read-currently-playing',
@@ -673,15 +674,23 @@ export default function SpotifyMonitorCard({
     }
   }, []);
 
-  // Handle OAuth PKCE redirect callback
+  // Handle OAuth PKCE redirect callback (verifies random per-attempt CSRF state)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     const state = params.get('state');
     const oauthErr = params.get('error');
+    let expectedState = '';
+    try {
+      expectedState = window.sessionStorage.getItem(SPOTIFY_STATE_KEY) || '';
+    } catch {
+      expectedState = '';
+    }
+    const validState = Boolean(state && expectedState && state === expectedState);
 
-    if (state === 'gymtrack_spotify' && oauthErr) {
+    if (validState && oauthErr) {
+      try { window.sessionStorage.removeItem(SPOTIFY_STATE_KEY); } catch {}
       setErrorMsg(`Spotify authorization declined: ${oauthErr}`);
       params.delete('error');
       params.delete('state');
@@ -694,7 +703,20 @@ export default function SpotifyMonitorCard({
       return;
     }
 
-    if (code && state === 'gymtrack_spotify') {
+    if (code && state && !oauthErr) {
+      try { window.sessionStorage.removeItem(SPOTIFY_STATE_KEY); } catch {}
+      if (!validState) {
+        setErrorMsg('Spotify sign-in check expired — please tap Connect Spotify again.');
+        params.delete('code');
+        params.delete('state');
+        const nextSearch = params.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+        );
+        return;
+      }
       const verifier = safeGetItem(SPOTIFY_VERIFIER_KEY);
       const savedClientId = safeGetItem(SPOTIFY_CLIENT_KEY, '') || clientId;
       params.delete('code');
@@ -944,7 +966,7 @@ export default function SpotifyMonitorCard({
       setErrorMsg('One-tap Spotify sign-in is not ready yet — try Phone Direct or search below.');
       return;
     }
-    const handoffId = `sp_h_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const handoffId = generateSecureId('sp_h', 12);
     const startUrl = getSpotifyOAuthStartUrl({
       platform: isAndroidApp ? 'android' : 'web',
       returnTo: isAndroidApp
@@ -978,7 +1000,13 @@ export default function SpotifyMonitorCard({
     }
     safeSetItem(SPOTIFY_CLIENT_KEY, trimmed);
     const verifier = randomString(64);
+    const csrfState = randomString(32);
     safeSetItem(SPOTIFY_VERIFIER_KEY, verifier);
+    try {
+      window.sessionStorage.setItem(SPOTIFY_STATE_KEY, csrfState);
+    } catch {
+      // Fallback ignored if storage blocked
+    }
     const challenge = await pkceChallenge(verifier);
 
     const authUrl = new URL('https://accounts.spotify.com/authorize');
@@ -986,7 +1014,7 @@ export default function SpotifyMonitorCard({
     authUrl.searchParams.set('client_id', trimmed);
     authUrl.searchParams.set('scope', SPOTIFY_SCOPES);
     authUrl.searchParams.set('redirect_uri', redirectUri);
-    authUrl.searchParams.set('state', 'gymtrack_spotify');
+    authUrl.searchParams.set('state', csrfState);
     authUrl.searchParams.set('code_challenge_method', 'S256');
     authUrl.searchParams.set('code_challenge', challenge);
     window.location.href = authUrl.toString();

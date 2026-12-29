@@ -9,6 +9,7 @@ import {
 } from './cryptoVault.js';
 import { getSpotifyOAuthSettings } from './spotifyRouter.js';
 import { getEmailProviderStatus, sendServerEmail } from './mailer.js';
+import { checkRateLimit, getClientIp, isSafePublicHttpsUrl } from './security.js';
 import {
   normalizeEmail,
   normalizePhone,
@@ -81,29 +82,8 @@ function safeTokenMatch(provided, expected) {
   }
 }
 
-function isSafeHttpsUrl(rawUrl) {
-  try {
-    const u = new URL(rawUrl);
-    if (u.protocol !== 'https:') return false;
-    const host = u.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host.startsWith('127.') ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host === '0.0.0.0' ||
-      host === '::1' ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal')
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
+const isSafeHttpsUrl = isSafePublicHttpsUrl;
+const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 export function getServerCapabilities() {
   const emailStatus = getEmailProviderStatus(process.env);
@@ -170,16 +150,21 @@ async function loadAccountsIndex(loadScope) {
   return { accountsById: {}, emailToId: {}, phoneToId: {} };
 }
 
-export async function resolveAccountSession({ headers = {}, searchParams, loadScope }) {
+export async function resolveAccountSession({
+  headers = {},
+  searchParams,
+  loadScope,
+  allowQueryToken = false
+}) {
   const rawAccountId =
     headers['x-tribe-account'] ||
     headers['X-Tribe-Account'] ||
-    searchParams?.get('accountId') ||
+    (allowQueryToken ? searchParams?.get('accountId') : '') ||
     '';
   const rawToken =
     headers['x-tribe-token'] ||
     headers['X-Tribe-Token'] ||
-    searchParams?.get('token') ||
+    (allowQueryToken ? searchParams?.get('token') : '') ||
     '';
 
   const accountId = String(rawAccountId || '').trim();
@@ -189,7 +174,8 @@ export async function resolveAccountSession({ headers = {}, searchParams, loadSc
 
   const idx = await loadAccountsIndex(loadScope);
   const rec = idx.accountsById[accountId];
-  if (!rec || !safeTokenMatch(rawToken, rec.sessionToken)) {
+  const isExpired = Boolean(rec?.sessionExpiresAt && Date.now() > Number(rec.sessionExpiresAt));
+  if (!rec || isExpired || !safeTokenMatch(rawToken, rec.sessionToken)) {
     return {
       authenticated: false,
       errorStatus: 401,
@@ -390,8 +376,9 @@ export async function findOrCreateGoogleAccount({
   if (existingId && idx.accountsById[existingId]) {
     const rec = idx.accountsById[existingId];
     let dirty = false;
-    if (!rec.sessionToken) {
+    if (!rec.sessionToken || (rec.sessionExpiresAt && Date.now() > Number(rec.sessionExpiresAt))) {
       rec.sessionToken = randomBytes(24).toString('hex');
+      rec.sessionExpiresAt = Date.now() + SESSION_TTL_MS;
       dirty = true;
     }
     if (picture && rec.avatarUrl !== picture) {
@@ -511,6 +498,7 @@ export async function findOrCreateGoogleAccount({
     passcodeSalt: salt,
     passcodeHash: hash,
     sessionToken,
+    sessionExpiresAt: Date.now() + SESSION_TTL_MS,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -621,6 +609,10 @@ export async function handleAccountAndReportRoutes({
 
   // 0b. Direct Google Identity Services / Access Token Login & Auto Profile Creation
   if (pathname === '/api/auth/google' && method === 'POST') {
+    const ipLimit = checkRateLimit('google_login_ip', getClientIp(headers), { limit: 20, windowMs: 10 * 60_000 });
+    if (!ipLimit.allowed) {
+      return { status: 429, body: { error: `Too many sign-in attempts. Please wait ${ipLimit.retryAfterSec}s.` } };
+    }
     const cfg = getGoogleOAuthSettings(headers);
     if (!cfg.googleEnabled) {
       return {
@@ -847,8 +839,8 @@ export async function handleAccountAndReportRoutes({
     const handoff = String(searchParams?.get('handoff') || '')
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 64);
-    if (!handoff) {
-      return { status: 400, body: { error: 'Missing handoff ID.' } };
+    if (!handoff || handoff.length < 12) {
+      return { status: 400, body: { error: 'Invalid or missing handoff ID.' } };
     }
     const entry = await loadScope(`oauth_handoff_${handoff}`);
     if (!entry) {
@@ -869,6 +861,10 @@ export async function handleAccountAndReportRoutes({
 
   // 0e. One-Time Ticket Exchange after Redirect OAuth
   if (pathname === '/api/auth/google/exchange' && method === 'POST') {
+    const exLimit = checkRateLimit('google_exchange_ip', getClientIp(headers), { limit: 20, windowMs: 10 * 60_000 });
+    if (!exLimit.allowed) {
+      return { status: 429, body: { error: `Too many sign-in attempts. Please wait ${exLimit.retryAfterSec}s.` } };
+    }
     const body = await getBody();
     const ticket = String(body.ticket || '').trim();
     if (!ticket) {
@@ -956,11 +952,19 @@ export async function handleAccountAndReportRoutes({
 
   // B. Login or create persistent Gmail / Mobile Number vault
   if (pathname === '/api/auth/login' && method === 'POST') {
+    const clientIp = getClientIp(headers);
+    const ipLimit = checkRateLimit('auth_login_ip', clientIp, { limit: 15, windowMs: 10 * 60_000 });
+    if (!ipLimit.allowed) {
+      return {
+        status: 429,
+        body: { error: `Too many sign-in attempts. Please wait ${ipLimit.retryAfterSec}s and try again.` }
+      };
+    }
     const body = await getBody();
     const gmail = normalizeEmail(body.gmail || body.email);
     const phone = normalizePhone(body.phone || body.mobile);
     const phoneDigits = phoneDigitsOnly(phone);
-    const passcode = String(body.passcode || '').trim();
+    const passcode = typeof body.passcode === 'string' ? body.passcode.trim() : '';
     const mode = body.mode || 'auto'; // 'auto' | 'login' | 'register'
 
     if (!gmail && !phone) {
@@ -969,10 +973,18 @@ export async function handleAccountAndReportRoutes({
         body: { error: 'Enter a valid Gmail/email address or mobile number (8-15 digits).' }
       };
     }
-    if (passcode.length < 4 || passcode.length > 32) {
+    if (passcode.length < 4 || passcode.length > 64) {
       return {
         status: 400,
-        body: { error: 'Passcode must be 4-32 characters to protect your fitness logs.' }
+        body: { error: 'Passcode must be 4-64 characters to protect your fitness logs.' }
+      };
+    }
+    const acctKey = gmail || phoneDigits;
+    const acctLimit = checkRateLimit('auth_login_acct', acctKey, { limit: 10, windowMs: 15 * 60_000 });
+    if (!acctLimit.allowed) {
+      return {
+        status: 429,
+        body: { error: `This account is temporarily locked after too many tries. Wait ${acctLimit.retryAfterSec}s.` }
       };
     }
 
@@ -1016,8 +1028,9 @@ export async function handleAccountAndReportRoutes({
         indexPhoneKeys(idx, phone, rec.id);
         indexChanged = true;
       }
-      if (!rec.sessionToken) {
+      if (!rec.sessionToken || (rec.sessionExpiresAt && Date.now() > Number(rec.sessionExpiresAt))) {
         rec.sessionToken = randomBytes(24).toString('hex');
+        rec.sessionExpiresAt = Date.now() + SESSION_TTL_MS;
         indexChanged = true;
       }
       if (indexChanged) {
@@ -1171,6 +1184,26 @@ function formatDisplayNameFromEmail(gmail) {
     });
   }
 
+  // B2. Server-side Sign Out / Revoke All Sessions (rotates session token immediately)
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    return withScopeLock(ACCOUNTS_INDEX_SCOPE, async () => {
+      const resolved = await resolveAccountSession({ headers, searchParams, loadScope });
+      if (resolved.errorStatus) {
+        return { status: resolved.errorStatus, body: resolved.errorBody };
+      }
+      if (!resolved.authenticated || !resolved.account) {
+        return { status: 200, body: { success: true } };
+      }
+      const idx = resolved.index;
+      const rec = resolved.account;
+      rec.sessionToken = randomBytes(24).toString('hex');
+      rec.sessionExpiresAt = Date.now() + SESSION_TTL_MS;
+      rec.updatedAt = new Date().toISOString();
+      await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
+      return { status: 200, body: { success: true, message: 'Signed out from all devices.' } };
+    });
+  }
+
   // C. Update linked Gmail / Mobile Number / delivery settings (requires session)
   if (pathname === '/api/auth/contact' && method === 'POST') {
     const body = await getBody();
@@ -1276,6 +1309,8 @@ function formatDisplayNameFromEmail(gmail) {
 
     const savedIdx = await saveScope(idx, ACCOUNTS_INDEX_SCOPE);
     await saveScope(null, `acct_${rec.id}`);
+    await saveScope(null, `spotify_secret_${rec.id}`);
+    await saveScope(null, `google_secret_${rec.id}`);
     if (savedIdx === false) {
       return { status: 500, body: { error: 'Could not delete account right now. Please try again.' } };
     }
@@ -1299,6 +1334,10 @@ function formatDisplayNameFromEmail(gmail) {
     }
     if (!resolved.authenticated || !resolved.account) {
       return { status: 401, body: { error: 'Sign in with Gmail first.' } };
+    }
+    const sendLimit = checkRateLimit('report_send', resolved.account.id, { limit: 10, windowMs: 10 * 60_000 });
+    if (!sendLimit.allowed) {
+      return { status: 429, body: { error: `Too many report emails sent. Please wait ${sendLimit.retryAfterSec}s.` } };
     }
     const body = await getBody();
     const scopeKey = resolved.scopeKey;
@@ -1446,6 +1485,7 @@ async function dispatchDailyReport({
       try {
         const whRes = await fetchFn(webhookTarget, {
           method: 'POST',
+          redirect: 'manual',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             event: auto ? 'tribe.daily_report_auto' : 'tribe.daily_report',
@@ -1519,6 +1559,10 @@ async function dispatchDailyReport({
     }
     if (!resolved.authenticated || !resolved.account) {
       return { status: 401, body: { error: 'Sign in with Gmail first.' } };
+    }
+    const sendLimit = checkRateLimit('report_send', resolved.account.id, { limit: 10, windowMs: 10 * 60_000 });
+    if (!sendLimit.allowed) {
+      return { status: 429, body: { error: `Too many report emails sent. Please wait ${sendLimit.retryAfterSec}s.` } };
     }
     const body = await getBody();
     const scopeKey = resolved.scopeKey;

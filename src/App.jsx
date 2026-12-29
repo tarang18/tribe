@@ -44,7 +44,8 @@ import {
   apiFetchSpotifyLive,
   apiSendDailyReport,
   getStoredAccountSession,
-  clearAllUserDataStorage
+  clearAllUserDataStorage,
+  apiLogoutAccount
 } from './utils/apiClient';
 import { createFreshProfileSnapshot } from './data/defaultData';
 import { buildDailyReport, getTodayIsoDate } from './utils/dailyReportFormatter';
@@ -529,6 +530,8 @@ export default function App() {
   const localMutationEpochRef = useRef(0);
 
   const handleSignOut = useCallback(() => {
+    // Revoke session token on the backend before wiping local state
+    apiLogoutAccount().catch(() => {});
     if (syncTimerRef.current) {
       clearTimeout(syncTimerRef.current);
       syncTimerRef.current = null;

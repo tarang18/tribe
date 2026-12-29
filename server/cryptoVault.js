@@ -1,13 +1,23 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-function deriveVaultKey() {
+function resolveMasterSecret() {
   const secret =
     process.env.TRIBE_TOKEN_ENCRYPTION_KEY ||
     process.env.GOOGLE_CLIENT_SECRET ||
     process.env.SPOTIFY_CLIENT_SECRET ||
     process.env.BLOB_READ_WRITE_TOKEN ||
-    'tribe-local-dev-vault-key-change-in-prod';
-  return createHash('sha256').update(String(secret)).digest();
+    '';
+  if (secret) return String(secret);
+  const isProd = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+  if (isProd) {
+    throw new Error('Server encryption secret is not configured. Set TRIBE_TOKEN_ENCRYPTION_KEY in environment.');
+  }
+  return 'tribe-local-dev-vault-key-change-in-prod';
+}
+
+function deriveVaultKey(purpose = 'aes-vault-v1') {
+  const master = resolveMasterSecret();
+  return createHmac('sha256', master).update(`tribe:${purpose}`).digest();
 }
 
 export function encryptSecretJson(payload) {
@@ -60,7 +70,7 @@ export function safeEqualStrings(a, b) {
 }
 
 export function signHmacState(payloadObj) {
-  const secret = deriveVaultKey();
+  const secret = deriveVaultKey('oauth-state-hmac-v1');
   const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
   const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
@@ -68,8 +78,10 @@ export function signHmacState(payloadObj) {
 
 export function verifyHmacState(stateStr) {
   if (!stateStr || typeof stateStr !== 'string' || !stateStr.includes('.')) return null;
-  const [encoded, sig] = stateStr.split('.');
-  const secret = deriveVaultKey();
+  const parts = stateStr.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const secret = deriveVaultKey('oauth-state-hmac-v1');
   const expectedSig = createHmac('sha256', secret).update(encoded).digest('base64url');
   if (!safeEqualStrings(sig, expectedSig)) return null;
   try {
@@ -85,6 +97,7 @@ function escapeHtmlAttr(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
