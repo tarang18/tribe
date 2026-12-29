@@ -902,6 +902,15 @@ export async function handleSpotifyOAuthRoutes({
     const topArtistsJson = topArtistsRes.ok ? await topArtistsRes.json().catch(() => ({})) : {};
     const recentJson = recentRes.ok ? await recentRes.json().catch(() => ({})) : {};
 
+    const warnings = [];
+    const scopeReconnectRequired = topTracksRes.status === 403 || topArtistsRes.status === 403;
+    if (topTracksRes.status === 403 || topArtistsRes.status === 403) {
+      warnings.push('Reconnect Spotify once to allow Top Songs & Top Artists for this month.');
+    }
+    if (recentRes.status === 403) {
+      warnings.push('Reconnect Spotify once to allow recently played history sync.');
+    }
+
     const topTracks = (topTracksJson.items || [])
       .map((item) => normalizeSpotifyTrackItem(item, { isPlaying: false, progressMs: 0 }))
       .filter(Boolean);
@@ -934,7 +943,26 @@ export async function handleSpotifyOAuthRoutes({
       monthlyWindow: 'short_term',
       monthlySyncedAt: syncedAt
     };
+    if (Array.isArray(db.profiles) && db.activeProfileId) {
+      db.profiles = db.profiles.map((p) =>
+        p.id === db.activeProfileId && p.data
+          ? {
+              ...p,
+              data: {
+                ...p.data,
+                spotifyState: db.spotifyState,
+                musicStats: db.musicStats
+              }
+            }
+          : p
+      );
+    }
     await saveScope(db, resolved.scopeKey);
+
+    const currentMonthPrefix = syncedAt.slice(0, 7);
+    const recentCountThisMonth = recentTracks.filter(
+      (r) => typeof r.playedAt === 'string' && r.playedAt.startsWith(currentMonthPrefix)
+    ).length;
 
     return {
       status: 200,
@@ -943,9 +971,12 @@ export async function handleSpotifyOAuthRoutes({
         monthlyWindow: 'short_term',
         monthlySyncedAt: syncedAt,
         addedRecentPlays: backfilled.addedCount,
+        recentCountThisMonth,
         topTracks: db.spotifyState.topTracks,
         topArtists: db.spotifyState.topArtists,
         recentCount: recentTracks.length,
+        scopeReconnectRequired,
+        warnings,
         musicStats: db.musicStats
       }
     };
@@ -1267,6 +1298,9 @@ export async function handleSpotifyOAuthRoutes({
       playlists: [],
       recentTracks: [],
       topTracks: [],
+      topArtists: [],
+      monthlyWindow: null,
+      monthlySyncedAt: null,
       lastSyncedAt: new Date().toISOString()
     };
     if (Array.isArray(db.profiles) && db.activeProfileId) {

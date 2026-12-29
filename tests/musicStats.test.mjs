@@ -6,13 +6,15 @@ import {
   getMonthWrappedSummary,
   shouldShowMonthlyWrappedBanner,
   formatMonthlyWrappedShareText,
+  formatListenDuration,
   clearMonthStats,
   getMusicStatsSyncKey,
   mergeMusicStats,
   mergeRecentPlaysIntoMusicStats,
-  importSpotifyExtendedHistoryJson
+  importSpotifyExtendedHistoryJson,
+  buildWrappedDisplayData
 } from '../src/utils/musicStats.js';
-import { fetchCompleteSpotifyData } from '../server/spotifyRouter.js';
+import { fetchCompleteSpotifyData, handleSpotifyOAuthRoutes } from '../server/spotifyRouter.js';
 
 test('recordListeningTick counts new songs once and tracks real elapsed minutes accurately without double-counting', () => {
   let stats = createEmptyMusicStats();
@@ -219,4 +221,91 @@ test('fetchCompleteSpotifyData requests limit=50 recent plays plus short_term to
   assert.equal(data.topArtists[0].name, 'Eminem');
   assert.equal(data.topArtists[0].genres[0], 'hip hop');
   assert.equal(data.topTracks[0].title, 'Lose Yourself');
+});
+
+test('mergeRecentPlaysIntoMusicStats avoids double-counting live-tracked plays and formats sub-minute durations', () => {
+  assert.equal(formatListenDuration(0), '0 min');
+  assert.equal(formatListenDuration(25_000), '<1 min');
+  assert.equal(formatListenDuration(125_000), '2 min');
+
+  const liveAt = Date.parse('2026-12-28T10:00:00.000Z');
+  let stats = recordListeningTick(
+    createEmptyMusicStats(),
+    { id: 'dup1', title: 'Numb', artist: 'Linkin Park', isPlaying: true, progressMs: 1000 },
+    liveAt
+  ).stats;
+  stats = recordListeningTick(
+    stats,
+    { id: 'dup1', title: 'Numb', artist: 'Linkin Park', isPlaying: true, progressMs: 41000 },
+    liveAt + 40_000
+  ).stats;
+  assert.equal(stats.months['2026-12'].totalPlays, 1);
+  assert.equal(stats.months['2026-12'].totalMs, 40_000);
+
+  // Same track returned in Spotify recently-played 3 minutes later should NOT add a second play
+  const merged = mergeRecentPlaysIntoMusicStats(stats, [
+    { id: 'dup1', title: 'Numb', artist: 'Linkin Park', durationMs: 185_000, playedAt: '2026-12-28T10:03:00.000Z' }
+  ]);
+  assert.equal(merged.stats.months['2026-12'].totalPlays, 1);
+  assert.equal(merged.stats.months['2026-12'].totalMs, 185_000);
+});
+
+test('buildWrappedDisplayData keeps Spotify top charts visible even with zero tracked plays and share text includes them', () => {
+  const emptySummary = getMonthWrappedSummary(createEmptyMusicStats(), '2026-12');
+  const display = buildWrappedDisplayData(
+    emptySummary,
+    {
+      topTracks: [{ id: 't1', title: 'Starboy', artist: 'The Weeknd', durationMs: 230_000 }],
+      topArtists: [{ id: 'a1', name: 'The Weeknd', genres: ['pop'] }]
+    },
+    { isCurrentMonth: true, rankSource: 'tracked' }
+  );
+  assert.equal(display.hasAnyContent, true);
+  assert.equal(display.useSpotifyRanking, true);
+  assert.equal(display.displayedTopSongs[0].title, 'Starboy');
+  assert.equal(display.topGenre, 'pop');
+  const share = formatMonthlyWrappedShareText(emptySummary, 'Tarang', display);
+  assert.match(share, /Starboy/);
+  assert.match(share, /The Weeknd/);
+});
+
+test('importSpotifyExtendedHistoryJson accepts timestamps with seconds', () => {
+  const res = importSpotifyExtendedHistoryJson(createEmptyMusicStats(), [
+    { endTime: '2026-12-10 14:25:30', msPlayed: 180_000, trackName: 'Run It', artistName: 'DJ Pace' }
+  ]);
+  assert.equal(res.importedPlays, 1);
+  assert.equal(res.stats.months['2026-12'].totalPlays, 1);
+});
+
+test('/api/integrations/spotify/monthly surfaces 403 scopeReconnectRequired cleanly and syncs active profile', async () => {
+  const scopes = new Map();
+  const acctId = 'u_test';
+  const { encryptSecretJson } = await import('../server/cryptoVault.js');
+  scopes.set(`spotify_secret_${acctId}`, encryptSecretJson({ accessToken: 'tok', refreshToken: '', expiresAt: Date.now() + 60_000 }));
+  scopes.set(`acct_${acctId}`, {
+    activeProfileId: 'p1',
+    profiles: [{ id: 'p1', data: { spotifyState: {}, musicStats: createEmptyMusicStats() } }],
+    spotifyState: {},
+    musicStats: createEmptyMusicStats()
+  });
+
+  const res = await handleSpotifyOAuthRoutes({
+    pathname: '/api/integrations/spotify/monthly',
+    method: 'GET',
+    loadScope: async (k) => scopes.get(k) || null,
+    saveScope: async (v, k) => { scopes.set(k, v); },
+    resolveAccountSession: async () => ({
+      authenticated: true,
+      account: { id: acctId, name: 'Tarang' },
+      scopeKey: `acct_${acctId}`
+    }),
+    fetchFn: async (url) => {
+      if (String(url).includes('/top/')) return { ok: false, status: 403, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ items: [] }) };
+    }
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.scopeReconnectRequired, true);
+  assert.ok(res.body.warnings.length > 0);
+  assert.ok(scopes.get(`acct_${acctId}`).profiles[0].data.spotifyState.monthlySyncedAt);
 });

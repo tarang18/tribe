@@ -1,27 +1,25 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Music,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Share2,
   Check,
   Clock,
-  Disc3,
-  Users,
   Calendar,
-  Flame,
   Trash2,
-  Crown,
-  Headphones,
-  Zap,
   RefreshCw,
-  Upload
+  Upload,
+  Download,
+  Play,
+  Pause,
+  AlertCircle
 } from 'lucide-react';
 import {
+  buildWrappedDisplayData,
   clearMonthStats,
   formatMonthlyWrappedShareText,
   getMonthKey,
@@ -33,108 +31,247 @@ import {
   saveMusicStats,
   MUSIC_STATS_EVENT
 } from '../utils/musicStats';
+import { renderMonthlyWrappedPosterBlob } from '../utils/wrappedPoster';
 import { apiFetchSpotifyMonthly } from '../utils/apiClient';
 import { showSunriseToast } from '../utils/celebrate';
-import { FLUTTER_SPRING, FLUTTER_BOUNCE, AnimatedCounter } from './MotionPrimitives';
+import { FLUTTER_SPRING, AnimatedCounter } from './MotionPrimitives';
 import ConfirmDialog from './ConfirmDialog';
 
 const SLIDE_COUNT = 5;
-const SLIDE_LABELS = ['Sound', 'Top Tracks', 'Artists', 'Your Vibe', 'Poster'];
+const SLIDE_DURATION_MS = 6500;
+const SLIDE_LABELS = ['Summary', 'Top Songs', 'Top Artists', 'Your Vibe', 'Share Card'];
 
-// Distinct Midnight Aurora / Neon Poster themes per story slide
+// Authentic flat, high-contrast Wrapped color-block themes (zero muddy glow slop)
 const SLIDE_THEMES = [
   {
-    bg: 'radial-gradient(120% 80% at 88% 12%, rgba(255,59,141,0.42), transparent 55%), radial-gradient(100% 80% at 8% 92%, rgba(139,92,246,0.48), transparent 58%), linear-gradient(160deg, #0b0816 0%, #170e2e 52%, #0d1626 100%)',
-    accent: '#ccff00',
-    accentText: '#0b0816',
-    tag: 'WRAPPED EDITION'
+    bg: '#121212',
+    ink: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.68)',
+    accent: '#1ED760',
+    accentInk: '#000000',
+    secondary: '#2E22D8',
+    surface: '#1C1C1C',
+    border: 'rgba(255,255,255,0.14)',
+    trackBg: 'rgba(255,255,255,0.22)',
+    barFill: '#1ED760',
+    pillActiveBg: '#1ED760',
+    pillActiveInk: '#000000',
+    pillIdleBg: 'rgba(255,255,255,0.10)',
+    pillIdleInk: '#FFFFFF',
+    ribbonA: '#1ED760',
+    ribbonB: '#169C46',
+    ribbonC: '#2E22D8',
+    tag: 'WRAPPED'
   },
   {
-    bg: 'radial-gradient(110% 80% at 85% 15%, rgba(255,59,141,0.48), transparent 55%), radial-gradient(95% 75% at 15% 88%, rgba(204,255,0,0.20), transparent 60%), linear-gradient(165deg, #160717 0%, #2b0b29 52%, #0d0a1a 100%)',
-    accent: '#ff3b8d',
-    accentText: '#ffffff',
-    tag: 'ON HEAVY REPEAT'
+    bg: '#1ED760',
+    ink: '#000000',
+    muted: 'rgba(0,0,0,0.68)',
+    accent: '#000000',
+    accentInk: '#1ED760',
+    secondary: '#FFFFFF',
+    surface: 'rgba(0,0,0,0.08)',
+    border: 'rgba(0,0,0,0.16)',
+    trackBg: 'rgba(0,0,0,0.2)',
+    barFill: '#000000',
+    pillActiveBg: '#000000',
+    pillActiveInk: '#1ED760',
+    pillIdleBg: 'rgba(0,0,0,0.10)',
+    pillIdleInk: '#000000',
+    ribbonA: '#000000',
+    ribbonB: '#14A64A',
+    ribbonC: '#FFD22E',
+    tag: 'TOP SONGS'
   },
   {
-    bg: 'radial-gradient(110% 80% at 20% 10%, rgba(139,92,246,0.55), transparent 56%), radial-gradient(95% 75% at 90% 90%, rgba(34,211,238,0.36), transparent 58%), linear-gradient(165deg, #12092b 0%, #1d1145 50%, #092030 100%)',
-    accent: '#22d3ee',
-    accentText: '#07141d',
-    tag: 'SOUNDTRACK LEADERS'
+    bg: '#2E22D8',
+    ink: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.76)',
+    accent: '#FFD22E',
+    accentInk: '#000000',
+    secondary: '#1ED760',
+    surface: 'rgba(0,0,0,0.22)',
+    border: 'rgba(255,255,255,0.2)',
+    trackBg: 'rgba(255,255,255,0.24)',
+    barFill: '#FFD22E',
+    pillActiveBg: '#FFD22E',
+    pillActiveInk: '#000000',
+    pillIdleBg: 'rgba(255,255,255,0.14)',
+    pillIdleInk: '#FFFFFF',
+    ribbonA: '#FFD22E',
+    ribbonB: '#1ED760',
+    ribbonC: '#FF4A22',
+    tag: 'TOP ARTISTS'
   },
   {
-    bg: 'radial-gradient(110% 80% at 80% 14%, rgba(34,211,238,0.38), transparent 56%), radial-gradient(95% 80% at 10% 92%, rgba(204,255,0,0.24), transparent 58%), linear-gradient(165deg, #071923 0%, #0e2433 50%, #1a1033 100%)',
-    accent: '#ccff00',
-    accentText: '#0b0816',
-    tag: 'AUDIO PERSONALITY'
+    bg: '#FF4A22',
+    ink: '#121212',
+    muted: 'rgba(18,18,18,0.74)',
+    accent: '#121212',
+    accentInk: '#FFE45E',
+    secondary: '#FFE45E',
+    surface: 'rgba(18,18,18,0.10)',
+    border: 'rgba(18,18,18,0.18)',
+    trackBg: 'rgba(18,18,18,0.22)',
+    barFill: '#121212',
+    pillActiveBg: '#121212',
+    pillActiveInk: '#FFE45E',
+    pillIdleBg: 'rgba(18,18,18,0.12)',
+    pillIdleInk: '#121212',
+    ribbonA: '#121212',
+    ribbonB: '#FFE45E',
+    ribbonC: '#FFFFFF',
+    tag: 'LISTENING VIBE'
   },
   {
-    bg: 'radial-gradient(120% 85% at 18% 8%, rgba(255,59,141,0.35), transparent 56%), radial-gradient(100% 80% at 86% 90%, rgba(34,211,238,0.32), transparent 58%), linear-gradient(165deg, #0b0816 0%, #140f26 52%, #0b1822 100%)',
-    accent: '#ccff00',
-    accentText: '#0b0816',
-    tag: 'COLLECTIBLE CARD'
+    bg: '#121212',
+    ink: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.68)',
+    accent: '#1ED760',
+    accentInk: '#000000',
+    secondary: '#FF4A22',
+    surface: '#1C1C1C',
+    border: 'rgba(255,255,255,0.14)',
+    trackBg: 'rgba(255,255,255,0.22)',
+    barFill: '#1ED760',
+    pillActiveBg: '#1ED760',
+    pillActiveInk: '#000000',
+    pillIdleBg: 'rgba(255,255,255,0.10)',
+    pillIdleInk: '#FFFFFF',
+    ribbonA: '#1ED760',
+    ribbonB: '#2E22D8',
+    ribbonC: '#FF4A22',
+    tag: 'SHARE CARD'
   }
 ];
 
-const ARTIST_BAR_GRADIENTS = [
-  'linear-gradient(90deg, #ccff00 0%, #22d3ee 100%)',
-  'linear-gradient(90deg, #ff3b8d 0%, #a855f7 100%)',
-  'linear-gradient(90deg, #22d3ee 0%, #6366f1 100%)',
-  'linear-gradient(90deg, #f472b6 0%, #fb7185 100%)',
-  'linear-gradient(90deg, #a78bfa 0%, #38bdf8 100%)'
-];
+const ARTIST_BAR_COLORS = ['#FFD22E', '#1ED760', '#FFFFFF', '#FF6B9D', '#7DD3FC'];
 
-function WaveformBackdrop({ color = '#ccff00', opacity = 0.16 }) {
+function WrappedRibbons({ slideIdx, theme }) {
+  if (slideIdx === 1) {
+    return (
+      <svg
+        viewBox="0 0 420 680"
+        className="pointer-events-none absolute inset-0 w-full h-full"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path d="M270 -20 C340 80, 440 60, 450 180 L450 -20 Z" fill={theme.ribbonA} opacity="0.16" />
+        <circle cx="-18" cy="600" r="130" fill={theme.ribbonA} opacity="0.12" />
+        <path
+          d="M-30 510 Q 90 430, 190 520 T 450 470"
+          fill="none"
+          stroke={theme.ribbonA}
+          strokeWidth="26"
+          opacity="0.08"
+        />
+      </svg>
+    );
+  }
+  if (slideIdx === 2) {
+    return (
+      <svg
+        viewBox="0 0 420 680"
+        className="pointer-events-none absolute inset-0 w-full h-full"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path d="M-20 0 L240 0 C180 120, 60 90, -20 210 Z" fill={theme.ribbonA} opacity="0.22" />
+        <circle cx="408" cy="540" r="126" fill={theme.ribbonB} opacity="0.24" />
+        <path
+          d="M280 0 C310 140, 410 160, 440 280"
+          fill="none"
+          stroke={theme.ribbonC}
+          strokeWidth="24"
+          opacity="0.34"
+        />
+      </svg>
+    );
+  }
+  if (slideIdx === 3) {
+    return (
+      <svg
+        viewBox="0 0 420 680"
+        className="pointer-events-none absolute inset-0 w-full h-full"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path d="M290 0 L440 0 L440 220 C350 180, 320 90, 290 0 Z" fill={theme.ribbonB} opacity="0.42" />
+        <circle cx="24" cy="635" r="118" fill={theme.ribbonA} opacity="0.16" />
+        <path
+          d="M-20 180 Q 110 120, 210 190 T 440 155"
+          fill="none"
+          stroke={theme.ribbonA}
+          strokeWidth="18"
+          opacity="0.1"
+        />
+      </svg>
+    );
+  }
+  // Slides 0 & 4: Iconic black + Spotify Green geometric ribbons
   return (
     <svg
-      viewBox="0 0 400 120"
-      className="pointer-events-none select-none w-full h-24 absolute bottom-0 left-0 right-0"
-      style={{ opacity }}
+      viewBox="0 0 420 680"
+      className="pointer-events-none absolute inset-0 w-full h-full"
+      preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      preserveAspectRatio="none"
     >
+      <path d="M-20 -10 L300 -10 C250 110, 120 70, 50 190 C10 250, -10 265, -20 280 Z" fill={theme.ribbonA} opacity="0.22" />
+      <path d="M235 -10 L440 -10 L440 165 C365 120, 310 55, 235 -10 Z" fill={theme.ribbonC} opacity="0.52" />
+      <circle cx="408" cy="112" r="30" fill={slideIdx === 4 ? '#FF4A22' : '#FFD22E'} opacity="0.92" />
       <path
-        d="M0 78 Q 40 28, 80 72 T 160 64 T 240 50 T 320 68 T 400 44 L 400 120 L 0 120 Z"
-        fill={color}
-        fillOpacity="0.26"
-      />
-      <path
-        d="M0 86 Q 50 48, 100 80 T 200 58 T 300 76 T 400 56"
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeOpacity="0.7"
+        d="M-10 615 Q 110 560, 230 625 T 440 590 L440 700 L-10 700 Z"
+        fill={theme.ribbonA}
+        opacity="0.18"
       />
     </svg>
   );
 }
 
-function NeonVinylDisc({ art, title = '', size = 'lg' }) {
-  const dim = size === 'lg' ? 'w-20 h-20' : 'w-11 h-11';
+function WrappedMiniMark({ color = '#1ED760', bg = '#000000' }) {
+  return (
+    <span
+      className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+      style={{ backgroundColor: bg }}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+        <path d="M4.5 9.2c4.8-1.4 10.7-1 15 1.3" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M6 13.3c4-1 8.6-.7 12.1 1.2" stroke={color} strokeWidth="2.1" strokeLinecap="round" />
+        <path d="M7.6 17c2.9-.7 6.3-.5 8.9.9" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
+function CoverSquare({ art, title = '♪', size = 'lg', accent = '#FFD22E', bg = '#121212', ink = '#FFFFFF' }) {
+  const dim = size === 'lg' ? 'w-20 h-20 rounded-xl' : size === 'md' ? 'w-14 h-14 rounded-lg' : 'w-11 h-11 rounded-lg';
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    setBroken(false);
+  }, [art]);
+
   const monogram = String(title || '♪').trim().slice(0, 1).toUpperCase() || '♪';
   return (
-    <div className={`relative ${dim} shrink-0 flex items-center justify-center`}>
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
-        className="absolute inset-0 rounded-full p-[2px]"
-        style={{
-          background: 'conic-gradient(from 0deg, #ccff00, #ff3b8d, #8b5cf6, #22d3ee, #ccff00)'
-        }}
-      >
-        <div className="w-full h-full rounded-full bg-[#0d0a1a] flex items-center justify-center overflow-hidden">
-          {art ? (
-            <img src={art} alt={title} className="w-full h-full object-cover rounded-full" />
-          ) : (
-            <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2a1245] via-[#130b24] to-[#0a2533] flex items-center justify-center text-[#ccff00] font-condensed font-black text-2xl">
-              {monogram}
-            </div>
-          )}
-        </div>
-      </motion.div>
-      {art && (
-        <div
-          className={`${size === 'lg' ? 'w-4 h-4' : 'w-2.5 h-2.5'} rounded-full bg-[#0b0816] border border-white/60 relative z-10`}
+    <div
+      className={`relative ${dim} shrink-0 overflow-hidden flex items-center justify-center font-black`}
+      style={{
+        backgroundColor: bg,
+        color: ink,
+        boxShadow: size === 'lg' ? `6px 6px 0 ${accent}` : 'none'
+      }}
+    >
+      {art && !broken ? (
+        <img
+          src={art}
+          alt={title}
+          onError={() => setBroken(true)}
+          className="w-full h-full object-cover"
         />
+      ) : (
+        <span className={size === 'lg' ? 'text-3xl' : size === 'md' ? 'text-xl' : 'text-base'}>
+          {monogram}
+        </span>
       )}
     </div>
   );
@@ -146,59 +283,89 @@ export default function MonthlyMusicWrappedModal({
   initialMonthKey = null,
   athleteName = 'Athlete',
   spotifyState = null,
-  onSpotifyMonthlySync = null
+  onSpotifyMonthlySync = null,
+  onReconnectSpotify = null,
+  onClientPkceSync = null
 }) {
   const [stats, setStats] = useState(() => loadMusicStats());
   const currentMonth = getMonthKey();
   const [selectedMonth, setSelectedMonth] = useState(initialMonthKey || currentMonth);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [savingPoster, setSavingPoster] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [syncingSpotify, setSyncingSpotify] = useState(false);
   const [syncNote, setSyncNote] = useState('');
+  const [needsScopeReconnect, setNeedsScopeReconnect] = useState(false);
   const [rankSource, setRankSource] = useState('spotify'); // 'spotify' | 'tracked'
   const [importInputKey, setImportInputKey] = useState(0);
+  const syncedOnOpenRef = useRef(false);
 
   const isServerSpotifyConnected = Boolean(
     spotifyState?.mode === 'server-oauth' && spotifyState?.connected
   );
-  const spotifyTopTracks = Array.isArray(spotifyState?.topTracks) ? spotifyState.topTracks : [];
-  const spotifyTopArtists = Array.isArray(spotifyState?.topArtists) ? spotifyState.topArtists : [];
-  const hasSpotifyMonthly =
-    selectedMonth === currentMonth && (spotifyTopTracks.length > 0 || spotifyTopArtists.length > 0);
-  const useSpotifyRanking = hasSpotifyMonthly && rankSource === 'spotify';
+  const isClientPkceConnected = Boolean(
+    spotifyState?.mode === 'oauth' && spotifyState?.connected && typeof onClientPkceSync === 'function'
+  );
+  const canRefreshSpotify = isServerSpotifyConnected || isClientPkceConnected;
 
-  const handleSyncSpotifyMonthly = async ({ silent = false } = {}) => {
-    if (!isServerSpotifyConnected || syncingSpotify) return;
+  const handleSyncSpotifyMonthly = useCallback(async ({ silent = false } = {}) => {
+    if (!canRefreshSpotify || syncingSpotify) return;
     setSyncingSpotify(true);
+    setNeedsScopeReconnect(false);
     if (!silent) setSyncNote('');
     try {
-      const res = await apiFetchSpotifyMonthly();
-      if (res?.ok && res.data) {
-        if (res.data.musicStats?.months) {
-          const merged = mergeMusicStats(loadMusicStats(), res.data.musicStats);
-          saveMusicStats(merged);
-          setStats(merged);
+      if (isServerSpotifyConnected) {
+        const res = await apiFetchSpotifyMonthly();
+        if (res?.ok && res.data) {
+          if (res.data.musicStats?.months) {
+            const merged = mergeMusicStats(loadMusicStats(), res.data.musicStats);
+            saveMusicStats(merged);
+            setStats(merged);
+          }
+          onSpotifyMonthlySync?.(res.data);
+          if (res.data.scopeReconnectRequired) {
+            setNeedsScopeReconnect(true);
+            setSyncNote(res.data.warnings?.[0] || 'Reconnect Spotify once to unlock Top Songs & Top Artists.');
+            if (!silent) showSunriseToast('Reconnect Spotify to unlock Top Songs');
+            return;
+          }
+          const tracksN = res.data.topTracks?.length || 0;
+          const artistsN = res.data.topArtists?.length || 0;
+          const addedN = res.data.addedRecentPlays || 0;
+          if (tracksN === 0 && artistsN === 0 && addedN === 0) {
+            setSyncNote('Connected — play a few songs on Spotify to build this month’s chart.');
+          } else {
+            const msg =
+              addedN > 0
+                ? `Updated: ${tracksN} top songs, ${artistsN} artists & +${addedN} plays`
+                : `Updated: ${tracksN} top songs & ${artistsN} artists`;
+            setSyncNote(msg);
+          }
+          if (!silent) showSunriseToast('Monthly Wrapped refreshed!');
+        } else {
+          if (res?.status === 401 || res?.data?.reconnectRequired) {
+            setNeedsScopeReconnect(true);
+          }
+          if (!silent) setSyncNote(res?.error || 'Could not refresh Spotify stats right now.');
         }
-        onSpotifyMonthlySync?.(res.data);
-        const tracksN = res.data.topTracks?.length || 0;
-        const artistsN = res.data.topArtists?.length || 0;
-        const addedN = res.data.addedRecentPlays || 0;
-        const msg =
-          addedN > 0
-            ? `Synced ${tracksN} top songs, ${artistsN} artists & +${addedN} plays`
-            : `Synced ${tracksN} top songs & ${artistsN} artists from Spotify`;
-        setSyncNote(msg);
-        if (!silent) showSunriseToast('Monthly Spotify data updated!');
-      } else if (!silent) {
-        setSyncNote(res?.error || 'Could not refresh Spotify monthly stats.');
+      } else if (isClientPkceConnected) {
+        const res = await onClientPkceSync();
+        if (res?.ok) {
+          setSyncNote('Updated from Spotify!');
+          if (!silent) showSunriseToast('Monthly Wrapped refreshed!');
+        } else {
+          if (res?.scopeReconnectRequired) setNeedsScopeReconnect(true);
+          if (!silent) setSyncNote(res?.error || 'Could not refresh Spotify stats right now.');
+        }
       }
     } catch {
-      if (!silent) setSyncNote('Spotify sync is temporarily unreachable.');
+      if (!silent) setSyncNote('Spotify is temporarily unreachable.');
     } finally {
       setSyncingSpotify(false);
     }
-  };
+  }, [canRefreshSpotify, isClientPkceConnected, isServerSpotifyConnected, onClientPkceSync, onSpotifyMonthlySync, syncingSpotify]);
 
   const handleImportSpotifyFile = async (e) => {
     const file = e.target.files?.[0];
@@ -209,39 +376,46 @@ export default function MonthlyMusicWrappedModal({
       const parsed = JSON.parse(text);
       const records = Array.isArray(parsed) ? parsed : [];
       if (records.length === 0) {
-        showSunriseToast('That file does not look like a Spotify listening history file.', 'error');
+        showSunriseToast('That file does not look like Spotify listening history.', 'error');
         return;
       }
       const res = importSpotifyExtendedHistoryJson(loadMusicStats(), records);
       if (!res.changed) {
-        showSunriseToast('No new plays (>=30s) found in that file');
+        showSunriseToast('No new songs (30s+) found in that file');
         return;
       }
       saveMusicStats(res.stats);
       setStats(res.stats);
-      const msg = `Imported ${res.importedPlays.toLocaleString()} plays across ${res.monthsTouched.length} month${res.monthsTouched.length === 1 ? '' : 's'}!`;
+      const msg = `Added ${res.importedPlays.toLocaleString()} plays across ${res.monthsTouched.length} month${res.monthsTouched.length === 1 ? '' : 's'}!`;
       setSyncNote(msg);
       showSunriseToast(msg);
       if (res.monthsTouched.length > 0 && !res.monthsTouched.includes(selectedMonth)) {
         setSelectedMonth(res.monthsTouched[res.monthsTouched.length - 1]);
       }
     } catch {
-      showSunriseToast('Could not open that file — pick the listening history file from Spotify.', 'error');
+      showSunriseToast('Could not open that file — pick your Spotify history export.', 'error');
     }
   };
 
   useEffect(() => {
-    if (!isOpen) return;
-    const latest = loadMusicStats();
-    setStats(latest);
+    if (!isOpen) {
+      syncedOnOpenRef.current = false;
+      return;
+    }
+    setStats(loadMusicStats());
     setSelectedMonth(initialMonthKey || currentMonth);
     setSlideIdx(0);
+    setIsAutoPlaying(true);
     setCopied(false);
     setSyncNote('');
-    if (isServerSpotifyConnected) {
-      handleSyncSpotifyMonthly({ silent: true });
-    }
+    setNeedsScopeReconnect(false);
   }, [isOpen, initialMonthKey, currentMonth]);
+
+  useEffect(() => {
+    if (!isOpen || !canRefreshSpotify || syncedOnOpenRef.current) return;
+    syncedOnOpenRef.current = true;
+    handleSyncSpotifyMonthly({ silent: true });
+  }, [isOpen, canRefreshSpotify, handleSyncSpotifyMonthly]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -253,78 +427,86 @@ export default function MonthlyMusicWrappedModal({
     return () => window.removeEventListener(MUSIC_STATS_EVENT, onStatsUpdate);
   }, [isOpen]);
 
+  // Auto-advance stories smoothly like Spotify Wrapped (stops on last slide or when paused)
+  useEffect(() => {
+    if (!isOpen || !isAutoPlaying || confirmClear || slideIdx >= SLIDE_COUNT - 1) return undefined;
+    const timer = setTimeout(() => {
+      setSlideIdx((i) => Math.min(SLIDE_COUNT - 1, i + 1));
+    }, SLIDE_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen, isAutoPlaying, confirmClear, slideIdx, selectedMonth]);
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.();
-      else if (e.key === 'ArrowRight') setSlideIdx((i) => Math.min(SLIDE_COUNT - 1, i + 1));
-      else if (e.key === 'ArrowLeft') setSlideIdx((i) => Math.max(0, i - 1));
+      else if (e.key === 'ArrowRight') {
+        setIsAutoPlaying(false);
+        setSlideIdx((i) => Math.min(SLIDE_COUNT - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setIsAutoPlaying(false);
+        setSlideIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON') {
+        e.preventDefault();
+        setIsAutoPlaying((p) => !p);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
   const months = useMemo(() => listAvailableMonths(stats, currentMonth), [stats, currentMonth]);
-  const summary = useMemo(
-    () => getMonthWrappedSummary(stats, selectedMonth),
-    [stats, selectedMonth]
+  const summary = useMemo(() => getMonthWrappedSummary(stats, selectedMonth), [stats, selectedMonth]);
+  const display = useMemo(
+    () =>
+      buildWrappedDisplayData(summary, spotifyState, {
+        isCurrentMonth: selectedMonth === currentMonth,
+        rankSource
+      }),
+    [summary, spotifyState, selectedMonth, currentMonth, rankSource]
   );
 
   if (!isOpen) return null;
 
   const theme = SLIDE_THEMES[slideIdx] || SLIDE_THEMES[0];
-  const workoutEq = Math.floor(summary.totalMinutes / 45);
-  const cleanAthlete = (athleteName || 'Athlete').trim().split(/\s+/)[0] || 'Athlete';
   const monthBucket = stats?.months?.[selectedMonth] || null;
   const hasFullImport = Boolean(monthBucket?.hasFullImport);
-
-  const displayedTopSongs = useSpotifyRanking
-    ? spotifyTopTracks.slice(0, 5).map((t, i) => ({
-        key: t.id || `sp_${i}`,
-        title: t.title,
-        artist: t.artist,
-        albumArt: t.albumArt || '',
-        rank: i + 1,
-        fromSpotify: true,
-        plays: null,
-        minutes: Math.round((t.durationMs || 0) / 60_000)
-      }))
-    : summary.topSongs.map((s, i) => ({ ...s, rank: i + 1, fromSpotify: false }));
-
-  const displayedTopArtists = useSpotifyRanking
-    ? spotifyTopArtists.slice(0, 5).map((a, i) => ({
-        key: a.id || `sa_${i}`,
-        name: a.name,
-        image: a.image || '',
-        genres: Array.isArray(a.genres) ? a.genres : [],
-        rank: i + 1,
-        sharePct: Math.max(28, 100 - i * 16),
-        fromSpotify: true
-      }))
-    : summary.topArtists.map((a, i) => ({ ...a, rank: i + 1, fromSpotify: false }));
-
+  const cleanAthlete = (athleteName || 'Athlete').trim().split(/\s+/)[0] || 'Athlete';
+  const workoutEq = Math.floor(summary.totalMinutes / 45);
+  const monthNameOnly = summary.monthLabel.split(' ')[0] || summary.monthLabel;
   const topSongPlays = Math.max(1, summary.topSongs[0]?.plays || 1);
-  const posterTopSong = displayedTopSongs[0] || summary.topSongs[0] || null;
-  const posterTopArtist = displayedTopArtists[0] || summary.topArtists[0] || null;
+
   const sourceCaption = hasFullImport
-    ? 'Full Spotify history imported'
-    : hasSpotifyMonthly
-      ? 'Spotify 4-week Top + last 50 plays'
-      : 'Tracked while listening';
+    ? 'Full Spotify history'
+    : display.hasSpotifyMonthly
+      ? 'Spotify recent top list'
+      : 'Tracked live in TRIBE';
+
+  const goPrev = () => {
+    setIsAutoPlaying(false);
+    setSlideIdx((i) => Math.max(0, i - 1));
+  };
+
+  const goNext = () => {
+    setIsAutoPlaying(false);
+    if (slideIdx < SLIDE_COUNT - 1) setSlideIdx((i) => i + 1);
+    else onClose?.();
+  };
 
   const handleShare = async () => {
-    const text = formatMonthlyWrappedShareText(summary, athleteName);
+    setIsAutoPlaying(false);
+    const text = formatMonthlyWrappedShareText(summary, athleteName, display);
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({
-          title: `${summary.monthLabel} Music Wrapped`,
+          title: `${summary.monthLabel} Wrapped`,
           text
         });
         showSunriseToast('Shared your Wrapped!');
         return;
       }
     } catch {
-      // Fall back to clipboard copy
+      // Fallback to clipboard copy
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -336,110 +518,220 @@ export default function MonthlyMusicWrappedModal({
     }
   };
 
+  const handleSavePosterPng = async () => {
+    if (savingPoster) return;
+    setIsAutoPlaying(false);
+    setSavingPoster(true);
+    try {
+      const blob = await renderMonthlyWrappedPosterBlob({
+        athleteName,
+        monthLabel: summary.monthLabel,
+        shortLabel: summary.shortLabel,
+        durationLabel: summary.durationLabel,
+        totalPlays: summary.totalPlays,
+        hasTrackedData: summary.hasData,
+        topSongs: display.displayedTopSongs,
+        topArtists: display.displayedTopArtists,
+        topGenre: display.topGenre,
+        personalityTitle: summary.personality.title,
+        coverUrl: display.posterTopSong?.albumArt || display.posterTopArtist?.image || ''
+      });
+      const fileName = `tribe-wrapped-${selectedMonth}.png`;
+      if (typeof navigator !== 'undefined' && navigator.canShare && typeof File !== 'undefined') {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `${summary.monthLabel} Wrapped`
+            });
+            showSunriseToast('Wrapped card ready to share!');
+            return;
+          } catch {
+            // Fall through to direct download
+          }
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showSunriseToast('Saved Wrapped story card!');
+    } catch {
+      showSunriseToast('Could not create story card right now.', 'error');
+    } finally {
+      setSavingPoster(false);
+    }
+  };
+
   const handleConfirmClearMonth = () => {
     const updated = clearMonthStats(stats, selectedMonth);
     saveMusicStats(updated);
     setStats(updated);
     setConfirmClear(false);
     setSlideIdx(0);
+    setIsAutoPlaying(false);
     showSunriseToast(`Cleared ${summary.shortLabel} music stats`);
   };
+
+  const rankToggle = display.hasSpotifyMonthly && display.hasTrackedData && (
+    <div
+      className="inline-flex p-0.5 rounded-full text-[10px] font-black tracking-wide"
+      style={{ backgroundColor: theme.surface, border: `1px solid ${theme.border}` }}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          setIsAutoPlaying(false);
+          setRankSource('spotify');
+        }}
+        className="px-2.5 py-1 rounded-full transition-colors"
+        style={
+          display.useSpotifyRanking
+            ? { backgroundColor: theme.pillActiveBg, color: theme.pillActiveInk }
+            : { color: theme.ink }
+        }
+      >
+        Spotify Top
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setIsAutoPlaying(false);
+          setRankSource('tracked');
+        }}
+        className="px-2.5 py-1 rounded-full transition-colors"
+        style={
+          !display.useSpotifyRanking
+            ? { backgroundColor: theme.pillActiveBg, color: theme.pillActiveInk }
+            : { color: theme.ink }
+        }
+      >
+        Play Counts
+      </button>
+    </div>
+  );
 
   const modal = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.18 }}
       onClick={onClose}
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4 bg-[#06040d]/85 backdrop-blur-xl"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-2.5 sm:p-4"
+      style={{ backgroundColor: 'rgba(0,0,0,0.84)', backdropFilter: 'blur(14px)' }}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 24 }}
+        initial={{ opacity: 0, scale: 0.94, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.94, y: 12 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={FLUTTER_SPRING}
         onClick={(e) => e.stopPropagation()}
-        style={{ background: theme.bg }}
-        className="relative w-full max-w-[420px] rounded-[32px] border border-white/15 shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[90dvh] text-white transition-[background] duration-500"
+        style={{ backgroundColor: theme.bg, color: theme.ink }}
+        className="relative w-full max-w-[420px] rounded-[28px] overflow-hidden flex flex-col max-h-[92dvh] min-h-[600px] shadow-[0_32px_90px_rgba(0,0,0,0.72)] transition-colors duration-300"
       >
-        {/* Subtle Editorial Grain & Top Glow Accent */}
-        <div
-          className="pointer-events-none absolute -top-24 -right-20 w-64 h-64 rounded-full blur-3xl opacity-35"
-          style={{ background: theme.accent }}
-          aria-hidden="true"
-        />
+        {/* Flat Iconic Wrapped Geometric Ribbons */}
+        <WrappedRibbons slideIdx={slideIdx} theme={theme} />
 
         {/* Story Progress Bars + Header */}
-        <div className="relative z-10 px-4 pt-4 pb-3 space-y-3 border-b border-white/10">
+        <div className="relative z-20 px-4 pt-3.5 pb-2.5 space-y-2.5">
           <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label="Wrapped slides">
-            {SLIDE_LABELS.map((label, idx) => (
-              <button
-                key={label}
-                type="button"
-                role="tab"
-                aria-selected={slideIdx === idx}
-                aria-label={label}
-                onClick={() => setSlideIdx(idx)}
-                className="h-1.5 rounded-full bg-white/18 overflow-hidden focus:outline-none"
-              >
-                <motion.div
-                  initial={false}
-                  animate={{ width: idx <= slideIdx ? '100%' : '0%' }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                  className="h-full rounded-full"
-                  style={{
-                    background: 'linear-gradient(90deg, #ccff00 0%, #22d3ee 52%, #ff3b8d 100%)'
+            {SLIDE_LABELS.map((label, idx) => {
+              const isPast = idx < slideIdx;
+              const isActive = idx === slideIdx;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={label}
+                  onClick={() => {
+                    setIsAutoPlaying(false);
+                    setSlideIdx(idx);
                   }}
-                />
-              </button>
-            ))}
+                  className="h-1 rounded-full overflow-hidden focus:outline-none"
+                  style={{ backgroundColor: theme.trackBg }}
+                >
+                  {isPast ? (
+                    <div className="h-full w-full rounded-full" style={{ backgroundColor: theme.barFill }} />
+                  ) : isActive ? (
+                    <motion.div
+                      key={`bar-${slideIdx}-${selectedMonth}-${isAutoPlaying ? 'play' : 'pause'}`}
+                      initial={{ width: isAutoPlaying && slideIdx < SLIDE_COUNT - 1 ? '0%' : '100%' }}
+                      animate={{ width: '100%' }}
+                      transition={
+                        isAutoPlaying && slideIdx < SLIDE_COUNT - 1
+                          ? { duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }
+                          : { duration: 0.25 }
+                      }
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: theme.barFill }}
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
-                style={{
-                  background: 'linear-gradient(135deg, #ccff00 0%, #22d3ee 55%, #ff3b8d 100%)',
-                  color: '#0b0816'
-                }}
-              >
-                <Headphones className="w-5 h-5 stroke-[2.4]" />
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <WrappedMiniMark
+                color={slideIdx === 1 ? '#1ED760' : slideIdx === 3 ? '#FF4A22' : '#1ED760'}
+                bg={slideIdx === 1 || slideIdx === 3 ? '#121212' : '#000000'}
+              />
               <div className="min-w-0">
-                <h3 className="font-condensed font-black text-[17px] text-white uppercase tracking-[0.06em] leading-none whitespace-nowrap">
-                  Music Wrapped
+                <h3 className="font-black text-[14px] uppercase tracking-[-0.01em] leading-none whitespace-nowrap">
+                  Monthly Wrapped
                 </h3>
-                <p className="text-[10.5px] font-semibold text-white/65 mt-1 tracking-wide uppercase whitespace-nowrap truncate">
+                <p
+                  className="text-[10px] font-bold uppercase tracking-[0.1em] mt-1 whitespace-nowrap truncate"
+                  style={{ color: theme.muted }}
+                >
                   {theme.tag} · {summary.shortLabel}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {isServerSpotifyConnected && (
-                <motion.button
+            <div className="flex items-center gap-1 shrink-0">
+              {slideIdx < SLIDE_COUNT - 1 && (
+                <button
                   type="button"
-                  whileTap={{ scale: 0.88 }}
+                  onClick={() => setIsAutoPlaying((p) => !p)}
+                  aria-label={isAutoPlaying ? 'Pause story auto-advance' : 'Play story auto-advance'}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
+                  style={{ backgroundColor: theme.surface, color: theme.ink }}
+                >
+                  {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+                </button>
+              )}
+              {canRefreshSpotify && (
+                <button
+                  type="button"
                   onClick={() => handleSyncSpotifyMonthly({ silent: false })}
                   disabled={syncingSpotify}
                   aria-label="Sync monthly data from Spotify"
-                  title="Refresh 4-week Top Tracks, Top Artists & last 50 plays from Spotify"
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[#ccff00] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50"
+                  title="Refresh monthly stats from Spotify"
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80 disabled:opacity-45"
+                  style={{ backgroundColor: theme.surface, color: theme.ink }}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingSpotify ? 'animate-spin' : ''}`} />
-                </motion.button>
+                </button>
               )}
-              <motion.button
+              <button
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 onClick={onClose}
                 aria-label="Close Monthly Wrapped"
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
+                style={{ backgroundColor: theme.surface, color: theme.ink }}
               >
                 <X className="w-4 h-4" />
-              </motion.button>
+              </button>
             </div>
           </div>
 
@@ -447,328 +739,335 @@ export default function MonthlyMusicWrappedModal({
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {months.map((mk) => {
               const active = mk === selectedMonth;
-              const short =
-                mk === currentMonth ? `This Month · ${mk.slice(5)}/${mk.slice(2, 4)}` : mk;
+              const short = mk === currentMonth ? `This Month` : mk;
               return (
                 <button
                   key={mk}
                   type="button"
                   onClick={() => {
+                    setIsAutoPlaying(false);
                     setSelectedMonth(mk);
                     setSlideIdx(0);
                   }}
-                  className={`px-3 py-1 rounded-full text-[10.5px] font-extrabold whitespace-nowrap transition-all border shrink-0 ${
+                  className="px-3 py-1 rounded-full text-[10.5px] font-black whitespace-nowrap shrink-0 transition-colors"
+                  style={
                     active
-                      ? 'bg-[#ccff00] border-[#ccff00] text-[#0b0816] shadow-[0_0_16px_rgba(204,255,0,0.35)]'
-                      : 'bg-white/6 border-white/15 text-white/75 hover:bg-white/12 hover:text-white'
-                  }`}
+                      ? { backgroundColor: theme.pillActiveBg, color: theme.pillActiveInk }
+                      : { backgroundColor: theme.pillIdleBg, color: theme.pillIdleInk }
+                  }
                 >
                   {short}
                 </button>
               );
             })}
           </div>
+
+          {needsScopeReconnect && onReconnectSpotify && (
+            <div
+              className="p-2.5 rounded-xl flex items-center justify-between gap-2 text-[10.5px] font-bold"
+              style={{
+                backgroundColor: slideIdx === 1 || slideIdx === 3 ? '#121212' : '#FFFFFF',
+                color: slideIdx === 1 || slideIdx === 3 ? '#FFFFFF' : '#121212'
+              }}
+            >
+              <span className="flex items-center gap-1.5 min-w-0 leading-snug">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 text-[#FF4A22]" />
+                <span className="truncate">Reconnect Spotify to load Top Songs</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onReconnectSpotify();
+                }}
+                className="px-2.5 py-1 rounded-full bg-[#1ED760] text-[#000000] font-black shrink-0"
+              >
+                Reconnect
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Slide Stage */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-5 py-5 no-scrollbar min-h-[370px] flex flex-col">
+        {/* Slide Stage with Story Edge Tap Navigation */}
+        <div className="relative z-10 flex-1 overflow-y-auto px-5 py-3 no-scrollbar flex flex-col">
+          {/* Subtle invisible left/right tap zones on non-interactive edges */}
+          <button
+            type="button"
+            aria-label="Previous slide"
+            onClick={goPrev}
+            disabled={slideIdx === 0}
+            className="absolute left-0 top-0 bottom-0 w-7 z-0 bg-transparent disabled:pointer-events-none"
+          />
+          <button
+            type="button"
+            aria-label="Next slide"
+            onClick={() => slideIdx < SLIDE_COUNT - 1 && goNext()}
+            disabled={slideIdx >= SLIDE_COUNT - 1}
+            className="absolute right-0 top-0 bottom-0 w-7 z-0 bg-transparent disabled:pointer-events-none"
+          />
+
           <AnimatePresence mode="wait">
-            {/* SLIDE 0: OVERVIEW / SOUND IN NUMBERS */}
+            {/* SLIDE 0: OPENING WRAPPED POSTER */}
             {slideIdx === 0 && (
               <motion.div
                 key={`s0-${selectedMonth}`}
-                initial={{ opacity: 0, x: 24, scale: 0.98 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -24, scale: 0.98 }}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
                 transition={{ duration: 0.24 }}
-                className="flex-1 flex flex-col justify-between space-y-4 relative"
+                className="relative z-10 flex-1 flex flex-col justify-between py-2 space-y-5"
               >
-                {!summary.hasData ? (
-                  <div className="my-auto text-center py-8 px-3 space-y-4">
-                    <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-                      <motion.div
-                        animate={{ scale: [1, 1.25, 1], opacity: [0.35, 0.08, 0.35] }}
-                        transition={{ duration: 2.8, repeat: Infinity }}
-                        className="absolute inset-0 rounded-full border-2 border-[#ccff00]"
-                      />
-                      <motion.div
-                        animate={{ scale: [1, 1.12, 1], opacity: [0.6, 0.2, 0.6] }}
-                        transition={{ duration: 2.8, repeat: Infinity, delay: 0.4 }}
-                        className="absolute inset-2.5 rounded-full border border-[#22d3ee]"
-                      />
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#8b5cf6] via-[#ff3b8d] to-[#ccff00] p-[2px] shadow-[0_0_32px_rgba(139,92,246,0.5)]">
-                        <div className="w-full h-full rounded-full bg-[#0b0816] flex items-center justify-center">
-                          <Music className="w-7 h-7 text-[#ccff00]" />
-                        </div>
-                      </div>
+                {!display.hasAnyContent ? (
+                  <div className="my-auto text-center px-3 space-y-5">
+                    <div
+                      className="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center"
+                      style={{ backgroundColor: '#1ED760', color: '#000000', boxShadow: '6px 6px 0 #2E22D8' }}
+                    >
+                      <Music className="w-10 h-10 stroke-[2.5]" />
                     </div>
-                    <div className="space-y-1.5">
-                      <h4 className="font-condensed font-black text-3xl text-white uppercase tracking-wider">
-                        Press Play to Begin
+                    <div className="space-y-2">
+                      <h4 className="font-black text-[38px] leading-[0.95] tracking-[-0.04em] uppercase">
+                        Your {monthNameOnly}
+                        <br />
+                        Wrapped
                       </h4>
-                      <p className="text-xs text-white/65 leading-relaxed max-w-[270px] mx-auto">
-                        No tracks logged for <strong className="text-[#ccff00]">{summary.monthLabel}</strong> yet. Play music on Spotify while TRIBE is open and your neon monthly recap builds automatically!
+                      <p className="text-[13px] font-semibold leading-relaxed max-w-[270px] mx-auto" style={{ color: theme.muted }}>
+                        Play music on Spotify while TRIBE is open to unlock your minutes, top songs, top artists, and shareable story card.
                       </p>
                     </div>
+                    {canRefreshSpotify && (
+                      <button
+                        type="button"
+                        onClick={() => handleSyncSpotifyMonthly({ silent: false })}
+                        disabled={syncingSpotify}
+                        className="px-5 py-2.5 rounded-full font-black text-xs uppercase tracking-wider bg-[#1ED760] text-[#000000]"
+                      >
+                        {syncingSpotify ? 'Syncing…' : 'Sync From Spotify'}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <>
-                    {/* Big Editorial Poster Hero */}
-                    <div className="relative rounded-[28px] p-5 border border-white/15 bg-white/[0.06] backdrop-blur-md overflow-hidden text-center space-y-2">
-                      <WaveformBackdrop color="#ccff00" opacity={0.22} />
-                      <div className="relative z-10 flex items-center justify-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-[0.12em] text-[#22d3ee]">
-                          <Sparkles className="w-3 h-3 text-[#ccff00]" /> {summary.monthLabel}
-                        </span>
+                    <div className="pt-2 space-y-2">
+                      <div
+                        className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.14em]"
+                        style={{ backgroundColor: '#1ED760', color: '#000000' }}
+                      >
+                        {cleanAthlete.toLowerCase() !== 'athlete' ? `${cleanAthlete}’s ` : ''}
+                        {summary.monthLabel}
                       </div>
+                      <h4 className="font-black text-[44px] leading-[0.92] tracking-[-0.04em] uppercase text-white">
+                        {summary.hasData ? (
+                          <>
+                            Your month
+                            <br />
+                            in <span style={{ color: '#1ED760' }}>sound.</span>
+                          </>
+                        ) : (
+                          <>
+                            Your top
+                            <br />
+                            <span style={{ color: '#1ED760' }}>soundtrack.</span>
+                          </>
+                        )}
+                      </h4>
+                    </div>
 
-                      <div className="relative z-10 pt-1">
-                        <motion.div
-                          initial={{ scale: 0.85, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={FLUTTER_BOUNCE}
-                          className="font-condensed font-black text-[58px] sm:text-[64px] tracking-tight leading-none text-[#ccff00] drop-shadow-[0_0_26px_rgba(204,255,0,0.38)]"
-                        >
+                    {/* Hero Listening Metric OR Spotify Monthly Lead */}
+                    {summary.hasData ? (
+                      <div className="space-y-1.5 py-2">
+                        <div className="font-black text-[64px] sm:text-[70px] leading-[0.88] tracking-[-0.05em]" style={{ color: '#1ED760' }}>
                           {summary.durationLabel}
-                        </motion.div>
-                        <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/75 mt-1.5">
-                          Of real listening time
-                        </p>
-                      </div>
-
-                      <div className="relative z-10 pt-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff3b8d]/22 border border-[#ff3b8d]/40 text-[10.5px] font-bold text-[#ffd1e5]">
-                          <Zap className="w-3 h-3 text-[#ccff00]" />
+                        </div>
+                        <div className="text-[13px] font-extrabold uppercase tracking-[0.06em] text-white/85">
                           {workoutEq >= 1
-                            ? `≈ ${workoutEq} full ${workoutEq === 1 ? 'workout' : 'workouts'} soundtracked`
-                            : 'Building your monthly soundtrack'}
-                        </span>
+                            ? `That’s about ${workoutEq} full ${workoutEq === 1 ? 'workout' : 'workouts'}`
+                            : 'Counted while listening this month'}
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div
+                        className="p-4 rounded-2xl flex items-center gap-3.5"
+                        style={{ backgroundColor: '#1C1C1C', border: '1px solid rgba(255,255,255,0.12)' }}
+                      >
+                        <CoverSquare
+                          art={display.posterTopSong?.albumArt || display.posterTopArtist?.image}
+                          title={display.posterTopSong?.title || display.posterTopArtist?.name}
+                          size="lg"
+                          accent="#1ED760"
+                          bg="#2E22D8"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-black uppercase tracking-[0.14em]" style={{ color: '#1ED760' }}>
+                            #1 On Repeat
+                          </div>
+                          <div className="font-black text-xl leading-tight truncate text-white">
+                            {display.posterTopSong?.title || display.posterTopArtist?.name}
+                          </div>
+                          <div className="text-xs font-semibold truncate mt-0.5 text-white/70">
+                            {display.posterTopSong?.artist || display.topGenre || 'Spotify Top Pick'}
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-                    {/* Neon Glass 3-Stat Row */}
+                    {/* High-Contrast 3-Tile Stat Row */}
                     <div className="grid grid-cols-3 gap-2">
-                      <motion.div
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ ...FLUTTER_SPRING, delay: 0.08 }}
-                        className="p-3 rounded-2xl bg-white/[0.06] border border-[#22d3ee]/30 text-center space-y-1 backdrop-blur-sm"
-                      >
-                        <Music className="w-4 h-4 mx-auto text-[#22d3ee]" />
-                        <div className="font-condensed font-black text-2xl text-white leading-none">
-                          <AnimatedCounter value={summary.totalPlays} />
+                      <div className="p-3 rounded-2xl" style={{ backgroundColor: '#1ED760', color: '#000000' }}>
+                        <div className="font-black text-[28px] leading-none tracking-[-0.03em]">
+                          {summary.hasData ? (
+                            <AnimatedCounter value={summary.totalPlays} />
+                          ) : (
+                            display.displayedTopSongs.length
+                          )}
                         </div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-white/55">
-                          {summary.totalPlays === 1 ? 'Play' : 'Plays'}
+                        <div className="text-[9.5px] font-black uppercase tracking-[0.1em] mt-1.5 opacity-80">
+                          {summary.hasData ? 'Plays' : 'Top Songs'}
                         </div>
-                      </motion.div>
-
-                      <motion.div
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ ...FLUTTER_SPRING, delay: 0.14 }}
-                        className="p-3 rounded-2xl bg-white/[0.06] border border-[#ccff00]/30 text-center space-y-1 backdrop-blur-sm"
-                      >
-                        <Disc3 className="w-4 h-4 mx-auto text-[#ccff00]" />
-                        <div className="font-condensed font-black text-2xl text-white leading-none">
-                          <AnimatedCounter value={summary.uniqueSongs} />
+                      </div>
+                      <div className="p-3 rounded-2xl" style={{ backgroundColor: '#2E22D8', color: '#FFFFFF' }}>
+                        <div className="font-black text-[28px] leading-none tracking-[-0.03em]">
+                          {summary.hasData ? (
+                            <AnimatedCounter value={summary.uniqueSongs} />
+                          ) : (
+                            display.displayedTopArtists.length
+                          )}
                         </div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-white/55">
-                          Tracks
+                        <div className="text-[9.5px] font-black uppercase tracking-[0.1em] mt-1.5 opacity-85">
+                          {summary.hasData ? 'Songs' : 'Top Artists'}
                         </div>
-                      </motion.div>
-
-                      <motion.div
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ ...FLUTTER_SPRING, delay: 0.2 }}
-                        className="p-3 rounded-2xl bg-white/[0.06] border border-[#ff3b8d]/30 text-center space-y-1 backdrop-blur-sm"
-                      >
-                        <Users className="w-4 h-4 mx-auto text-[#ff3b8d]" />
-                        <div className="font-condensed font-black text-2xl text-white leading-none">
-                          <AnimatedCounter value={summary.uniqueArtists} />
+                      </div>
+                      <div className="p-3 rounded-2xl" style={{ backgroundColor: '#FF4A22', color: '#121212' }}>
+                        <div className="font-black text-[28px] leading-none tracking-[-0.03em]">
+                          {summary.hasData ? (
+                            <AnimatedCounter value={summary.uniqueArtists} />
+                          ) : (
+                            summary.activeDays || '4w'
+                          )}
                         </div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-white/55">
-                          Artists
+                        <div className="text-[9.5px] font-black uppercase tracking-[0.1em] mt-1.5 opacity-85">
+                          {summary.hasData ? 'Artists' : 'Window'}
                         </div>
-                      </motion.div>
+                      </div>
                     </div>
 
-                    {/* Monthly Vibe Pill Strip */}
-                    <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#8b5cf6]/25 via-[#ff3b8d]/18 to-[#22d3ee]/18 border border-white/15 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[9.5px] uppercase font-black tracking-[0.16em] text-[#ccff00]">
-                          Your Sound Vibe
-                        </div>
-                        <div className="text-base font-condensed font-black uppercase tracking-wider text-white truncate">
-                          {summary.personality.title}
-                        </div>
-                        <div className="text-[10px] text-white/60 truncate mt-0.5">
-                          {syncNote || sourceCaption}
-                        </div>
-                      </div>
-                      <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                        <Sparkles className="w-4 h-4 text-[#ccff00]" />
-                      </div>
+                    <div className="flex items-center justify-between text-[11px] font-bold pt-1" style={{ color: theme.muted }}>
+                      <span className="truncate">{syncNote || sourceCaption}</span>
+                      <span className="shrink-0 ml-2 font-black uppercase" style={{ color: '#FFD22E' }}>
+                        {summary.hasData ? summary.personality.title : (display.topGenre || 'Swipe →')}
+                      </span>
                     </div>
                   </>
                 )}
               </motion.div>
             )}
 
-            {/* SLIDE 1: TOP SONGS */}
+            {/* SLIDE 1: TOP SONGS (FULL-BLEED SPOTIFY GREEN + STARK BLACK) */}
             {slideIdx === 1 && (
               <motion.div
-                key={`s1-${selectedMonth}-${rankSource}`}
-                initial={{ opacity: 0, x: 24 }}
+                key={`s1-${selectedMonth}-${display.useSpotifyRanking}`}
+                initial={{ opacity: 0, x: 22 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.24 }}
-                className="space-y-3"
+                exit={{ opacity: 0, x: -22 }}
+                transition={{ duration: 0.22 }}
+                className="relative z-10 flex-1 flex flex-col space-y-3.5"
               >
-                <div className="flex items-end justify-between gap-2 pb-1">
-                  <div>
-                    <h4 className="font-condensed font-black text-3xl text-white uppercase tracking-wide leading-none">
-                      Top Tracks
-                    </h4>
-                    <p className="text-[11px] text-white/60 mt-1">
-                      {useSpotifyRanking
-                        ? 'Ranked by Spotify (last ~4 weeks)'
-                        : `Most replayed in ${summary.monthLabel}`}
+                <div className="space-y-1">
+                  <h4 className="font-black text-[42px] leading-[0.9] tracking-[-0.04em] uppercase text-black">
+                    Top Songs
+                  </h4>
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                    <p className="text-[12px] font-bold text-black/75">
+                      {display.useSpotifyRanking
+                        ? 'Your heaviest rotation on Spotify'
+                        : `Most played in ${summary.monthLabel}`}
                     </p>
+                    {rankToggle}
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#ff3b8d]">
-                    Top {Math.max(1, displayedTopSongs.length)}
-                  </span>
                 </div>
 
-                {hasSpotifyMonthly && (
-                  <div className="inline-flex p-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold">
-                    <button
-                      type="button"
-                      onClick={() => setRankSource('spotify')}
-                      className={`px-2.5 py-1 rounded-full transition-all ${
-                        rankSource === 'spotify'
-                          ? 'bg-[#ccff00] text-[#0b0816]'
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Spotify 4-Week
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRankSource('tracked')}
-                      className={`px-2.5 py-1 rounded-full transition-all ${
-                        rankSource === 'tracked'
-                          ? 'bg-[#ff3b8d] text-white'
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Play Counts
-                    </button>
-                  </div>
-                )}
-
-                {displayedTopSongs.length === 0 ? (
-                  <div className="p-8 rounded-3xl bg-white/[0.06] border border-white/15 text-center text-xs text-white/65">
-                    Connect Spotify or play a song to unlock your Top 5 soundtrack!
+                {display.displayedTopSongs.length === 0 ? (
+                  <div
+                    className="my-auto p-6 rounded-2xl text-center text-xs font-bold"
+                    style={{ backgroundColor: 'rgba(0,0,0,0.1)', color: '#000000' }}
+                  >
+                    Connect Spotify or play a song to fill your Top 5 chart!
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
-                    {/* #1 Hero Song Card with Spinning Neon Vinyl */}
-                    {displayedTopSongs[0] && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={FLUTTER_SPRING}
-                        className="relative p-4 rounded-3xl border border-[#ff3b8d]/45 bg-gradient-to-br from-[#ff3b8d]/28 via-[#1e0b24]/90 to-[#0d0a1a] overflow-hidden flex items-center gap-3.5 shadow-[0_14px_38px_rgba(255,59,141,0.22)]"
+                  <div className="space-y-2.5 flex-1">
+                    {/* #1 Hero Song Card */}
+                    {display.displayedTopSongs[0] && (
+                      <div
+                        className="p-3.5 rounded-2xl flex items-center gap-3.5"
+                        style={{ backgroundColor: '#000000', color: '#FFFFFF' }}
                       >
-                        <NeonVinylDisc
-                          art={displayedTopSongs[0].albumArt}
-                          title={displayedTopSongs[0].title}
+                        <CoverSquare
+                          art={display.displayedTopSongs[0].albumArt}
+                          title={display.displayedTopSongs[0].title}
                           size="lg"
+                          accent="#FFD22E"
+                          bg="#2E22D8"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ccff00] text-[#0b0816] text-[9px] font-black uppercase tracking-wider">
-                            <Crown className="w-2.5 h-2.5" /> #1 Anthem
+                          <span className="inline-block px-2 py-0.5 rounded bg-[#1ED760] text-[#000000] text-[9.5px] font-black uppercase tracking-[0.12em]">
+                            #1 Song
                           </span>
-                          <div className="font-condensed font-black text-xl text-white leading-tight truncate">
-                            {displayedTopSongs[0].title}
+                          <div className="font-black text-[22px] leading-[1.05] tracking-[-0.02em] truncate text-white">
+                            {display.displayedTopSongs[0].title}
                           </div>
-                          <div className="text-xs text-white/70 truncate">
-                            {displayedTopSongs[0].artist}
+                          <div className="text-xs font-semibold truncate text-white/75">
+                            {display.displayedTopSongs[0].artist}
                           </div>
-                          <div className="flex items-center gap-2 pt-0.5 text-[10.5px] font-bold">
-                            {displayedTopSongs[0].fromSpotify ? (
-                              <span className="text-[#ccff00]">Spotify #1 this month</span>
-                            ) : (
-                              <>
-                                <span className="text-[#ccff00]">{displayedTopSongs[0].plays}× plays</span>
-                                <span className="text-white/35">·</span>
-                                <span className="text-white/70">
-                                  {displayedTopSongs[0].minutes > 0 ? `${displayedTopSongs[0].minutes} min` : '<1 min'}
-                                </span>
-                              </>
-                            )}
+                          <div className="text-[11px] font-black" style={{ color: '#FFD22E' }}>
+                            {display.displayedTopSongs[0].fromSpotify
+                              ? 'Your #1 on Spotify'
+                              : `${display.displayedTopSongs[0].plays} ${display.displayedTopSongs[0].plays === 1 ? 'play' : 'plays'}${display.displayedTopSongs[0].minutes > 0 ? ` · ${display.displayedTopSongs[0].minutes} min` : ''}`}
                           </div>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
-                    {/* #2 - #5 Ranked Rows */}
-                    <div className="space-y-2">
-                      {displayedTopSongs.slice(1).map((s, idx) => {
+                    {/* #2 - #5 Oversized Editorial List */}
+                    <div>
+                      {display.displayedTopSongs.slice(1).map((s, idx) => {
                         const pct = s.fromSpotify
-                          ? Math.max(24, 92 - idx * 18)
-                          : Math.max(18, Math.round((s.plays / topSongPlays) * 100));
+                          ? Math.max(25, 92 - idx * 18)
+                          : Math.max(18, Math.round(((s.plays || 0) / topSongPlays) * 100));
                         return (
-                          <motion.div
+                          <div
                             key={s.key}
-                            initial={{ opacity: 0, x: -12 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ ...FLUTTER_SPRING, delay: (idx + 1) * 0.06 }}
-                            className="relative overflow-hidden p-2.5 rounded-2xl bg-white/[0.06] border border-white/12 flex items-center gap-3"
+                            className="py-2.5 flex items-center gap-3"
+                            style={{ borderTop: idx > 0 ? '1px solid rgba(0,0,0,0.16)' : 'none' }}
                           >
-                            <div
-                              className="absolute inset-y-0 left-0 opacity-15 pointer-events-none"
-                              style={{
-                                width: `${pct}%`,
-                                background: 'linear-gradient(90deg, #ff3b8d, transparent)'
-                              }}
-                            />
-                            <span className="relative z-10 w-6 text-center font-condensed font-black text-sm text-[#ff3b8d] shrink-0">
-                              0{idx + 2}
+                            <span className="w-7 font-black text-[28px] leading-none tracking-[-0.04em] text-black shrink-0 tabular-nums">
+                              {idx + 2}
                             </span>
-                            {s.albumArt ? (
-                              <img
-                                src={s.albumArt}
-                                alt={s.title}
-                                className="relative z-10 w-9 h-9 rounded-xl object-cover shrink-0 border border-white/15"
-                              />
-                            ) : (
-                              <div className="relative z-10 w-9 h-9 rounded-xl bg-white/10 text-[#ccff00] flex items-center justify-center shrink-0">
-                                <Music className="w-4 h-4" />
+                            <CoverSquare
+                              art={s.albumArt}
+                              title={s.title}
+                              size="sm"
+                              bg="#000000"
+                              ink="#1ED760"
+                            />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="font-black text-[13.5px] leading-tight text-black truncate">
+                                {s.title}
                               </div>
-                            )}
-                            <div className="relative z-10 min-w-0 flex-1">
-                              <div className="text-xs font-extrabold text-white truncate">{s.title}</div>
-                              <div className="text-[10.5px] text-white/60 truncate">{s.artist}</div>
+                              <div className="text-[11px] font-bold text-black/68 truncate">
+                                {s.artist}
+                              </div>
+                              <div className="h-1.5 rounded-full bg-black/15 overflow-hidden">
+                                <div className="h-full rounded-full bg-black" style={{ width: `${pct}%` }} />
+                              </div>
                             </div>
-                            <div className="relative z-10 text-right shrink-0">
+                            <div className="text-right shrink-0 pl-1">
                               {s.fromSpotify ? (
-                                <span className="text-[10px] font-black uppercase text-[#ccff00]">
-                                  Top #{idx + 2}
-                                </span>
+                                <span className="text-[10px] font-black uppercase text-black/75">#{idx + 2}</span>
                               ) : (
-                                <>
-                                  <div className="text-xs font-black text-[#ccff00]">{s.plays}×</div>
-                                  <div className="text-[10px] text-white/50">
-                                    {s.minutes > 0 ? `${s.minutes}m` : '<1m'}
-                                  </div>
-                                </>
+                                <span className="font-black text-sm text-black tabular-nums">{s.plays}×</span>
                               )}
                             </div>
-                          </motion.div>
+                          </div>
                         );
                       })}
                     </div>
@@ -777,136 +1076,105 @@ export default function MonthlyMusicWrappedModal({
               </motion.div>
             )}
 
-            {/* SLIDE 2: TOP ARTISTS */}
+            {/* SLIDE 2: TOP ARTISTS (ROYAL ELECTRIC INDIGO + SOLAR YELLOW) */}
             {slideIdx === 2 && (
               <motion.div
-                key={`s2-${selectedMonth}-${rankSource}`}
-                initial={{ opacity: 0, x: 24 }}
+                key={`s2-${selectedMonth}-${display.useSpotifyRanking}`}
+                initial={{ opacity: 0, x: 22 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.24 }}
-                className="space-y-4"
+                exit={{ opacity: 0, x: -22 }}
+                transition={{ duration: 0.22 }}
+                className="relative z-10 flex-1 flex flex-col space-y-4"
               >
-                <div className="text-center space-y-1">
-                  <h4 className="font-condensed font-black text-3xl text-white uppercase tracking-wide leading-none">
+                <div className="space-y-1">
+                  <h4 className="font-black text-[42px] leading-[0.9] tracking-[-0.04em] uppercase text-white">
                     Top Artists
                   </h4>
-                  <p className="text-[11px] text-white/60">
-                    {useSpotifyRanking
-                      ? 'Your Spotify Top Artists (last ~4 weeks)'
-                      : 'Who fueled every set & rest timer'}
-                  </p>
-                  {hasSpotifyMonthly && (
-                    <div className="inline-flex p-0.5 mt-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold">
-                      <button
-                        type="button"
-                        onClick={() => setRankSource('spotify')}
-                        className={`px-2.5 py-1 rounded-full transition-all ${
-                          rankSource === 'spotify'
-                            ? 'bg-[#ccff00] text-[#0b0816]'
-                            : 'text-white/70 hover:text-white'
-                        }`}
-                      >
-                        Spotify 4-Week
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRankSource('tracked')}
-                        className={`px-2.5 py-1 rounded-full transition-all ${
-                          rankSource === 'tracked'
-                            ? 'bg-[#22d3ee] text-[#07141d]'
-                            : 'text-white/70 hover:text-white'
-                        }`}
-                      >
-                        Play Counts
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                    <p className="text-[12px] font-bold text-white/80">
+                      {display.useSpotifyRanking
+                        ? 'Who ran your Spotify speakers'
+                        : 'Who powered your sessions'}
+                    </p>
+                    {rankToggle}
+                  </div>
                 </div>
 
-                {displayedTopArtists.length === 0 ? (
-                  <div className="p-8 rounded-3xl bg-white/[0.06] border border-white/15 text-center text-xs text-white/65">
-                    Your top artists light up here once Spotify syncs or songs play.
+                {display.displayedTopArtists.length === 0 ? (
+                  <div
+                    className="my-auto p-6 rounded-2xl text-center text-xs font-bold"
+                    style={{ backgroundColor: 'rgba(0,0,0,0.22)', color: '#FFFFFF' }}
+                  >
+                    Your top artists appear here once Spotify syncs or music plays.
                   </div>
                 ) : (
                   <>
-                    {/* #1 Artist Spotlight Halo */}
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.92 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={FLUTTER_SPRING}
-                      className="flex items-center gap-4 p-4 rounded-3xl bg-white/[0.07] border border-[#22d3ee]/40 backdrop-blur-md"
+                    {/* #1 Artist Big Portrait Spotlight */}
+                    <div
+                      className="p-4 rounded-2xl flex items-center gap-4"
+                      style={{ backgroundColor: '#FFD22E', color: '#000000' }}
                     >
-                      <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-                        <motion.div
-                          animate={{ scale: [1, 1.12, 1], opacity: [0.55, 0.2, 0.55] }}
-                          transition={{ duration: 3, repeat: Infinity }}
-                          className="absolute inset-0 rounded-full border-2 border-[#22d3ee]"
-                        />
-                        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#8b5cf6] via-[#22d3ee] to-[#ccff00] p-[2px] overflow-hidden">
-                          {displayedTopArtists[0].image ? (
-                            <img
-                              src={displayedTopArtists[0].image}
-                              alt={displayedTopArtists[0].name}
-                              className="w-full h-full rounded-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full rounded-full bg-[#12092b] flex items-center justify-center font-condensed font-black text-2xl text-[#ccff00]">
-                              {(displayedTopArtists[0].name || 'A').slice(0, 1).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
+                      <div
+                        className="w-[74px] h-[74px] rounded-full overflow-hidden shrink-0 flex items-center justify-center font-black text-3xl"
+                        style={{ backgroundColor: '#121212', color: '#1ED760', boxShadow: '0 0 0 4px #121212' }}
+                      >
+                        {display.displayedTopArtists[0].image ? (
+                          <img
+                            src={display.displayedTopArtists[0].image}
+                            alt={display.displayedTopArtists[0].name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          (display.displayedTopArtists[0].name || 'A').slice(0, 1).toUpperCase()
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <span className="inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-[0.14em] text-[#22d3ee]">
-                          <Crown className="w-3 h-3 text-[#ccff00]" /> #1 Artist
-                        </span>
-                        <div className="font-condensed font-black text-2xl text-white uppercase tracking-wide truncate leading-tight">
-                          {displayedTopArtists[0].name}
+                        <div className="text-[10px] font-black uppercase tracking-[0.14em] opacity-75">
+                          #1 Artist
                         </div>
-                        <div className="text-[11px] font-bold text-white/70 mt-0.5 truncate">
-                          {displayedTopArtists[0].fromSpotify
-                            ? (displayedTopArtists[0].genres?.length > 0
-                                ? displayedTopArtists[0].genres.join(' · ')
-                                : 'Spotify #1 this month')
-                            : `${displayedTopArtists[0].plays} ${displayedTopArtists[0].plays === 1 ? 'play' : 'plays'}${displayedTopArtists[0].minutes > 0 ? ` · ${displayedTopArtists[0].minutes} min` : ''}`}
+                        <div className="font-black text-[26px] leading-[1.0] tracking-[-0.03em] truncate mt-0.5">
+                          {display.displayedTopArtists[0].name}
+                        </div>
+                        <div className="text-[11.5px] font-extrabold opacity-80 truncate mt-1">
+                          {display.displayedTopArtists[0].fromSpotify
+                            ? (display.displayedTopArtists[0].genres?.length > 0
+                                ? display.displayedTopArtists[0].genres.join(' · ')
+                                : 'Top Artist this month')
+                            : `${display.displayedTopArtists[0].plays} ${display.displayedTopArtists[0].plays === 1 ? 'play' : 'plays'}${display.displayedTopArtists[0].minutes > 0 ? ` · ${display.displayedTopArtists[0].minutes}m` : ''}`}
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
 
-                    {/* Neon Spectrum Bars */}
+                    {/* Flat Color-Block Ranked Bars */}
                     <div className="space-y-3 pt-1">
-                      {displayedTopArtists.map((a, idx) => (
-                        <motion.div
-                          key={a.key}
-                          initial={{ opacity: 0, x: -12 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ ...FLUTTER_SPRING, delay: idx * 0.06 }}
-                          className="space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-extrabold text-white truncate">
-                              <span className="text-[#22d3ee] font-mono mr-1.5">0{idx + 1}</span>
+                      {display.displayedTopArtists.map((a, idx) => (
+                        <div key={a.key} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[13px]">
+                            <span className="font-black text-white truncate">
+                              <span
+                                className="inline-block w-5 tabular-nums font-black"
+                                style={{ color: ARTIST_BAR_COLORS[idx % ARTIST_BAR_COLORS.length] }}
+                              >
+                                {idx + 1}
+                              </span>
                               {a.name}
                             </span>
-                            <span className="text-[10.5px] font-bold text-white/60 shrink-0">
+                            <span className="text-[10.5px] font-bold text-white/80 shrink-0 capitalize">
                               {a.fromSpotify
-                                ? (a.genres?.[0] || `Rank #${idx + 1}`)
-                                : `${a.plays} ${a.plays === 1 ? 'play' : 'plays'}${a.minutes > 0 ? ` · ${a.minutes}m` : ''}`}
+                                ? (a.genres?.[0] || `#${idx + 1}`)
+                                : `${a.plays}×${a.minutes > 0 ? ` · ${a.minutes}m` : ''}`}
                             </span>
                           </div>
-                          <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                          <div className="w-full h-3 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(0,0,0,0.28)' }}>
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${a.sharePct}%` }}
-                              transition={{ ...FLUTTER_SPRING, delay: idx * 0.07 }}
+                              transition={{ ...FLUTTER_SPRING, delay: idx * 0.06 }}
                               className="h-full rounded-full"
-                              style={{
-                                background: ARTIST_BAR_GRADIENTS[idx % ARTIST_BAR_GRADIENTS.length]
-                              }}
+                              style={{ backgroundColor: ARTIST_BAR_COLORS[idx % ARTIST_BAR_COLORS.length] }}
                             />
                           </div>
-                        </motion.div>
+                        </div>
                       ))}
                     </div>
                   </>
@@ -914,209 +1182,238 @@ export default function MonthlyMusicWrappedModal({
               </motion.div>
             )}
 
-            {/* SLIDE 3: YOUR VIBE & RHYTHM */}
+            {/* SLIDE 3: LISTENING PERSONALITY & RHYTHM (HOT CORAL + JET BLACK) */}
             {slideIdx === 3 && (
               <motion.div
                 key={`s3-${selectedMonth}`}
-                initial={{ opacity: 0, x: 24 }}
+                initial={{ opacity: 0, x: 22 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.24 }}
-                className="space-y-3.5"
+                exit={{ opacity: 0, x: -22 }}
+                transition={{ duration: 0.22 }}
+                className="relative z-10 flex-1 flex flex-col space-y-3.5"
               >
-                {/* Bold Listening Personality Poster */}
-                <div className="relative p-5 rounded-[28px] border border-[#ccff00]/35 bg-gradient-to-br from-[#8b5cf6]/30 via-[#0e2433]/90 to-[#062e2a]/90 text-center space-y-2 overflow-hidden shadow-[0_14px_38px_rgba(34,211,238,0.16)]">
-                  <WaveformBackdrop color="#22d3ee" opacity={0.22} />
-                  <span className="relative z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ccff00] text-[#0b0816] text-[9.5px] font-black uppercase tracking-[0.14em]">
-                    <Sparkles className="w-3 h-3" /> Listening Personality
+                <div className="pt-1 space-y-1.5">
+                  <span
+                    className="inline-block px-2.5 py-1 rounded-full text-[9.5px] font-black uppercase tracking-[0.14em]"
+                    style={{ backgroundColor: '#121212', color: '#FFE45E' }}
+                  >
+                    Your Sound Personality
                   </span>
-                  <h4 className="relative z-10 font-condensed font-black text-4xl text-white uppercase tracking-wide leading-none pt-1">
-                    {summary.personality.title}
+                  <h4 className="font-black text-[42px] leading-[0.9] tracking-[-0.04em] uppercase text-[#121212]">
+                    {summary.hasData
+                      ? summary.personality.title
+                      : (display.topGenre || 'Steady Listener')}
                   </h4>
-                  <p className="relative z-10 text-xs text-white/75 leading-snug max-w-[270px] mx-auto">
-                    {summary.personality.tagline}
+                  <p className="text-[12.5px] font-bold leading-snug text-[#121212]/80 max-w-[320px]">
+                    {summary.hasData
+                      ? summary.personality.tagline
+                      : 'Keep Spotify running while TRIBE is open to map your peak hours and biggest listening days.'}
                   </p>
                 </div>
 
                 {/* Peak Time & Biggest Day */}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="p-3.5 rounded-2xl bg-white/[0.07] border border-[#22d3ee]/30 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#22d3ee]">
-                      <Clock className="w-3.5 h-3.5" /> Peak Window
+                  <div className="p-3.5 rounded-2xl space-y-1" style={{ backgroundColor: '#121212', color: '#FFFFFF' }}>
+                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em]" style={{ color: '#FFE45E' }}>
+                      <Clock className="w-3.5 h-3.5" /> Peak Hours
                     </div>
-                    <div className="font-condensed font-black text-xl text-white leading-tight uppercase">
+                    <div className="font-black text-[19px] leading-tight uppercase">
                       {summary.peakTime.label}
                     </div>
-                    <div className="text-[10.5px] text-white/60">{summary.peakTime.range}</div>
+                    <div className="text-[10.5px] font-bold text-white/65">{summary.peakTime.range}</div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-white/[0.07] border border-[#ff3b8d]/30 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#ff3b8d]">
+                  <div className="p-3.5 rounded-2xl space-y-1" style={{ backgroundColor: '#FFE45E', color: '#121212' }}>
+                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em] opacity-80">
                       <Calendar className="w-3.5 h-3.5" /> Biggest Day
                     </div>
-                    <div className="font-condensed font-black text-xl text-white leading-tight uppercase">
+                    <div className="font-black text-[19px] leading-tight uppercase">
                       {summary.peakDay ? summary.peakDay.label : '—'}
                     </div>
-                    <div className="text-[10.5px] text-white/60">
+                    <div className="text-[10.5px] font-bold opacity-75">
                       {summary.peakDay
                         ? `${summary.peakDay.plays} ${summary.peakDay.plays === 1 ? 'song' : 'songs'} · ${summary.peakDay.minutes}m`
-                        : 'No days yet'}
+                        : 'Play to unlock'}
                     </div>
                   </div>
                 </div>
 
-                {/* Equalizer-Style Daily Rhythm */}
-                {summary.dailyBars.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/12 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span className="flex items-center gap-1.5 text-white">
-                        <Flame className="w-3.5 h-3.5 text-[#ccff00]" /> Daily Rhythm
-                      </span>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#22d3ee]">
-                        {summary.activeDays} active {summary.activeDays === 1 ? 'day' : 'days'}
-                      </span>
+                {/* Crisp Flat Equalizer Chart */}
+                <div className="p-4 rounded-2xl space-y-2.5 flex-1 flex flex-col justify-between" style={{ backgroundColor: 'rgba(18,18,18,0.14)' }}>
+                  <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.06em] text-[#121212]">
+                    <span>Daily Rhythm</span>
+                    <span>
+                      {summary.activeDays} active {summary.activeDays === 1 ? 'day' : 'days'}
+                    </span>
+                  </div>
+                  {summary.dailyBars.length > 0 ? (
+                    <>
+                      <div className="flex items-end gap-1.5 h-28 pt-2">
+                        {summary.dailyBars.map((bar) => {
+                          const isPeak = summary.peakDay && bar.date === summary.peakDay.date;
+                          return (
+                            <div
+                              key={bar.date}
+                              className="flex-1 flex flex-col items-center gap-1 h-full justify-end"
+                              title={`${bar.label}: ${bar.plays} songs (${bar.minutes}m)`}
+                            >
+                              <motion.div
+                                initial={{ height: 0 }}
+                                animate={{ height: `${bar.heightPct}%` }}
+                                transition={FLUTTER_SPRING}
+                                className="w-full rounded-t-md"
+                                style={{ backgroundColor: isPeak ? '#FFE45E' : '#121212' }}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {summary.dailyBars.length >= 2 && (
+                        <div className="flex items-center justify-between text-[10px] font-black text-[#121212]/70">
+                          <span>{summary.dailyBars[0].label}</span>
+                          <span>{summary.dailyBars[summary.dailyBars.length - 1].label}</span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="my-auto text-center text-xs font-bold text-[#121212]/75 py-6">
+                      Daily listening bars build automatically each day you play Spotify.
                     </div>
-                    <div className="flex items-end gap-1.5 h-24 pt-2">
-                      {summary.dailyBars.map((bar) => {
-                        const isPeak = summary.peakDay && bar.date === summary.peakDay.date;
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {/* SLIDE 4: CLASSIC TWO-COLUMN WRAPPED SHARE CARD */}
+            {slideIdx === 4 && (
+              <motion.div
+                key={`s4-${selectedMonth}`}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.22 }}
+                className="relative z-10 flex-1 flex flex-col justify-between space-y-3 my-auto"
+              >
+                {/* Classic Two-Column Spotify Wrapped Card */}
+                <div
+                  className="rounded-3xl p-4 space-y-3.5 relative overflow-hidden"
+                  style={{
+                    backgroundColor: '#181818',
+                    border: '2px solid #1ED760',
+                    boxShadow: '0 16px 40px rgba(0,0,0,0.45)'
+                  }}
+                >
+                  {/* Top Bar Accent Stripes */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-black uppercase tracking-[0.14em]" style={{ color: '#1ED760' }}>
+                        TRIBE · {summary.shortLabel}
+                      </div>
+                      <div className="font-black text-2xl leading-[1.0] tracking-[-0.03em] text-white truncate mt-1">
+                        {cleanAthlete.toLowerCase() !== 'athlete' ? `${cleanAthlete}’s Wrapped` : 'Monthly Wrapped'}
+                      </div>
+                    </div>
+                    <CoverSquare
+                      art={display.posterTopSong?.albumArt || display.posterTopArtist?.image}
+                      title={display.posterTopSong?.title || display.posterTopArtist?.name}
+                      size="md"
+                      accent="#FFD22E"
+                      bg="#2E22D8"
+                    />
+                  </div>
+
+                  {/* Two-Column Top Artists | Top Songs */}
+                  <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-white/12">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="text-[10px] font-black uppercase tracking-[0.1em] text-white/65">
+                        Top Artists
+                      </div>
+                      {[0, 1, 2, 3, 4].map((i) => {
+                        const a = display.displayedTopArtists[i];
                         return (
-                          <div
-                            key={bar.date}
-                            className="flex-1 flex flex-col items-center gap-1 h-full justify-end"
-                            title={`${bar.label}: ${bar.plays} songs (${bar.minutes}m)`}
-                          >
-                            {isPeak && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] shadow-[0_0_8px_#ccff00]" />
-                            )}
-                            <motion.div
-                              initial={{ height: 0 }}
-                              animate={{ height: `${bar.heightPct}%` }}
-                              transition={FLUTTER_SPRING}
-                              className="w-full rounded-t-lg"
-                              style={{
-                                background: isPeak
-                                  ? 'linear-gradient(180deg, #ccff00 0%, #22d3ee 100%)'
-                                  : 'linear-gradient(180deg, #ff3b8d 0%, #8b5cf6 60%, #22d3ee 100%)'
-                              }}
-                            />
+                          <div key={`pa-${i}`} className="flex items-baseline gap-1.5 text-[11.5px] min-w-0">
+                            <span className="font-black tabular-nums shrink-0" style={{ color: '#1ED760' }}>
+                              {i + 1}
+                            </span>
+                            <span className={`font-bold truncate ${a ? 'text-white' : 'text-white/25'}`}>
+                              {a?.name || '—'}
+                            </span>
                           </div>
                         );
                       })}
                     </div>
-                    {summary.dailyBars.length >= 2 && (
-                      <div className="flex items-center justify-between text-[9.5px] font-mono text-white/45 pt-0.5">
-                        <span>{summary.dailyBars[0].label}</span>
-                        <span>{summary.dailyBars[summary.dailyBars.length - 1].label}</span>
+
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="text-[10px] font-black uppercase tracking-[0.1em] text-white/65">
+                        Top Songs
                       </div>
-                    )}
+                      {[0, 1, 2, 3, 4].map((i) => {
+                        const s = display.displayedTopSongs[i];
+                        return (
+                          <div key={`ps-${i}`} className="flex items-baseline gap-1.5 text-[11.5px] min-w-0">
+                            <span className="font-black tabular-nums shrink-0" style={{ color: '#FF4A22' }}>
+                              {i + 1}
+                            </span>
+                            <span className={`font-bold truncate ${s ? 'text-white' : 'text-white/25'}`}>
+                              {s?.title || '—'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
-              </motion.div>
-            )}
 
-            {/* SLIDE 4: COLLECTIBLE SHARE POSTER */}
-            {slideIdx === 4 && (
-              <motion.div
-                key={`s4-${selectedMonth}`}
-                initial={{ opacity: 0, x: 24, scale: 0.96 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -24, scale: 0.96 }}
-                transition={{ duration: 0.24 }}
-                className="space-y-4 my-auto"
-              >
-                {/* Iridescent Foil Frame Poster */}
-                <div
-                  className="p-[2px] rounded-[30px] shadow-[0_20px_60px_rgba(139,92,246,0.38)]"
-                  style={{
-                    background:
-                      'conic-gradient(from 135deg, #ccff00, #22d3ee, #8b5cf6, #ff3b8d, #ccff00)'
-                  }}
-                >
-                  <div
-                    className="relative p-5 rounded-[28px] overflow-hidden space-y-4"
-                    style={{
-                      background:
-                        'radial-gradient(120% 80% at 88% 8%, rgba(255,59,141,0.36), transparent 55%), radial-gradient(100% 70% at 12% 94%, rgba(34,211,238,0.28), transparent 58%), linear-gradient(160deg, #0b0816 0%, #190f32 55%, #0c1722 100%)'
-                    }}
-                  >
-                    <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.16em]">
-                      <span className="text-[#ccff00]">TRIBE · WRAPPED</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/80">
-                        {summary.shortLabel}
-                      </span>
-                    </div>
-
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">
-                          {cleanAthlete && cleanAthlete.toLowerCase() !== 'athlete'
-                            ? `${cleanAthlete}\u2019s Month in Sound`
-                            : 'Your Month in Sound'}
-                        </div>
-                        <div className="font-condensed font-black text-5xl text-[#ccff00] leading-none mt-1 drop-shadow-[0_0_20px_rgba(204,255,0,0.3)]">
-                          {summary.durationLabel}
-                        </div>
-                        <div className="text-xs font-semibold text-white/75 mt-1">
-                          {summary.totalPlays} {summary.totalPlays === 1 ? 'song' : 'songs'} ·{' '}
-                          {summary.uniqueArtists} {summary.uniqueArtists === 1 ? 'artist' : 'artists'}
-                        </div>
+                  {/* Bottom Stats Strip */}
+                  <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-white/12">
+                    <div>
+                      <div className="text-[9.5px] font-black uppercase tracking-[0.12em] text-white/55">
+                        {summary.hasData ? 'Listening Time' : 'Top Sound'}
                       </div>
-                      <NeonVinylDisc
-                        art={posterTopSong?.albumArt}
-                        title={posterTopSong?.title || cleanAthlete}
-                        size="sm"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/12">
-                      <div className="min-w-0">
-                        <div className="text-[9px] font-black uppercase tracking-widest text-[#ff3b8d]">
-                          #1 Song
-                        </div>
-                        <div className="text-xs font-black text-white truncate mt-0.5">
-                          {posterTopSong?.title || '—'}
-                        </div>
-                        <div className="text-[10px] text-white/60 truncate">
-                          {posterTopSong?.artist || 'Play to unlock'}
-                        </div>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[9px] font-black uppercase tracking-widest text-[#22d3ee]">
-                          #1 Artist
-                        </div>
-                        <div className="text-xs font-black text-white truncate mt-0.5">
-                          {posterTopArtist?.name || '—'}
-                        </div>
-                        <div className="text-[10px] text-white/60 truncate">
-                          {summary.peakTime.label}
-                        </div>
+                      <div className="font-black text-2xl leading-tight tracking-[-0.03em] truncate" style={{ color: '#1ED760' }}>
+                        {summary.hasData
+                          ? summary.durationLabel
+                          : (display.topGenre || `${display.displayedTopSongs.length} top`)}
                       </div>
                     </div>
-
-                    <div className="pt-2 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-black uppercase tracking-wider text-[#ccff00] whitespace-nowrap shrink-0">
-                        <Sparkles className="w-3 h-3 shrink-0" /> {summary.personality.title}
-                      </span>
-                      <span className="text-[9.5px] font-mono text-white/45 tracking-wider truncate">
-                        github.io/tribe
-                      </span>
+                    <div className="text-right min-w-0">
+                      <div className="text-[9.5px] font-black uppercase tracking-[0.12em] text-white/55">
+                        Top Vibe
+                      </div>
+                      <div className="font-black text-[13px] leading-[1.15] uppercase mt-1 break-words" style={{ color: '#FFD22E' }}>
+                        {summary.personality.title}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  transition={FLUTTER_BOUNCE}
-                  onClick={handleShare}
-                  className="w-full py-3.5 rounded-2xl bg-[#ccff00] hover:bg-[#d8ff3b] text-[#0b0816] font-condensed font-black text-base uppercase tracking-[0.08em] flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(204,255,0,0.3)] transition-colors"
-                >
-                  {copied ? <Check className="w-4 h-4 stroke-[3]" /> : <Share2 className="w-4 h-4 stroke-[2.5]" />}
-                  <span>{copied ? 'Copied to Share!' : 'Share My Wrapped'}</span>
-                </motion.button>
+                {/* Action Buttons */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={savingPoster}
+                    onClick={handleSavePosterPng}
+                    className="py-3 px-3 rounded-full font-black text-[12px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-transform active:scale-95 disabled:opacity-60"
+                    style={{ backgroundColor: '#1ED760', color: '#000000' }}
+                  >
+                    <Download className="w-4 h-4 stroke-[2.5]" />
+                    <span>{savingPoster ? 'Saving…' : 'Save Card'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="py-3 px-3 rounded-full font-black text-[12px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-transform active:scale-95"
+                    style={{ backgroundColor: '#FFFFFF', color: '#000000' }}
+                  >
+                    {copied ? <Check className="w-4 h-4 stroke-[3]" /> : <Share2 className="w-4 h-4 stroke-[2.5]" />}
+                    <span>{copied ? 'Copied!' : 'Share'}</span>
+                  </button>
+                </div>
 
-                <label className="w-full py-2.5 px-3 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 text-[11px] font-bold text-white/85 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
-                  <Upload className="w-3.5 h-3.5 text-[#22d3ee]" />
+                <label
+                  className="w-full py-2.5 px-3 rounded-full text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.16)' }}
+                >
+                  <Upload className="w-3.5 h-3.5" style={{ color: '#1ED760' }} />
                   <span>Add Full Spotify History</span>
                   <input
                     key={importInputKey}
@@ -1127,15 +1424,15 @@ export default function MonthlyMusicWrappedModal({
                   />
                 </label>
 
-                <p className="text-[9.5px] text-white/45 text-center leading-snug px-2">
-                  Spotify shares your recent top songs, artists &amp; last 50 plays automatically. Add your downloaded Spotify history file anytime to see the whole month.
+                <p className="text-[10px] text-white/50 text-center leading-snug px-2">
+                  {syncNote || 'Spotify shares your recent top chart & last 50 plays automatically. Add your downloaded Spotify history file anytime for a full-month total.'}
                 </p>
 
                 {summary.hasData && (
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="w-full py-1.5 text-[11px] font-bold text-white/45 hover:text-[#ff3b8d] flex items-center justify-center gap-1 transition-colors"
+                    className="w-full py-1 text-[10.5px] font-bold text-white/45 hover:text-[#FF4A22] flex items-center justify-center gap-1 transition-colors"
                   >
                     <Trash2 className="w-3 h-3" /> Reset {summary.shortLabel} stats
                   </button>
@@ -1145,17 +1442,20 @@ export default function MonthlyMusicWrappedModal({
           </AnimatePresence>
         </div>
 
-        {/* Bottom Prev / Next Navigation */}
-        <div className="relative z-10 px-4 py-3 bg-[#080612]/70 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-2">
-          <motion.button
+        {/* Bottom Prev / Next Controls */}
+        <div
+          className="relative z-20 px-4 py-3 flex items-center justify-between gap-2"
+          style={{ borderTop: `1px solid ${theme.border}` }}
+        >
+          <button
             type="button"
-            whileTap={{ scale: 0.93 }}
             disabled={slideIdx === 0}
-            onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
-            className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 text-xs font-bold text-white disabled:opacity-35 flex items-center gap-1 transition-colors"
+            onClick={goPrev}
+            className="px-3 py-2 rounded-full text-xs font-black disabled:opacity-30 flex items-center gap-1 transition-opacity"
+            style={{ backgroundColor: theme.surface, color: theme.ink }}
           >
             <ChevronLeft className="w-4 h-4" /> Back
-          </motion.button>
+          </button>
 
           <div className="flex items-center gap-1.5">
             {SLIDE_LABELS.map((l, i) => (
@@ -1163,22 +1463,24 @@ export default function MonthlyMusicWrappedModal({
                 key={l}
                 type="button"
                 aria-label={`Go to ${l}`}
-                onClick={() => setSlideIdx(i)}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === slideIdx ? 'w-5 bg-[#ccff00]' : 'w-1.5 bg-white/25 hover:bg-white/45'
-                }`}
+                onClick={() => {
+                  setIsAutoPlaying(false);
+                  setSlideIdx(i);
+                }}
+                className="h-1.5 rounded-full transition-all"
+                style={{
+                  width: i === slideIdx ? '20px' : '6px',
+                  backgroundColor: i === slideIdx ? theme.barFill : theme.trackBg
+                }}
               />
             ))}
           </div>
 
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.93 }}
-            onClick={() =>
-              slideIdx < SLIDE_COUNT - 1 ? setSlideIdx((i) => i + 1) : onClose?.()
-            }
-            className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-md transition-colors"
-            style={{ background: theme.accent, color: theme.accentText }}
+            onClick={goNext}
+            className="px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1 transition-transform active:scale-95"
+            style={{ backgroundColor: theme.accent, color: theme.accentInk }}
           >
             {slideIdx < SLIDE_COUNT - 1 ? (
               <>
@@ -1187,7 +1489,7 @@ export default function MonthlyMusicWrappedModal({
             ) : (
               'Done'
             )}
-          </motion.button>
+          </button>
         </div>
 
         <ConfirmDialog

@@ -49,7 +49,9 @@ export function formatMonthShort(monthKey) {
 }
 
 export function formatListenDuration(totalMs = 0) {
-  const totalMin = Math.floor(Math.max(0, Number(totalMs) || 0) / 60_000);
+  const safeMs = Math.max(0, Number(totalMs) || 0);
+  if (safeMs > 0 && safeMs < 60_000) return '<1 min';
+  const totalMin = Math.floor(safeMs / 60_000);
   if (totalMin < 60) return `${totalMin} min`;
   const hrs = Math.floor(totalMin / 60);
   const mins = totalMin % 60;
@@ -226,6 +228,11 @@ export function recordListeningTick(prevStats, track, nowMs = Date.now()) {
     bucket.songs[songKey].plays += 1;
     bucket.artists[artistKey].plays += 1;
     bucket.days[dayKey].plays += 1;
+    if (!bucket.livePlayEvents || typeof bucket.livePlayEvents !== 'object') {
+      bucket.livePlayEvents = {};
+    }
+    const prevEvents = Array.isArray(bucket.livePlayEvents[songKey]) ? bucket.livePlayEvents[songKey] : [];
+    bucket.livePlayEvents[songKey] = [...prevEvents, nowMs].slice(-12);
   }
 
   if (deltaMs > 0) {
@@ -463,11 +470,22 @@ export function mergeMusicStats(localStats, remoteStats) {
       const rMs = Number(rm.totalMs || 0);
       const lPlays = Number(lm.totalPlays || 0);
       const rPlays = Number(rm.totalPlays || 0);
-      if (rMs > lMs || (rMs === lMs && rPlays > lPlays)) {
-        mergedMonths[mk] = rm;
-      } else {
-        mergedMonths[mk] = lm;
+      const pickRemote =
+        (Boolean(rm.hasFullImport) && !Boolean(lm.hasFullImport)) ||
+        (Boolean(rm.hasFullImport) === Boolean(lm.hasFullImport) &&
+          (rMs > lMs || (rMs === lMs && rPlays > lPlays)));
+      const winner = pickRemote ? rm : lm;
+      const loser = pickRemote ? lm : rm;
+      const mergedSongs = { ...(winner.songs || {}) };
+      for (const [sk, sv] of Object.entries(loser.songs || {})) {
+        if (mergedSongs[sk] && !mergedSongs[sk].albumArt && sv?.albumArt) {
+          mergedSongs[sk] = { ...mergedSongs[sk], albumArt: sv.albumArt };
+        }
       }
+      mergedMonths[mk] = {
+        ...winner,
+        songs: mergedSongs
+      };
     }
   }
   return {
@@ -511,16 +529,31 @@ export function mergeRecentPlaysIntoMusicStats(prevStats, recentTracks = []) {
     const dedupeKey = `${songKey}@${item.playedAt}`;
     const bucket = ensureMonthBucket(base.months, monthKey);
     if (!Array.isArray(bucket.seenPlays)) bucket.seenPlays = [];
+    if (bucket.seenPlaysCutoffMs && playedMs <= bucket.seenPlaysCutoffMs) continue;
     if (bucket.seenPlays.includes(dedupeKey)) continue;
 
     bucket.seenPlays.push(dedupeKey);
-    if (bucket.seenPlays.length > 400) {
-      bucket.seenPlays = bucket.seenPlays.slice(-400);
+    if (bucket.seenPlays.length > 2000) {
+      const evicted = bucket.seenPlays.slice(0, bucket.seenPlays.length - 2000);
+      for (const ev of evicted) {
+        const atIdx = ev.lastIndexOf('@');
+        if (atIdx > -1) {
+          const evMs = Date.parse(ev.slice(atIdx + 1));
+          if (Number.isFinite(evMs)) {
+            bucket.seenPlaysCutoffMs = Math.max(bucket.seenPlaysCutoffMs || 0, evMs);
+          }
+        }
+      }
+      bucket.seenPlays = bucket.seenPlays.slice(-2000);
     }
 
     const durationMs = Math.max(0, Math.min(Number(item.durationMs) || 0, 20 * 60_000));
     const artistName = String(item.artist || 'Unknown Artist').trim() || 'Unknown Artist';
     const artistKey = normKey(artistName) || 'unknown artist';
+
+    // Avoid double-counting a play that was already tracked live via recordListeningTick within +/- 6 min
+    const liveTimes = Array.isArray(bucket.livePlayEvents?.[songKey]) ? bucket.livePlayEvents[songKey] : [];
+    const alreadyTrackedLive = liveTimes.some((ts) => Math.abs(playedMs - Number(ts || 0)) <= 6 * 60_000);
 
     if (!bucket.songs[songKey]) {
       bucket.songs[songKey] = {
@@ -539,6 +572,21 @@ export function mergeRecentPlaysIntoMusicStats(prevStats, recentTracks = []) {
     }
     if (!bucket.days[dayKey]) {
       bucket.days[dayKey] = { listenMs: 0, plays: 0 };
+    }
+
+    if (alreadyTrackedLive) {
+      // Only top up estimated uncaptured duration difference without double-counting play count
+      const existingSongMs = Number(bucket.songs[songKey].listenMs || 0);
+      const topUpMs = Math.max(0, Math.min(durationMs, Math.max(0, durationMs - existingSongMs)));
+      if (topUpMs > 0 && durationMs > 0 && existingSongMs < durationMs) {
+        bucket.totalMs += topUpMs;
+        bucket.songs[songKey].listenMs += topUpMs;
+        bucket.artists[artistKey].listenMs += topUpMs;
+        bucket.days[dayKey].listenMs += topUpMs;
+        bucket.hours[hourKey] = (bucket.hours[hourKey] || 0) + topUpMs;
+      }
+      bucket.hasSpotifyBackfill = true;
+      continue;
     }
 
     bucket.totalPlays += 1;
@@ -588,9 +636,14 @@ export function importSpotifyExtendedHistoryJson(prevStats, records = [], { minP
     const msPlayed = Number(row.ms_played ?? row.msPlayed ?? 0);
 
     if (!rawTitle || !rawTs || !Number.isFinite(msPlayed) || msPlayed < minPlayMs) continue;
-    const normalizedTs = String(rawTs).includes('T')
-      ? String(rawTs)
-      : String(rawTs).replace(' ', 'T') + ':00Z';
+    const tsStr = String(rawTs).trim();
+    const normalizedTs = tsStr.includes('T')
+      ? tsStr
+      : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(tsStr)
+        ? `${tsStr.replace(' ', 'T')}:00Z`
+        : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(tsStr)
+          ? `${tsStr.replace(' ', 'T')}Z`
+          : tsStr;
     const playedMs = Date.parse(normalizedTs);
     if (!Number.isFinite(playedMs) || playedMs <= 0) continue;
 
@@ -608,8 +661,8 @@ export function importSpotifyExtendedHistoryJson(prevStats, records = [], { minP
     if (!Array.isArray(bucket.seenImports)) bucket.seenImports = [];
     if (bucket.seenImports.includes(dedupeKey)) continue;
     bucket.seenImports.push(dedupeKey);
-    if (bucket.seenImports.length > 5000) {
-      bucket.seenImports = bucket.seenImports.slice(-5000);
+    if (bucket.seenImports.length > 10000) {
+      bucket.seenImports = bucket.seenImports.slice(-10000);
     }
 
     if (!bucket.songs[songKey]) {
@@ -650,23 +703,109 @@ export function importSpotifyExtendedHistoryJson(prevStats, records = [], { minP
   };
 }
 
-export function formatMonthlyWrappedShareText(summary, athleteName = 'Athlete') {
-  if (!summary || !summary.hasData) {
+export function buildWrappedDisplayData(
+  summary,
+  spotifyState = null,
+  { isCurrentMonth = false, rankSource = 'spotify' } = {}
+) {
+  const spotifyTopTracks = isCurrentMonth && Array.isArray(spotifyState?.topTracks)
+    ? spotifyState.topTracks.filter((t) => t?.title)
+    : [];
+  const spotifyTopArtists = isCurrentMonth && Array.isArray(spotifyState?.topArtists)
+    ? spotifyState.topArtists.filter((a) => a?.name)
+    : [];
+  const hasSpotifyMonthly = spotifyTopTracks.length > 0 || spotifyTopArtists.length > 0;
+  const hasTrackedData = Boolean(summary?.hasData);
+  const useSpotifyRanking =
+    hasSpotifyMonthly && (rankSource === 'spotify' || !hasTrackedData);
+
+  const displayedTopSongs = useSpotifyRanking
+    ? spotifyTopTracks.slice(0, 5).map((t, i) => ({
+        key: t.id || `sp_${i}`,
+        title: t.title,
+        artist: t.artist || 'Spotify',
+        albumArt: t.albumArt || '',
+        rank: i + 1,
+        fromSpotify: true,
+        plays: null,
+        minutes: Math.round((Number(t.durationMs) || 0) / 60_000)
+      }))
+    : (summary?.topSongs || []).slice(0, 5).map((s, i) => ({
+        ...s,
+        rank: i + 1,
+        fromSpotify: false
+      }));
+
+  const displayedTopArtists = useSpotifyRanking
+    ? spotifyTopArtists.slice(0, 5).map((a, i) => ({
+        key: a.id || `sa_${i}`,
+        name: a.name,
+        image: a.image || '',
+        genres: Array.isArray(a.genres) ? a.genres : [],
+        rank: i + 1,
+        sharePct: Math.max(28, 100 - i * 16),
+        fromSpotify: true
+      }))
+    : (summary?.topArtists || []).slice(0, 5).map((a, i) => ({
+        ...a,
+        rank: i + 1,
+        fromSpotify: false
+      }));
+
+  const topGenre =
+    displayedTopArtists.find((a) => Array.isArray(a.genres) && a.genres.length > 0)?.genres?.[0] ||
+    '';
+
+  const hasAnyContent = hasTrackedData || displayedTopSongs.length > 0 || displayedTopArtists.length > 0;
+
+  return {
+    spotifyTopTracks,
+    spotifyTopArtists,
+    hasSpotifyMonthly,
+    hasTrackedData,
+    useSpotifyRanking,
+    displayedTopSongs,
+    displayedTopArtists,
+    topGenre,
+    hasAnyContent,
+    posterTopSong: displayedTopSongs[0] || summary?.topSongs?.[0] || null,
+    posterTopArtist: displayedTopArtists[0] || summary?.topArtists?.[0] || null
+  };
+}
+
+export function formatMonthlyWrappedShareText(summary, athleteName = 'Athlete', extraDisplay = null) {
+  const display = extraDisplay || {};
+  const topSongs = Array.isArray(display.displayedTopSongs) && display.displayedTopSongs.length > 0
+    ? display.displayedTopSongs
+    : summary?.topSongs || [];
+  const topArtists = Array.isArray(display.displayedTopArtists) && display.displayedTopArtists.length > 0
+    ? display.displayedTopArtists
+    : summary?.topArtists || [];
+
+  const hasAnything = Boolean(summary?.hasData || topSongs.length > 0 || topArtists.length > 0);
+  if (!hasAnything) {
     return `My ${summary?.monthLabel || 'Monthly'} Music Wrapped on TRIBE — start playing Spotify to build yours!`;
   }
   const lines = [
-    `${athleteName}'s ${summary.monthLabel} Music Wrapped (TRIBE)`,
-    `${summary.durationLabel} listened · ${summary.totalPlays} ${summary.totalPlays === 1 ? 'song' : 'songs'} played · ${summary.uniqueArtists} ${summary.uniqueArtists === 1 ? 'artist' : 'artists'}`,
-    `Vibe: ${summary.personality.title} (${summary.peakTime.label})`
+    `${athleteName}'s ${summary.monthLabel} Music Wrapped (TRIBE)`
   ];
-  if (summary.topSongs.length > 0) {
+  if (summary?.hasData) {
+    lines.push(
+      `${summary.durationLabel} listened · ${summary.totalPlays} ${summary.totalPlays === 1 ? 'song' : 'songs'} played · ${summary.uniqueArtists} ${summary.uniqueArtists === 1 ? 'artist' : 'artists'}`,
+      `Vibe: ${summary.personality.title} (${summary.peakTime.label})`
+    );
+  } else if (display.topGenre) {
+    lines.push(`Top Sound: ${display.topGenre}`);
+  }
+  if (topSongs.length > 0) {
     lines.push('', 'Top Songs:');
-    summary.topSongs.slice(0, 3).forEach((s, i) => {
-      lines.push(`${i + 1}. ${s.title} — ${s.artist} (${s.plays} ${s.plays === 1 ? 'play' : 'plays'})`);
+    topSongs.slice(0, 5).forEach((s, i) => {
+      const suffix = s.plays != null ? ` (${s.plays} ${s.plays === 1 ? 'play' : 'plays'})` : '';
+      lines.push(`${i + 1}. ${s.title} — ${s.artist}${suffix}`);
     });
   }
-  if (summary.topArtists.length > 0) {
-    lines.push('', `Top Artist: ${summary.topArtists[0].name}`);
+  if (topArtists.length > 0) {
+    lines.push('', `Top Artist: ${topArtists[0].name}`);
   }
   return lines.join('\n');
 }

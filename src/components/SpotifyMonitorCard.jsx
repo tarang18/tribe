@@ -64,6 +64,7 @@ const SPOTIFY_SCOPES = [
   'user-read-playback-state',
   'user-modify-playback-state',
   'user-read-recently-played',
+  'user-top-read',
   'playlist-read-private',
   'playlist-read-collaborative'
 ].join(' ');
@@ -825,7 +826,7 @@ export default function SpotifyMonitorCard({
         }
       }
 
-      const recentRes = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=4', { headers });
+      const recentRes = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=50', { headers });
       let recentList = [];
       if (recentRes.ok) {
         const rJson = await recentRes.json();
@@ -838,6 +839,41 @@ export default function SpotifyMonitorCard({
         setRecentTracks(recentList);
         if (!activeTrack && recentList.length > 0) {
           activeTrack = recentList[0];
+        }
+      }
+
+      let nextTopTracks = spotifyState?.topTracks || [];
+      let nextTopArtists = spotifyState?.topArtists || [];
+      const monthlyAgeMs = spotifyState?.monthlySyncedAt
+        ? Date.now() - Date.parse(spotifyState.monthlySyncedAt)
+        : Infinity;
+      let nextMonthlySyncedAt = spotifyState?.monthlySyncedAt || null;
+      if (!silent || !Number.isFinite(monthlyAgeMs) || monthlyAgeMs > 15 * 60_000) {
+        const [ttRes, taRes] = await Promise.all([
+          fetch('https://api.spotify.com/v1/me/top/tracks?limit=20&time_range=short_term', { headers }),
+          fetch('https://api.spotify.com/v1/me/top/artists?limit=20&time_range=short_term', { headers })
+        ]);
+        if (ttRes.ok) {
+          const ttJson = await ttRes.json().catch(() => ({}));
+          nextTopTracks = (ttJson.items || [])
+            .map((item) => normalizeSpotifyItem(item, { isPlaying: false, progressMs: 0 }))
+            .filter(Boolean);
+        }
+        if (taRes.ok) {
+          const taJson = await taRes.json().catch(() => ({}));
+          nextTopArtists = (taJson.items || [])
+            .map((artist) => ({
+              id: artist.id || '',
+              name: artist.name || 'Artist',
+              image: artist.images?.[0]?.url || '',
+              genres: Array.isArray(artist.genres) ? artist.genres.slice(0, 3) : [],
+              popularity: typeof artist.popularity === 'number' ? artist.popularity : null,
+              spotifyUrl: artist.external_urls?.spotify || 'https://open.spotify.com'
+            }))
+            .filter((a) => a.name);
+        }
+        if (ttRes.ok || taRes.ok) {
+          nextMonthlySyncedAt = new Date().toISOString();
         }
       }
 
@@ -862,6 +898,10 @@ export default function SpotifyMonitorCard({
         mode: 'oauth',
         currentTrack: activeTrack || spotifyState?.currentTrack || null,
         recentTracks: recentList.length > 0 ? recentList : (spotifyState?.recentTracks || []),
+        topTracks: nextTopTracks,
+        topArtists: nextTopArtists,
+        monthlyWindow: 'short_term',
+        monthlySyncedAt: nextMonthlySyncedAt,
         playlists,
         lastSyncedAt: new Date().toISOString()
       });
@@ -1384,11 +1424,8 @@ export default function SpotifyMonitorCard({
       {/* Celebratory Monthly Wrapped Ready Banner (1st–7th of each new month when previous month has plays) */}
       {wrappedReadyBanner && (
         <div
-          className="mt-2.5 p-2.5 rounded-2xl border border-[#ccff00]/35 flex items-center justify-between gap-2 shadow-lg shadow-[#8b5cf6]/20"
-          style={{
-            background:
-              'linear-gradient(120deg, #160c2e 0%, #2d1140 52%, #0c2633 100%)'
-          }}
+          className="mt-2.5 p-2.5 rounded-2xl border border-[#1ED760]/45 flex items-center justify-between gap-2 shadow-lg shadow-black/25"
+          style={{ backgroundColor: '#121212' }}
         >
           <button
             type="button"
@@ -1398,14 +1435,17 @@ export default function SpotifyMonitorCard({
             }}
             className="flex items-center gap-2.5 min-w-0 text-left flex-1"
           >
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] text-[#0b0816] flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(204,255,0,0.4)]">
-              <Sparkles className="w-4 h-4" />
+            <span
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: '#1ED760', color: '#000000' }}
+            >
+              <Sparkles className="w-4 h-4 stroke-[2.5]" />
             </span>
             <div className="min-w-0">
-              <div className="text-[11px] font-black text-white truncate">
+              <div className="text-[11.5px] font-black text-white truncate">
                 {wrappedReadyBanner.monthLabel} Wrapped Ready!
               </div>
-              <div className="text-[10px] text-[#22d3ee] font-semibold truncate">
+              <div className="text-[10px] font-bold truncate" style={{ color: '#1ED760' }}>
                 {wrappedReadyBanner.durationLabel} · {wrappedReadyBanner.totalPlays} songs
               </div>
             </div>
@@ -1424,7 +1464,7 @@ export default function SpotifyMonitorCard({
         </div>
       )}
 
-      {/* Monthly Music Wrapped Studio Strip — Midnight Aurora Theme */}
+      {/* Monthly Wrapped Entry Strip — Authentic Black & Spotify Green Theme */}
       <motion.button
         type="button"
         whileHover={{ y: -1, scale: 1.005 }}
@@ -1433,33 +1473,43 @@ export default function SpotifyMonitorCard({
           setWrappedInitialMonth(getMonthKey());
           setShowWrappedModal(true);
         }}
-        className="mt-2.5 w-full px-3.5 py-2.5 rounded-2xl border border-[#8b5cf6]/45 hover:border-[#ccff00]/65 flex items-center justify-between gap-2 transition-all shadow-md shadow-[#170e2e]/30 relative overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(120% 140% at 95% 0%, rgba(255,59,141,0.34), transparent 52%), radial-gradient(100% 140% at 5% 100%, rgba(34,211,238,0.28), transparent 55%), linear-gradient(120deg, #110b24 0%, #20103d 55%, #0c2230 100%)'
-        }}
+        className="mt-2.5 w-full px-3.5 py-2.5 rounded-2xl border border-[#1ED760]/40 hover:border-[#1ED760] flex items-center justify-between gap-2 transition-all shadow-md shadow-black/25 relative overflow-hidden"
+        style={{ backgroundColor: '#121212' }}
       >
+        <span
+          className="pointer-events-none absolute right-[-18px] top-[-18px] w-24 h-24 rounded-full"
+          style={{ backgroundColor: '#2E22D8', opacity: 0.55 }}
+          aria-hidden="true"
+        />
+        <span
+          className="pointer-events-none absolute right-[36px] bottom-[-28px] w-16 h-16 rounded-full"
+          style={{ backgroundColor: '#FF4A22', opacity: 0.38 }}
+          aria-hidden="true"
+        />
         <span className="flex items-center gap-2.5 min-w-0 relative z-10">
           <span
-            className="w-8 h-8 rounded-xl text-[#0b0816] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(204,255,0,0.32)]"
-            style={{
-              background: 'linear-gradient(135deg, #ccff00 0%, #22d3ee 58%, #ff3b8d 100%)'
-            }}
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: '#1ED760', color: '#000000' }}
           >
-            <Sparkles className="w-4 h-4 stroke-[2.4]" />
+            <Sparkles className="w-4 h-4 stroke-[2.5]" />
           </span>
           <span className="text-left min-w-0">
-            <span className="block text-[11.5px] font-black text-white leading-tight truncate tracking-wide">
+            <span className="block text-[12px] font-black text-white leading-tight truncate tracking-[-0.01em]">
               Monthly Wrapped
             </span>
-            <span className="block text-[10px] text-[#a5f3fc] font-semibold leading-tight truncate">
+            <span className="block text-[10px] font-bold leading-tight truncate" style={{ color: '#1ED760' }}>
               {currentMonthWrapped.hasData
-                ? `${currentMonthWrapped.personality.title}`
-                : 'Neon recap of your month'}
+                ? currentMonthWrapped.personality.title
+                : spotifyState?.topTracks?.length > 0
+                ? `${spotifyState.topTracks.length} top songs ready`
+                : 'Your month in sound'}
             </span>
           </span>
         </span>
-        <span className="relative z-10 px-2.5 py-1 rounded-full bg-[#ccff00] text-[#0b0816] text-[10px] font-black whitespace-nowrap shrink-0 shadow-sm">
+        <span
+          className="relative z-10 px-2.5 py-1 rounded-full text-[10px] font-black whitespace-nowrap shrink-0"
+          style={{ backgroundColor: '#1ED760', color: '#000000' }}
+        >
           {currentMonthWrapped.hasData
             ? `${currentMonthWrapped.durationLabel} · ${currentMonthWrapped.totalPlays}`
             : 'Open →'}
@@ -1976,6 +2026,60 @@ export default function SpotifyMonitorCard({
               ...(payload.monthlySyncedAt ? { monthlySyncedAt: payload.monthlySyncedAt, monthlyWindow: 'short_term' } : {})
             }));
           }}
+          onReconnectSpotify={
+            serverSpotifyEnabled
+              ? () => handleOneTapSpotifyConnect({ switchAccount: false })
+              : undefined
+          }
+          onClientPkceSync={
+            authData?.accessToken && spotifyState?.mode === 'oauth'
+              ? async () => {
+                  const token = await getValidToken();
+                  if (!token) return { ok: false, scopeReconnectRequired: true, error: 'Reconnect Spotify once.' };
+                  const headers = { Authorization: `Bearer ${token}` };
+                  const [ttRes, taRes, rRes] = await Promise.all([
+                    fetch('https://api.spotify.com/v1/me/top/tracks?limit=20&time_range=short_term', { headers }),
+                    fetch('https://api.spotify.com/v1/me/top/artists?limit=20&time_range=short_term', { headers }),
+                    fetch('https://api.spotify.com/v1/me/player/recently-played?limit=50', { headers })
+                  ]);
+                  if (ttRes.status === 403 || taRes.status === 403) {
+                    return { ok: false, scopeReconnectRequired: true, error: 'Reconnect Spotify to unlock Top Songs & Artists.' };
+                  }
+                  const ttJson = ttRes.ok ? await ttRes.json().catch(() => ({})) : {};
+                  const taJson = taRes.ok ? await taRes.json().catch(() => ({})) : {};
+                  const rJson = rRes.ok ? await rRes.json().catch(() => ({})) : {};
+                  const nextTopTracks = (ttJson.items || [])
+                    .map((item) => normalizeSpotifyItem(item, { isPlaying: false, progressMs: 0 }))
+                    .filter(Boolean);
+                  const nextTopArtists = (taJson.items || [])
+                    .map((artist) => ({
+                      id: artist.id || '',
+                      name: artist.name || 'Artist',
+                      image: artist.images?.[0]?.url || '',
+                      genres: Array.isArray(artist.genres) ? artist.genres.slice(0, 3) : [],
+                      popularity: typeof artist.popularity === 'number' ? artist.popularity : null,
+                      spotifyUrl: artist.external_urls?.spotify || 'https://open.spotify.com'
+                    }))
+                    .filter((a) => a.name);
+                  const recents = (rJson.items || [])
+                    .map((row) => ({
+                      ...normalizeSpotifyItem(row.track, { isPlaying: false, progressMs: 0 }),
+                      playedAt: row.played_at
+                    }))
+                    .filter(Boolean);
+                  if (recents.length > 0) setRecentTracks(recents);
+                  persistSpotify({
+                    ...spotifyState,
+                    topTracks: nextTopTracks.length > 0 ? nextTopTracks : (spotifyState?.topTracks || []),
+                    topArtists: nextTopArtists.length > 0 ? nextTopArtists : (spotifyState?.topArtists || []),
+                    recentTracks: recents.length > 0 ? recents : (spotifyState?.recentTracks || []),
+                    monthlyWindow: 'short_term',
+                    monthlySyncedAt: new Date().toISOString()
+                  });
+                  return { ok: true };
+                }
+              : undefined
+          }
           onClose={() => setShowWrappedModal(false)}
         />
       )}
